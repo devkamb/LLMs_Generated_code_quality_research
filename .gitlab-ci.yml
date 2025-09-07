@@ -1,0 +1,31 @@
+image: python:3.13
+
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+before_script:
+  - python --version ; pip --version  
+  - pip install virtualenv
+  - virtualenv venv
+  - source venv/bin/activate
+
+test:
+  script:
+    - pip install pytest
+
+run:
+  script:
+    - pip install .
+  artifacts:
+    paths:
+      - build/*
+
+deploy:
+  stage: deploy
+  script: echo "Define your deployment script!"
+  environment: production
