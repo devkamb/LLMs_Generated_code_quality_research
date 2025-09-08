@@ -8,15 +8,15 @@ cache:
     - .cache/pip
 
 before_script:
-  - python --version ; pip --version  
-  - pip install virtualenv
+  - python3 --version ; pip3 --version  
+  - pip3 install virtualenv
   - virtualenv venv
   - source venv/bin/activate
 
 run:
   script:
     - source venv/bin/activate
-    - pip install -r requirements.txt
+    - pip3 install -r requirements.txt
     - bash scripts/run_samples.sh
     - rm -rf .cache/pip || true
     - rm -rf venv || true
@@ -26,7 +26,7 @@ run:
 
 test:
   script:
-    - pip install pytest
+    - pip3 install pytest
 
 deploy:
   stage: deploy
