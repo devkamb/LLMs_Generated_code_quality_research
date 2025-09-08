@@ -1,11 +1,9 @@
 image: python:3.13
 
-variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-
-cache:
-  paths:
-    - .cache/pip
+stages:
+  - run
+  - test
+  - deploy
 
 before_script:
   - python3 --version ; pip3 --version  
@@ -14,17 +12,17 @@ before_script:
   - source venv/bin/activate
 
 run:
+  stage: run
   script:
     - source venv/bin/activate
     - pip3 install -r requirements.txt
     - bash scripts/run_samples.sh
-    - rm -rf .cache/pip || true
-    - rm -rf venv || true
   artifacts:
     paths:
       - build/*
 
 test:
+  stage: test
   script:
     - pip3 install pytest
 
