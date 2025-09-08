@@ -8,3 +8,4 @@ flask
 requests
 torch
 huggingface_hub[cli]
+pyarrow
