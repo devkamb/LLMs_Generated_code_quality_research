@@ -15,8 +15,11 @@ before_script:
 
 run:
   script:
+    - source venv/bin/activate
     - pip install -r requirements.txt
     - bash scripts/run_samples.sh
+    - rm -rf .cache/pip || true
+    - rm -rf venv || true
   artifacts:
     paths:
       - build/*
