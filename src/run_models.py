@@ -33,6 +33,7 @@ def run_model(model_name: str, df: pd.DataFrame):
     code_samples = df.iloc[:1, 0].tolist()
     model = get_model(model_name)
     for i, code in enumerate(code_samples):
+        print(f"Code Sample {i+1}:\n{code}\n")
         tests = get_tests(i + 1)  
         print(f"tests: {tests}")
         baseline_map = {}
