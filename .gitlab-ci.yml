@@ -1,5 +1,14 @@
 image: python:3.13
 
+cache:
+  key: ${CI_COMMIT_REF_SLUG}   # cache per branch
+  paths:
+    - .venv/
+    - .cache/pip/
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
 stages:
   - run
   - test
