@@ -1,11 +1,13 @@
+from typing import Any, List
 import pandas as pd
 from ai_models import MODEL_REGISTRY, get_model
+from sample_tests import get_tests
 
 def initialize_dataframe():
     splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
     df = pd.read_parquet("hf://datasets/ScalingIntelligence/KernelBench/" + splits["level_1"])
-    # sort the rows in the dataframe by the name column numerically. Each name column begins with a number followed by an underscore. Use that number to indicate row's position wthin the dataset
-    df = df.sort_values(by="name", key=lambda x: x.str.extract(r'(\d+)_')[0].astype(int))
+    # sort the rows in the dataframe by the problem_id column
+    df = df.sort_values(by="problem_id")
     print(df.head())
     return df
 
@@ -14,7 +16,30 @@ def run_all_models():
     for model_name in MODEL_REGISTRY.keys():
         run_model(model_name, df)
 
+def run_pytorch_code(code: str, inputs: List[Any]) -> Any:
+    """Execute PyTorch code with given inputs and return outputs."""
+    try:
+        local_vars = {}
+        exec(code, {"torch": __import__("torch"), "torch.nn": __import__("torch.nn")}, local_vars)
+        # Assume the code defines a Model class and get_inputs, but for testing, use provided inputs
+        # For simplicity, assume forward is called with inputs
+        model = local_vars.get("Model")()
+        return model.forward(*inputs)
+    except Exception as e:
+        return f"Error running PyTorch code: {str(e)}"
+
 def run_model(model_name: str, df: pd.DataFrame):
     # grab the code from the first column of the dataset for the first 20 rows
-    code_samples = df.iloc[:20, 0].tolist()
-    print(code_samples[:5])
+    # change range to 20 
+    code_samples = df.iloc[:1, 0].tolist()
+    model = get_model(model_name)
+    for i, code in enumerate(code_samples):
+        tests = get_tests(i) 
+        baseline_map = {}
+        for test in tests:
+            inputs = test["inputs"]
+            baseline_output = run_pytorch_code(code, inputs)
+            baseline_map[tuple(inputs)] = baseline_output  # Use tuple of tensors as key
+        # Now baseline_map has inputs -> output for comparison
+        # TODO: Generate JAX code, run with same inputs, compare to baseline_map
+        print(baseline_map)
