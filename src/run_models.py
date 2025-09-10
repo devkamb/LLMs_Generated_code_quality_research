@@ -8,7 +8,6 @@ def initialize_dataframe():
     df = pd.read_parquet("hf://datasets/ScalingIntelligence/KernelBench/" + splits["level_1"])
     # sort the rows in the dataframe by the problem_id column
     df = df.sort_values(by="problem_id")
-    print(df.head())
     return df
 
 def run_all_models():
@@ -35,11 +34,14 @@ def run_model(model_name: str, df: pd.DataFrame):
     model = get_model(model_name)
     for i, code in enumerate(code_samples):
         tests = get_tests(i) 
+        print(f"tests: {tests}")
         baseline_map = {}
         for test in tests:
             inputs = test["inputs"]
+            print(f"inputs: {inputs}")
             baseline_output = run_pytorch_code(code, inputs)
+            print(f"baseline_output: {baseline_output}")
             baseline_map[tuple(inputs)] = baseline_output  # Use tuple of tensors as key
         # Now baseline_map has inputs -> output for comparison
         # TODO: Generate JAX code, run with same inputs, compare to baseline_map
-        print(baseline_map)
+        print(f"baseline_map: {baseline_map}")
