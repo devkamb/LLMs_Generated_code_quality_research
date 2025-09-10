@@ -2,6 +2,9 @@ from typing import Any, List
 import pandas as pd
 from ai_models import MODEL_REGISTRY, get_model
 from sample_tests import get_tests
+import tempfile
+import importlib.util
+import os
 
 def initialize_dataframe():
     splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
@@ -16,18 +19,22 @@ def run_all_models():
         run_model(model_name, df)
 
 def run_pytorch_code(code: str, inputs: List[Any]) -> Any:
-    """Execute PyTorch code with given inputs and return outputs."""
+    """Execute PyTorch code by writing to a temp file and importing as a module."""
     try:
-        local_vars = {}
-        exec(code, {"torch": __import__("torch"), "torch.nn": __import__("torch.nn")}, local_vars)
-        if 'Model' in local_vars:
-            model = local_vars['Model']()
-            return model.forward(*inputs)
-        elif 'forward' in local_vars:
-            return local_vars['forward'](*inputs)
-        else:
-            return "No 'Model' or 'forward' function found in the code"
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
+            f.write(code)
+            temp_file = f.name
+        
+        spec = importlib.util.spec_from_file_location("temp_module", temp_file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        model = module.Model()
+        result = model.forward(*inputs)
+        os.unlink(temp_file)  # Clean up
+        return result
     except Exception as e:
+        if 'temp_file' in locals():
+            os.unlink(temp_file)
         return f"Error running PyTorch code: {str(e)}"
 
 def run_model(model_name: str, df: pd.DataFrame):
