@@ -81,17 +81,6 @@ def run_model(model_name: str, df: pd.DataFrame):
             expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
             if compare_outputs(expected, jax_output):
                 matches += 1
-        
-        print(f"Model {model_name}, Sample {i+1}: {matches}/{total} tests matched")
-        
-        matches = 0
-        total = len(tests_jax)
-        for j, test in enumerate(tests_jax):
-            inputs = test["inputs"]
-            jax_output = run_code(jax_code, inputs)
-            expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))  # Map to corresponding PyTorch inputs
-            if compare_outputs(expected, jax_output):
-                matches += 1
-        
-        print(f"Model {model_name}, Sample {i+1}: {matches}/{total} tests matched")
+
+        print(f"Model {model_name}, Sample {i + 1}: {matches}/{total} tests matched")
 
