@@ -1,0 +1,35 @@
+from typing import Any
+from openai import OpenAI
+
+class BaseAIModel:
+    def __init__(self, name: str):
+        self.name = name
+
+    def generate(self, prompt: str, **kwargs) -> Any:
+        raise NotImplementedError("Subclasses must implement generate()")
+
+class OpenAI_GPT_5(BaseAIModel):
+    def __init__(self):
+        super().__init__("openai-gpt-5")
+
+    def generate(self, prompt: str, **kwargs) -> str:
+        client = OpenAI()
+        response = client.responses.create(
+            model="gpt-5",
+            input=prompt
+        )
+        return response.output_text
+
+
+MODEL_REGISTRY = {
+    "openai-gpt-5": OpenAI_GPT_5,
+}
+
+def get_model(model_name: str) -> BaseAIModel:
+    """
+    Returns an instance of the requested model.
+    """
+    model_cls = MODEL_REGISTRY.get(model_name)
+    if not model_cls:
+        raise ValueError(f"Model '{model_name}' not found in registry.")
+    return model_cls()

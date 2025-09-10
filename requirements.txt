@@ -9,3 +9,6 @@ requests
 torch
 huggingface_hub[cli]
 pyarrow
+jax
+jaxlib
+openai

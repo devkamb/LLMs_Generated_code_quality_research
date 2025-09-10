@@ -1,20 +1,17 @@
 import pandas as pd
+from ai_models import MODEL_REGISTRY, get_model
+
 
 splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
 df = pd.read_parquet("hf://datasets/ScalingIntelligence/KernelBench/" + splits["level_1"])
 
 def run_all_models():
-    print(df.head())
+    for model_name in MODEL_REGISTRY.keys():
+        run_model(model_name)
 
-# grab the code from the first column of the dataset for each row
-# run that code against a set of tests to see expected results
-# capture the the results into a map
-# insert the code together with a prompt into different models
-# essentially ask the model to trasnlate the pytorch code into JAX code
-# compare the results of the model generated code against the expected results
-# see if the functionality is the same
-# see if the the generated code compiles and runs
-# see if there are bugs when the generated code runs
-# maybe include iterative prompting to fix bugs
-# capture the results of the model generated code into a map
-# print out a nice report at the end
+def run_model(model_name: str):
+    # sort the rows in the dataframe by the name column numerically. Each name column begins with a number followed by an underscore. Use that number to indicate row's position wthin the dataset
+    df = df.sort_values(by="name", key=lambda x: x.str.extract(r'(\d+)_')[0].astype(int))
+    # grab the code from the second column of the dataset for the first 20 rows
+    code_samples = df.iloc[:20, 1].tolist()
+    print(code_samples.head())
