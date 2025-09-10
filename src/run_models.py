@@ -20,10 +20,13 @@ def run_pytorch_code(code: str, inputs: List[Any]) -> Any:
     try:
         local_vars = {}
         exec(code, {"torch": __import__("torch"), "torch.nn": __import__("torch.nn")}, local_vars)
-        # Assume the code defines a Model class and get_inputs, but for testing, use provided inputs
-        # For simplicity, assume forward is called with inputs
-        model = local_vars.get("Model")()
-        return model.forward(*inputs)
+        if 'Model' in local_vars:
+            model = local_vars['Model']()
+            return model.forward(*inputs)
+        elif 'forward' in local_vars:
+            return local_vars['forward'](*inputs)
+        else:
+            return "No 'Model' or 'forward' function found in the code"
     except Exception as e:
         return f"Error running PyTorch code: {str(e)}"
 
