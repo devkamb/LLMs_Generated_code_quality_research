@@ -18,7 +18,12 @@ def initialize_dataframe():
 def run_all_models():
     df = initialize_dataframe()
     for model_name in MODEL_REGISTRY.keys():
-        run_model(model_name, df)
+        total_matches, total_tests = run_model(model_name, df)
+        if total_tests > 0:
+            percentage = (total_matches / total_tests) * 100
+            print(f"Model {model_name} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
+        else:
+            print(f"Model {model_name} overall score: No tests run")
 
 def run_code(code: str, inputs: List[Any]) -> Any:
     """Execute code by writing to a temp file and importing as a module, handling PyTorch or JAX."""
@@ -56,9 +61,10 @@ def compare_outputs(expected: Any, actual: Any) -> bool:
 
 def run_model(model_name: str, df: pd.DataFrame):
     # grab the code from the first column of the dataset for the first 20 rows
-    # change range to 20 
-    code_samples = df.iloc[:1, 0].tolist()
+    code_samples = df.iloc[:20, 0].tolist()
     model = get_model(model_name)
+    total_matches = 0
+    total_tests = 0
     for i, code in enumerate(code_samples):
         tests_pytorch = get_tests(Framework.PYTORCH, i + 1)
         baseline_map = {}
@@ -81,6 +87,15 @@ def run_model(model_name: str, df: pd.DataFrame):
             expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
             if compare_outputs(expected, jax_output):
                 matches += 1
+        
+        if total > 0:
+            sample_percentage = (matches / total) * 100
+            print(f"Model {model_name}, Sample {i + 1}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+        
+        total_matches += matches
+        total_tests += total
+    
+    return total_matches, total_tests
 
-        print(f"Model {model_name}, Sample {i + 1}: {matches}/{total} tests matched")
+
 
