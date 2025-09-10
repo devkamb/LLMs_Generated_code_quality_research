@@ -1,10 +1,12 @@
 from typing import Any, List
 import pandas as pd
 from ai_models import MODEL_REGISTRY, get_model
-from sample_tests import get_tests
+from sample_tests import get_tests, Framework
 import tempfile
 import importlib.util
 import os
+import jax
+import jax.numpy as jnp
 
 def initialize_dataframe():
     splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
@@ -18,8 +20,8 @@ def run_all_models():
     for model_name in MODEL_REGISTRY.keys():
         run_model(model_name, df)
 
-def run_pytorch_code(code: str, inputs: List[Any]) -> Any:
-    """Execute PyTorch code by writing to a temp file and importing as a module."""
+def run_code(code: str, inputs: List[Any]) -> Any:
+    """Execute code by writing to a temp file and importing as a module, handling PyTorch or JAX."""
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(code)
@@ -27,15 +29,30 @@ def run_pytorch_code(code: str, inputs: List[Any]) -> Any:
         
         spec = importlib.util.spec_from_file_location("temp_module", temp_file)
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        spec.loader.exec_module(module)  
         model = module.Model()
-        result = model.forward(*inputs)
-        os.unlink(temp_file)  # Clean up
+        result = model.forward(*inputs) 
+        os.unlink(temp_file)
         return result
     except Exception as e:
         if 'temp_file' in locals():
             os.unlink(temp_file)
-        return f"Error running PyTorch code: {str(e)}"
+        return f"Error running code: {str(e)}"
+
+def generate_jax_code(model, pytorch_code: str) -> str:
+    """Generate JAX code from PyTorch code using the model."""
+    prompt = f"Given this PyTorch code, generate equivalent JAX code. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+    return model.generate(prompt)
+
+def compare_outputs(expected: Any, actual: Any) -> bool:
+    """Compare expected (PyTorch) and actual (JAX) outputs."""
+    if isinstance(expected, str) or isinstance(actual, str):
+        return False
+    try:
+        expected_np = expected.detach().numpy()
+        return jnp.allclose(expected_np, actual, atol=1e-6)
+    except:
+        return False
 
 def run_model(model_name: str, df: pd.DataFrame):
     # grab the code from the first column of the dataset for the first 20 rows
@@ -43,16 +60,38 @@ def run_model(model_name: str, df: pd.DataFrame):
     code_samples = df.iloc[:1, 0].tolist()
     model = get_model(model_name)
     for i, code in enumerate(code_samples):
-        print(f"Code Sample {i+1}:\n{code}\n")
-        tests = get_tests(i + 1)  
-        print(f"tests: {tests}")
+        tests_pytorch = get_tests(Framework.PYTORCH, i + 1)
         baseline_map = {}
-        for test in tests:
+        for test in tests_pytorch:
             inputs = test["inputs"]
-            print(f"inputs: {inputs}")
-            baseline_output = run_pytorch_code(code, inputs)
-            print(f"baseline_output: {baseline_output}")
-            baseline_map[tuple(inputs)] = baseline_output  # Use tuple of tensors as key
-        # Now baseline_map has inputs -> output for comparison
-        # TODO: Generate JAX code, run with same inputs, compare to baseline_map
-        print(f"baseline_map: {baseline_map}")
+            baseline_output = run_code(code, inputs)
+            baseline_map[tuple(inputs)] = baseline_output
+        
+        # Generate JAX code
+        jax_code = generate_jax_code(model, code)
+        
+        # Get JAX tests
+        tests_jax = get_tests(Framework.JAX, i + 1)
+        
+        matches = 0
+        total = len(tests_jax)
+        for j, test in enumerate(tests_jax):
+            inputs = test["inputs"]
+            jax_output = run_code(jax_code, inputs)
+            expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
+            if compare_outputs(expected, jax_output):
+                matches += 1
+        
+        print(f"Model {model_name}, Sample {i+1}: {matches}/{total} tests matched")
+        
+        matches = 0
+        total = len(tests_jax)
+        for j, test in enumerate(tests_jax):
+            inputs = test["inputs"]
+            jax_output = run_code(jax_code, inputs)
+            expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))  # Map to corresponding PyTorch inputs
+            if compare_outputs(expected, jax_output):
+                matches += 1
+        
+        print(f"Model {model_name}, Sample {i+1}: {matches}/{total} tests matched")
+
