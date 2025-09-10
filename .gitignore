@@ -56,3 +56,5 @@ htmlcov/
 nosetests.xml
 coverage.xml
 *.cover
+
+scripts/local_run_script.sh
