@@ -16,4 +16,4 @@ def run_all_models():
 def run_model(model_name: str, df: pd.DataFrame):
     # grab the code from the second column of the dataset for the first 20 rows
     code_samples = df.iloc[:20, 1].tolist()
-    print(code_samples.head())
+    print(code_samples[:5])
