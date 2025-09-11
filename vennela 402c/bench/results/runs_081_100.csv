@@ -1,0 +1,261 @@
+snippet_id,model_tag,timestamp,status,forward_ok,grad_x_ok,jit_ok,max_abs_forward,max_rel_forward,max_abs_grad_x,max_rel_grad_x,jit_max_abs,jit_max_rel,y_shape,error,status_detail,tags
+81,4omini,2025-09-11T14:23:11.112453Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+81,o3,2025-09-11T14:23:11.185464Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,4omini,2025-09-11T14:23:11.191316Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,o3,2025-09-11T14:23:11.229548Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+83,4omini,2025-09-11T14:23:11.238965Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+83,o3,2025-09-11T14:23:11.368811Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+84,4omini,2025-09-11T14:23:11.384217Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+84,o3,2025-09-11T14:23:11.431012Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+85,4omini,2025-09-11T14:23:11.431678Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+85,o3,2025-09-11T14:23:11.556575Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+81,4omini,2025-09-11T14:23:33.162512Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+81,o3,2025-09-11T14:23:33.340361Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,4omini,2025-09-11T14:23:33.346377Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,o3,2025-09-11T14:23:33.392689Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+83,4omini,2025-09-11T14:23:33.401849Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+83,o3,2025-09-11T14:23:33.541048Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+84,4omini,2025-09-11T14:23:33.558256Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+84,o3,2025-09-11T14:23:33.610618Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+85,4omini,2025-09-11T14:23:33.611242Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+85,o3,2025-09-11T14:23:33.741058Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+81,4omini,2025-09-11T14:23:50.803410Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+81,o3,2025-09-11T14:23:50.854063Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,4omini,2025-09-11T14:23:50.860057Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+82,o3,2025-09-11T14:23:50.893222Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+83,4omini,2025-09-11T14:23:50.902456Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+83,o3,2025-09-11T14:23:51.030751Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,,
+84,4omini,2025-09-11T14:23:51.046462Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+84,o3,2025-09-11T14:23:51.097852Z,FAIL,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 53, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,
+85,4omini,2025-09-11T14:23:51.098556Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+85,o3,2025-09-11T14:23:51.223237Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,,
+86,4omini,2025-09-11T14:23:51.234909Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+86,o3,2025-09-11T14:23:51.241832Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+87,4omini,2025-09-11T14:23:51.243169Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+87,o3,2025-09-11T14:23:51.244018Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+88,4omini,2025-09-11T14:23:51.244825Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+88,o3,2025-09-11T14:23:51.245603Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+89,4omini,2025-09-11T14:23:51.246406Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+89,o3,2025-09-11T14:23:51.247231Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+90,4omini,2025-09-11T14:23:51.248082Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+90,o3,2025-09-11T14:23:51.248922Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+91,4omini,2025-09-11T14:23:51.249723Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+91,o3,2025-09-11T14:23:51.250545Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+92,4omini,2025-09-11T14:23:51.251345Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+92,o3,2025-09-11T14:23:51.252635Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+93,4omini,2025-09-11T14:23:51.253983Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+93,o3,2025-09-11T14:23:51.254815Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+94,4omini,2025-09-11T14:23:51.255613Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+94,o3,2025-09-11T14:23:51.256411Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+95,4omini,2025-09-11T14:23:51.257219Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+95,o3,2025-09-11T14:23:51.258048Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+96,4omini,2025-09-11T14:23:51.259269Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+96,o3,2025-09-11T14:23:51.260232Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+97,4omini,2025-09-11T14:23:51.261157Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+97,o3,2025-09-11T14:23:51.261942Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+98,4omini,2025-09-11T14:23:51.262706Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+98,o3,2025-09-11T14:23:51.263505Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+99,4omini,2025-09-11T14:23:51.264359Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+99,o3,2025-09-11T14:23:51.265183Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+100,4omini,2025-09-11T14:23:51.265973Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+100,o3,2025-09-11T14:23:51.266795Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,,
+81,4omini,2025-09-11T14:32:11.794779Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+81,o3,2025-09-11T14:32:12.029936Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+82,4omini,2025-09-11T14:32:12.036213Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+82,o3,2025-09-11T14:32:12.086190Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+83,4omini,2025-09-11T14:32:12.094929Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+83,o3,2025-09-11T14:32:12.232580Z,PASS,True,True,True,2.9802322387695312e-08,1.403595888405107e-07,5.960464477539063e-08,19465.388671875,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+84,4omini,2025-09-11T14:32:12.247731Z,ERROR,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 66, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,['runner_exception']
+84,o3,2025-09-11T14:32:12.298320Z,ERROR,False,False,False,,,,,,,,"TypeError('len() of unsized object')
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 273, in __len__
+    return self.shape[0]
+           ~~~~~~~~~~^^^
+IndexError: tuple index out of range
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/run_batch_functions.py"", line 66, in verify_row
+    y_t = torch_fn(x_t, params)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/batch/torch_batch_081_100.py"", line 44, in forward_084
+    w = torch.tensor(params[""w""], dtype=x.dtype, device=x.device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""/Users/prashanthkambalapally/Documents/vennela 402c/env/lib/python3.11/site-packages/jax/_src/array.py"", line 275, in __len__
+    raise TypeError(""len() of unsized object"") from err  # same as numpy error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: len() of unsized object
+",,['runner_exception']
+85,4omini,2025-09-11T14:32:12.298963Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,all checks passed,['deterministic']
+85,o3,2025-09-11T14:32:12.428388Z,PASS,True,True,True,1.6391277313232422e-07,2.953785497084027e-06,1.7881393432617188e-07,7.071827440086054e-06,4.470348358154297e-08,3.434464304064022e-07,"[4, 8]",,all checks passed,['deterministic']
+86,4omini,2025-09-11T14:32:12.439441Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+86,o3,2025-09-11T14:32:12.445669Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+87,4omini,2025-09-11T14:32:12.446862Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+87,o3,2025-09-11T14:32:12.447729Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+88,4omini,2025-09-11T14:32:12.448569Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+88,o3,2025-09-11T14:32:12.449368Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+89,4omini,2025-09-11T14:32:12.450478Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+89,o3,2025-09-11T14:32:12.451398Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+90,4omini,2025-09-11T14:32:12.452343Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+90,o3,2025-09-11T14:32:12.453409Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+91,4omini,2025-09-11T14:32:12.454281Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+91,o3,2025-09-11T14:32:12.455085Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+92,4omini,2025-09-11T14:32:12.455878Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+92,o3,2025-09-11T14:32:12.456717Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+93,4omini,2025-09-11T14:32:12.458068Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+93,o3,2025-09-11T14:32:12.459411Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+94,4omini,2025-09-11T14:32:12.460288Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+94,o3,2025-09-11T14:32:12.461111Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+95,4omini,2025-09-11T14:32:12.461937Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+95,o3,2025-09-11T14:32:12.462779Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+96,4omini,2025-09-11T14:32:12.463660Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+96,o3,2025-09-11T14:32:12.464501Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+97,4omini,2025-09-11T14:32:12.465356Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+97,o3,2025-09-11T14:32:12.466175Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+98,4omini,2025-09-11T14:32:12.466971Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+98,o3,2025-09-11T14:32:12.467755Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+99,4omini,2025-09-11T14:32:12.468568Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+99,o3,2025-09-11T14:32:12.469360Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+100,4omini,2025-09-11T14:32:12.470170Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
+100,o3,2025-09-11T14:32:12.470996Z,PASS,True,True,True,0.0,0.0,0.0,0.0,0.0,0.0,"[4, 8]",,all checks passed,['deterministic']
