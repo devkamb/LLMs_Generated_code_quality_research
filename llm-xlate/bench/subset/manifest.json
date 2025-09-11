@@ -1,0 +1,16 @@
+{
+  "parquet_path": "level_1-00000-of-00001.parquet",
+  "total_rows": 100,
+  "range_written": [
+    21,
+    40
+  ],
+  "saved_count": 20,
+  "skipped_rows": [],
+  "columns": [
+    "code",
+    "level",
+    "name",
+    "problem_id"
+  ]
+}
