@@ -20,9 +20,22 @@ class OpenAI_GPT_5(BaseAIModel):
         )
         return response.output_text
 
+class OpenAI_GPT_5_mini(BaseAIModel):
+    def __init__(self):
+        super().__init__("openai-gpt-5-mini")
+
+    def generate(self, prompt: str, **kwargs) -> str:
+        client = OpenAI()
+        response = client.responses.create(
+            model="gpt-5-mini",
+            input=prompt
+        )
+        return response.output_text
+
 
 MODEL_REGISTRY = {
     "openai-gpt-5": OpenAI_GPT_5,
+    "openai-gpt-5-mini": OpenAI_GPT_5_mini,
 }
 
 def get_model(model_name: str) -> BaseAIModel:
