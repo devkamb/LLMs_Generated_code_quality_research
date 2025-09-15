@@ -12,3 +12,10 @@ pyarrow
 jax
 jaxlib
 openai
+tf2onnx
+jax2tf
+torchvision
+tensorflow
+torchaudio
+onnxruntime
+onnx
