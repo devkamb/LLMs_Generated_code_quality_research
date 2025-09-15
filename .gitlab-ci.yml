@@ -25,7 +25,7 @@ run:
   script:
     - source venv/bin/activate
     - pip3 install -r requirements.txt
-    - bash scripts/run_samples.sh
+    - bash backend/scripts/run_samples.sh
   artifacts:
     paths:
       - build/*
