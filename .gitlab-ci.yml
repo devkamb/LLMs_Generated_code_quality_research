@@ -20,11 +20,11 @@ before_script:
   - virtualenv venv
   - source venv/bin/activate
 
-run:
+run_backend:
   stage: run
   script:
     - source venv/bin/activate
-    - pip3 install -r requirements.txt
+    - pip3 install -r backend/requirements.txt
     - bash backend/scripts/run_samples.sh
   artifacts:
     paths:
