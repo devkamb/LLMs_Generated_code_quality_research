@@ -13,7 +13,7 @@ jax
 jaxlib
 openai
 tf2onnx
-jax2tf
+flax
 torchvision
 tensorflow
 torchaudio
