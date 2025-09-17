@@ -6,8 +6,8 @@ import importlib.util
 import os
 import jax
 import jax.numpy as jnp
-import subprocess
-import sys
+import torch
+import numpy as np
 
 def initialize_dataframe():
     splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
@@ -18,126 +18,72 @@ def initialize_dataframe():
 
 def run_all_models():
     df = initialize_dataframe()
-    for i, model_name in enumerate(MODEL_REGISTRY.keys()):
-        total_matches, total_tests = run_model(model_name, df, is_first_model=(i == 0))
-        if total_tests > 0:
-            percentage = (total_matches / total_tests) * 100
-            print(f"Model {model_name} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
-        else:
-            print(f"Model {model_name} overall score: No tests run")
+    for model_name in MODEL_REGISTRY.keys():
+        run_model(model_name, df)
+        
 
-def run_code(code: str) -> str:
-    """Execute a self-contained python script and return its stdout."""
+def run_code(code: str, inputs: List[Any]) -> Any:
+    """Execute code by writing to a temp file and importing as a module, handling PyTorch or JAX."""
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(code)
             temp_file = f.name
         
-        result = subprocess.run([sys.executable, temp_file], capture_output=True, text=True, timeout=10)
+        spec = importlib.util.spec_from_file_location("temp_module", temp_file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)  
+        model = module.Model()
+        result = model.forward(*inputs) 
         os.unlink(temp_file)
-
-        if result.returncode != 0:
-            return f"Error running code: {result.stderr}"
-        return result.stdout
+        return result
     except Exception as e:
-        if 'temp_file' in locals() and os.path.exists(temp_file):
+        if 'temp_file' in locals():
             os.unlink(temp_file)
         return f"Error running code: {str(e)}"
 
-def clean_code(code: str) -> str:
-    """Removes markdown code block formatting if present."""
-    code = code.strip()
-    if code.startswith("```python"):
-        code = code[len("```python"):].strip()
-    elif code.startswith("```"):
-        code = code[len("```"):].strip()
-    
-    if code.endswith("```"):
-        code = code[:-len("```")].strip()
-        
-    return code
-
 def generate_jax_code(model, pytorch_code: str) -> str:
     """Generate JAX code from PyTorch code using the model."""
-    prompt = f"Given this PyTorch code, generate equivalent JAX code. Your response should only be the raw JAX code, with no explanations or markdown formatting. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+    prompt = f"Given this PyTorch code, generate equivalent JAX code. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
-def generate_pytorch_test_code(model, pytorch_code: str) -> str:
-    """Generate a PyTorch test script for the given PyTorch code."""
-    prompt = f"""Given this PyTorch code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs, run the model, and print the output tensor. Your response should only be the raw Python code for the script, with no explanations or markdown formatting.
+def generate_test_inputs() -> List[Any]:
+    """Generate sample test inputs (e.g., random arrays for common shapes)."""
+    return [jnp.array([1.0, 2.0, 3.0]), jnp.array([[1.0, 2.0], [3.0, 4.0]])]
 
-PyTorch code:
-```python
-{pytorch_code}
-```"""
-    return model.generate(prompt)
+def test_equivalence(pytorch_code: str, jax_code: str, inputs: List[Any]) -> bool:
+    """Test if PyTorch and JAX codes produce equivalent outputs for given inputs."""
+    try:
+        result_pytorch = run_code(pytorch_code, inputs)
+        result_jax = run_code(jax_code, inputs)
+        
+        if isinstance(result_pytorch, str) and "Error" in result_pytorch:
+            return False
+        if isinstance(result_jax, str) and "Error" in result_jax:
+            return False
+        
+        # Convert to numpy for comparison
+        np_pytorch = np.array(result_pytorch)
+        np_jax = np.array(result_jax)
+        
+        # Check numerical closeness
+        return np.allclose(np_pytorch, np_jax, rtol=1e-5, atol=1e-8)
+    except Exception as e:
+        print(f"Error in equivalence test: {e}")
+        return False
 
-def generate_jax_test_code(model, jax_code: str) -> str:
-    """Generate a JAX test script for the given JAX code."""
-    prompt = f"""Given this JAX code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs (same as for a corresponding PyTorch model), run the model, and print the output array. Your response should only be the raw Python code for the script, with no explanations or markdown formatting.
-
-JAX code:
-```python
-{jax_code}
-```"""
-    return model.generate(prompt)
-
-
-def compare_outputs(expected: Any, actual: Any) -> bool:
-    """Compare expected (PyTorch) and actual (JAX) outputs."""
-    return expected.strip() == actual.strip()
-
-def run_model(model_name: str, df: pd.DataFrame, is_first_model: bool = False):
+def run_model(model_name: str, df: pd.DataFrame):
     """
     Run the specified model on the given dataframe.
     """
     code_samples = df.iloc[:5, 0].tolist()
     model = get_model(model_name)
-    total_matches = 0
-    total_tests = 0
-    for i, code in enumerate(code_samples):
-        print(f"--- Processing Sample {i+1} for model {model_name} ---")
-        
-        should_print_code = is_first_model and i == 0
+    inputs = generate_test_inputs()
+    for i, pytorch_code in enumerate(code_samples):
+        jax_code = generate_jax_code(model, pytorch_code)
+        is_equivalent = test_equivalence(pytorch_code, jax_code, inputs)
+        print(f"Model {model_name}, Sample {i}: Equivalent = {is_equivalent}")
 
-        if should_print_code:
-            print("\nOriginal PyTorch Code:\n", code)
 
-        # Generate JAX code
-        jax_code = generate_jax_code(model, code)
-        jax_code = clean_code(jax_code)
-        if should_print_code:
-            print("\nGenerated JAX Code:\n", jax_code)
-        
-        # Generate PyTorch test code
-        pytorch_test_code = generate_pytorch_test_code(model, code)
-        pytorch_test_code = clean_code(pytorch_test_code)
-        if should_print_code:
-            print("\nGenerated PyTorch Test Code:\n", pytorch_test_code)
-        
-        # Generate JAX test code
-        jax_test_code = generate_jax_test_code(model, jax_code)
-        jax_test_code = clean_code(jax_test_code)
-        if should_print_code:
-            print("\nGenerated JAX Test Code:\n", jax_test_code)
-
-        # Run tests
-        pytorch_output = run_code(pytorch_test_code)
-        jax_output = run_code(jax_test_code)
-
-        match = compare_outputs(pytorch_output, jax_output)
-        
-        if match:
-            total_matches += 1
-            print(f"Model {model_name}, Sample {i + 1}: Outputs matched.")
-        else:
-            print(f"Model {model_name}, Sample {i + 1}: Outputs did not match.")
-            print("PyTorch output:\n", pytorch_output)
-            print("JAX output:\n", jax_output)
-
-        total_tests += 1
-    
-    return total_matches, total_tests
 
 
 
