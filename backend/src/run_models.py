@@ -43,19 +43,31 @@ def run_code(code: str, inputs: List[Any]) -> Any:
 
 def generate_jax_code(model, pytorch_code: str) -> str:
     """Generate JAX code from PyTorch code using the model."""
-    prompt = f"Given this PyTorch code, generate equivalent JAX code. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+    prompt = f"Given this PyTorch code, generate equivalent JAX code including the full Model class with a forward method. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
-def generate_test_inputs() -> List[Any]:
-    """Generate sample test inputs (e.g., random arrays for common shapes)."""
-    return [jnp.array([1.0, 2.0, 3.0]), jnp.array([[1.0, 2.0], [3.0, 4.0]])]
+def generate_test_inputs() -> dict:
+    """Generate sample test inputs for PyTorch and JAX with the same values."""
+    base_values = [[1.0, 2.0, 3.0], [[1.0, 2.0], [3.0, 4.0]]]
+    return {
+        "pytorch": [torch.tensor(val) for val in base_values],
+        "jax": [jnp.array(val) for val in base_values]
+    }
 
-def test_equivalence(pytorch_code: str, jax_code: str, inputs: List[Any]) -> bool:
+def test_equivalence(pytorch_code: str, jax_code: str, inputs: dict) -> bool:
     """Test if PyTorch and JAX codes produce equivalent outputs for given inputs."""
     try:
-        result_pytorch = run_code(pytorch_code, inputs)
-        result_jax = run_code(jax_code, inputs)
-    
+        result_pytorch = run_code(pytorch_code, inputs["pytorch"])
+        result_jax = run_code(jax_code, inputs["jax"])
+        
+        # Check for errors
+        if isinstance(result_pytorch, str) and "Error" in result_pytorch:
+            print(f"PyTorch error: {result_pytorch}")
+            return False
+        if isinstance(result_jax, str) and "Error" in result_jax:
+            print(f"JAX error: {result_jax}")
+            return False
+        
         # Convert to numpy for comparison
         np_pytorch = np.array(result_pytorch)
         np_jax = np.array(result_jax)
