@@ -18,8 +18,8 @@ def initialize_dataframe():
 
 def run_all_models():
     df = initialize_dataframe()
-    for model_name in MODEL_REGISTRY.keys():
-        total_matches, total_tests = run_model(model_name, df)
+    for i, model_name in enumerate(MODEL_REGISTRY.keys()):
+        total_matches, total_tests = run_model(model_name, df, is_first_model=(i == 0))
         if total_tests > 0:
             percentage = (total_matches / total_tests) * 100
             print(f"Model {model_name} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
@@ -44,14 +44,27 @@ def run_code(code: str) -> str:
             os.unlink(temp_file)
         return f"Error running code: {str(e)}"
 
+def clean_code(code: str) -> str:
+    """Removes markdown code block formatting if present."""
+    code = code.strip()
+    if code.startswith("```python"):
+        code = code[len("```python"):].strip()
+    elif code.startswith("```"):
+        code = code[len("```"):].strip()
+    
+    if code.endswith("```"):
+        code = code[:-len("```")].strip()
+        
+    return code
+
 def generate_jax_code(model, pytorch_code: str) -> str:
     """Generate JAX code from PyTorch code using the model."""
-    prompt = f"Given this PyTorch code, generate equivalent JAX code. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+    prompt = f"Given this PyTorch code, generate equivalent JAX code. Your response should only be the raw JAX code, with no explanations or markdown formatting. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
 def generate_pytorch_test_code(model, pytorch_code: str) -> str:
     """Generate a PyTorch test script for the given PyTorch code."""
-    prompt = f"""Given this PyTorch code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs, run the model, and print the output tensor.
+    prompt = f"""Given this PyTorch code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs, run the model, and print the output tensor. Your response should only be the raw Python code for the script, with no explanations or markdown formatting.
 
 PyTorch code:
 ```python
@@ -61,7 +74,7 @@ PyTorch code:
 
 def generate_jax_test_code(model, jax_code: str) -> str:
     """Generate a JAX test script for the given JAX code."""
-    prompt = f"""Given this JAX code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs (same as for a corresponding PyTorch model), run the model, and print the output array.
+    prompt = f"""Given this JAX code snippet, generate a Python script that tests it. The script should be self-contained and runnable. It should instantiate the model, create some sample inputs (same as for a corresponding PyTorch model), run the model, and print the output array. Your response should only be the raw Python code for the script, with no explanations or markdown formatting.
 
 JAX code:
 ```python
@@ -74,7 +87,7 @@ def compare_outputs(expected: Any, actual: Any) -> bool:
     """Compare expected (PyTorch) and actual (JAX) outputs."""
     return expected.strip() == actual.strip()
 
-def run_model(model_name: str, df: pd.DataFrame):
+def run_model(model_name: str, df: pd.DataFrame, is_first_model: bool = False):
     """
     Run the specified model on the given dataframe.
     """
@@ -85,19 +98,28 @@ def run_model(model_name: str, df: pd.DataFrame):
     for i, code in enumerate(code_samples):
         print(f"--- Processing Sample {i+1} for model {model_name} ---")
         
-        print("\nOriginal PyTorch Code:\n", code)
+        should_print_code = is_first_model and i == 0
+
+        if should_print_code:
+            print("\nOriginal PyTorch Code:\n", code)
 
         # Generate JAX code
         jax_code = generate_jax_code(model, code)
-        print("\nGenerated JAX Code:\n", jax_code)
+        jax_code = clean_code(jax_code)
+        if should_print_code:
+            print("\nGenerated JAX Code:\n", jax_code)
         
         # Generate PyTorch test code
         pytorch_test_code = generate_pytorch_test_code(model, code)
-        print("\nGenerated PyTorch Test Code:\n", pytorch_test_code)
+        pytorch_test_code = clean_code(pytorch_test_code)
+        if should_print_code:
+            print("\nGenerated PyTorch Test Code:\n", pytorch_test_code)
         
         # Generate JAX test code
         jax_test_code = generate_jax_test_code(model, jax_code)
-        print("\nGenerated JAX Test Code:\n", jax_test_code)
+        jax_test_code = clean_code(jax_test_code)
+        if should_print_code:
+            print("\nGenerated JAX Test Code:\n", jax_test_code)
 
         # Run tests
         pytorch_output = run_code(pytorch_test_code)
