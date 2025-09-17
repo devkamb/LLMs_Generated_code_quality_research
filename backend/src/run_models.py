@@ -64,6 +64,8 @@ def test_equivalence(pytorch_code: str, jax_code: str, inputs: List[Any]) -> boo
         # Convert to numpy for comparison
         np_pytorch = np.array(result_pytorch)
         np_jax = np.array(result_jax)
+        print("PyTorch output:", np_pytorch)
+        print("JAX output:", np_jax)
         
         # Check numerical closeness
         return np.allclose(np_pytorch, np_jax, rtol=1e-5, atol=1e-8)
