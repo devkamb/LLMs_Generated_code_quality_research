@@ -63,7 +63,7 @@ def run_model(model_name: str, df: pd.DataFrame):
     """
     Run the specified model on the given dataframe.
     """
-    code_samples = df.iloc[:5, 0].tolist()
+    code_samples = df.iloc[:, 0].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
