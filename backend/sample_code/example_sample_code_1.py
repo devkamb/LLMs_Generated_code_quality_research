@@ -25,7 +25,7 @@ class Model(nn.Module):
 
 N = 2048 * 2
 
-def get_inputs():
+def get_inputs(): 
     A = torch.rand(N, N)
     B = torch.rand(N, N)
     return [A, B]
