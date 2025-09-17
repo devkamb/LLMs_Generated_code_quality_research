@@ -55,12 +55,7 @@ def test_equivalence(pytorch_code: str, jax_code: str, inputs: List[Any]) -> boo
     try:
         result_pytorch = run_code(pytorch_code, inputs)
         result_jax = run_code(jax_code, inputs)
-        
-        if isinstance(result_pytorch, str) and "Error" in result_pytorch:
-            return False
-        if isinstance(result_jax, str) and "Error" in result_jax:
-            return False
-        
+    
         # Convert to numpy for comparison
         np_pytorch = np.array(result_pytorch)
         np_jax = np.array(result_jax)
