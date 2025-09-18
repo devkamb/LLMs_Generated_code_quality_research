@@ -65,10 +65,25 @@ def generate_code(model, pytorch_code: str, target_framework: Framework) -> str:
     prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
-def compare_outputs(expected: Any, actual: Any) -> bool:
-    """Compare expected (PyTorch) and actual (target framework) outputs."""
+def categorize_error(error_str: str) -> str:
+    """Categorize the error based on the error string."""
+    if "SyntaxError" in error_str or "IndentationError" in error_str:
+        return "Compilation Error"
+    elif "TypeError" in error_str:
+        return "Runtime Error: TypeError"
+    elif "ValueError" in error_str:
+        return "Runtime Error: ValueError"
+    elif "IndexError" in error_str:
+        return "Runtime Error: IndexError"
+    elif "AttributeError" in error_str:
+        return "Runtime Error: AttributeError"
+    else:
+        return "Runtime Error: Other"
+
+def compare_outputs(expected: Any, actual: Any) -> tuple[bool, str]:
+    """Compare expected (PyTorch) and actual (target framework) outputs, returning pass status and category."""
     if isinstance(expected, str) or isinstance(actual, str):
-        return False
+        return False, "Error in baseline or output"
     try:
         # Try to convert expected to numpy if it's a tensor
         if hasattr(expected, 'detach'):
@@ -80,9 +95,13 @@ def compare_outputs(expected: Any, actual: Any) -> bool:
             actual_np = actual.numpy()
         else:
             actual_np = actual
-        return jnp.allclose(expected_np, actual_np, atol=1e-6)
-    except:
-        return False
+        if expected_np.shape != actual_np.shape:
+            return False, "Bug: Shape Mismatch"
+        if not jnp.allclose(expected_np, actual_np, atol=1e-6):
+            return False, "Bug: Value Mismatch"
+        return True, None
+    except Exception as e:
+        return False, f"Bug: Comparison Error ({str(e)})"
 
 def run_model(model_name: str, df: pd.DataFrame):
     """
@@ -117,10 +136,19 @@ def run_model(model_name: str, df: pd.DataFrame):
                 inputs = test["inputs"]
                 target_output = run_code(translated_code, inputs)
                 expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
-                passed = compare_outputs(expected, target_output)
+                if isinstance(target_output, str):
+                    # Error occurred
+                    category = categorize_error(target_output)
+                    status = f"FAIL ({category})"
+                    passed = False
+                else:
+                    passed, category = compare_outputs(expected, target_output)
+                    if passed:
+                        status = "PASS"
+                    else:
+                        status = f"FAIL ({category})"
                 if passed:
                     matches += 1
-                status = "PASS" if passed else "FAIL"
                 print(f"Model {model_name}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
             
             if total > 0:
