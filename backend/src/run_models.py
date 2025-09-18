@@ -78,7 +78,7 @@ def categorize_error(error_str: str) -> str:
     elif "AttributeError" in error_str:
         return "Runtime Error: AttributeError"
     else:
-        return "Runtime Error: Other"
+        return "Runtime Error: Other {0}".format(error_str)
 
 def compare_outputs(expected: Any, actual: Any) -> tuple[bool, str]:
     """Compare expected (PyTorch) and actual (target framework) outputs, returning pass status and category."""
