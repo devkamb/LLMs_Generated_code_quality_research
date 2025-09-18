@@ -29,6 +29,7 @@ run_backend:
   artifacts:
     paths:
       - build/*
+  timeout: 3h
 
 test:
   stage: test
