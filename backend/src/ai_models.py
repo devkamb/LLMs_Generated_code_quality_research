@@ -1,6 +1,6 @@
 from typing import Any
 from openai import OpenAI
-from google import genai
+#from google import genai
 
 class BaseAIModel:
     def __init__(self, name: str):
@@ -33,6 +33,7 @@ class OpenAI_GPT_5_mini(BaseAIModel):
         )
         return response.output_text
 
+'''
 class Google_Gemini_2_5_flash(BaseAIModel):
     def __init__(self):
         super().__init__("google-gemini-2.5-flash")
@@ -44,13 +45,15 @@ class Google_Gemini_2_5_flash(BaseAIModel):
             contents=prompt,
         )
         return response.text
+'''
 
 
 MODEL_REGISTRY = {
     "openai-gpt-5": OpenAI_GPT_5,
     "openai-gpt-5-mini": OpenAI_GPT_5_mini,
-    "google-gemini-2.5-flash": Google_Gemini_2_5_flash,
 }
+
+# "google-gemini-2.5-flash": Google_Gemini_2_5_flash,
 
 def get_model(model_name: str) -> BaseAIModel:
     """
