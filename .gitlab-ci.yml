@@ -1,4 +1,4 @@
-image: python:3.13
+image: python:3.12
 
 cache:
   key: ${CI_COMMIT_REF_SLUG}   # cache per branch
@@ -20,15 +20,16 @@ before_script:
   - virtualenv venv
   - source venv/bin/activate
 
-run:
+run_backend:
   stage: run
   script:
     - source venv/bin/activate
-    - pip3 install -r requirements.txt
-    - bash scripts/run_samples.sh
+    - pip3 install -r backend/requirements.txt
+    - bash backend/scripts/run_samples.sh
   artifacts:
     paths:
       - build/*
+  timeout: 3h
 
 test:
   stage: test

@@ -12,3 +12,6 @@ pyarrow
 jax
 jaxlib
 openai
+torchvision
+torchaudio
+mxnet

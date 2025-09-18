@@ -1,12 +1,28 @@
-from typing import Any, List
+from enum import Enum
+from typing import Any, Dict, List
 import pandas as pd
 from ai_models import MODEL_REGISTRY, get_model
-from sample_tests import get_tests, Framework
 import tempfile
 import importlib.util
 import os
-import jax
 import jax.numpy as jnp
+import sample_tests_sklearn
+import sample_tests_tensorflow
+import sample_tests_jax
+import sample_tests_pytorch
+
+class Framework(Enum):
+    PYTORCH = "pytorch"
+    JAX = "jax"
+    SKLEARN = "sklearn"
+    TENSORFLOW = "tensorflow"
+
+FRAMEWORK_FUNCTIONS = {
+    Framework.PYTORCH: (sample_tests_pytorch, "get_standard_pytorch_tests"),
+    Framework.JAX: (sample_tests_jax, "get_standard_jax_tests"),
+    Framework.TENSORFLOW: (sample_tests_tensorflow, "get_standard_tensorflow_tests"),
+    Framework.SKLEARN: (sample_tests_sklearn, "get_standard_sklearn_tests"),
+}
 
 def initialize_dataframe():
     splits = {'level_1': 'data/level_1-00000-of-00001.parquet', 'level_2': 'data/level_2-00000-of-00001.parquet', 'level_3': 'data/level_3-00000-of-00001.parquet', 'level_4': 'data/level_4-00000-of-00001.parquet'}
@@ -60,13 +76,15 @@ def compare_outputs(expected: Any, actual: Any) -> bool:
         return False
 
 def run_model(model_name: str, df: pd.DataFrame):
-    # grab the code from the first column of the dataset for the first 20 rows
-    code_samples = df.iloc[:20, 0].tolist()
+    """
+    Run the specified model on the given dataframe.
+    """
+    code_samples = df.iloc[:2, 0].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
     for i, code in enumerate(code_samples):
-        tests_pytorch = get_tests(Framework.PYTORCH, i + 1)
+        tests_pytorch = get_tests(Framework.PYTORCH)
         baseline_map = {}
         for test in tests_pytorch:
             inputs = test["inputs"]
@@ -77,7 +95,7 @@ def run_model(model_name: str, df: pd.DataFrame):
         jax_code = generate_jax_code(model, code)
         
         # Get JAX tests
-        tests_jax = get_tests(Framework.JAX, i + 1)
+        tests_jax = get_tests(Framework.JAX)
         
         matches = 0
         total = len(tests_jax)
@@ -97,5 +115,13 @@ def run_model(model_name: str, df: pd.DataFrame):
     
     return total_matches, total_tests
 
+def get_tests(framework: Framework) -> List[Dict[str, Any]]:
+    """
+    Returns a list of standard test cases for the given framework.
+    """
+    module, func_name = FRAMEWORK_FUNCTIONS.get(framework, (None, None))
+    if not module:
+        return []
 
-
+    func = getattr(module, func_name, None)
+    return func() if func else []
