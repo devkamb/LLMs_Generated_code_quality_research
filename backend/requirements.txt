@@ -17,5 +17,5 @@ flax
 torchvision
 tensorflow
 torchaudio
-onnxruntime
-onnx
+google
+mxnet
