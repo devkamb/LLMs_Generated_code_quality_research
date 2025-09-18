@@ -1,7 +1,7 @@
 import tensorflow as tf
 from typing import List, Dict, Any
 
-def get_standard_tf_tests() -> List[Dict[str, Any]]:
+def get_standard_tensorflow_tests() -> List[Dict[str, Any]]:
     tests = []
 
     A = tf.constant([[1.0, 2.0], [3.0, 4.0]])

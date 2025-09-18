@@ -60,24 +60,33 @@ def run_code(code: str, inputs: List[Any]) -> Any:
             os.unlink(temp_file)
         return f"Error running code: {str(e)}"
 
-def generate_jax_code(model, pytorch_code: str) -> str:
-    """Generate JAX code from PyTorch code using the model."""
-    prompt = f"Given this PyTorch code, generate equivalent JAX code. Only generate the JAX code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+def generate_code(model, pytorch_code: str, target_framework: Framework) -> str:
+    """Generate code for the target framework from PyTorch code using the model."""
+    prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
 def compare_outputs(expected: Any, actual: Any) -> bool:
-    """Compare expected (PyTorch) and actual (JAX) outputs."""
+    """Compare expected (PyTorch) and actual (target framework) outputs."""
     if isinstance(expected, str) or isinstance(actual, str):
         return False
     try:
-        expected_np = expected.detach().numpy()
-        return jnp.allclose(expected_np, actual, atol=1e-6)
+        # Try to convert expected to numpy if it's a tensor
+        if hasattr(expected, 'detach'):
+            expected_np = expected.detach().numpy()
+        else:
+            expected_np = expected
+        # Assume actual is array-like; convert if needed
+        if hasattr(actual, 'numpy'):
+            actual_np = actual.numpy()
+        else:
+            actual_np = actual
+        return jnp.allclose(expected_np, actual_np, atol=1e-6)
     except:
         return False
 
 def run_model(model_name: str, df: pd.DataFrame):
     """
-    Run the specified model on the given dataframe.
+    Run the specified model on the given dataframe for all target frameworks.
     """
     code_samples = df.iloc[:2, 0].tolist()
     model = get_model(model_name)
@@ -91,27 +100,35 @@ def run_model(model_name: str, df: pd.DataFrame):
             baseline_output = run_code(code, inputs)
             baseline_map[tuple(inputs)] = baseline_output
         
-        # Generate JAX code
-        jax_code = generate_jax_code(model, code)
-        
-        # Get JAX tests
-        tests_jax = get_tests(Framework.JAX)
-        
-        matches = 0
-        total = len(tests_jax)
-        for j, test in enumerate(tests_jax):
-            inputs = test["inputs"]
-            jax_output = run_code(jax_code, inputs)
-            expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
-            if compare_outputs(expected, jax_output):
-                matches += 1
-        
-        if total > 0:
-            sample_percentage = (matches / total) * 100
-            print(f"Model {model_name}, Sample {i + 1}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
-        
-        total_matches += matches
-        total_tests += total
+        # Loop over all target frameworks (excluding PyTorch)
+        for target_framework in Framework:
+            if target_framework == Framework.PYTORCH:
+                continue
+            
+            # Generate code for the target framework
+            translated_code = generate_code(model, code, target_framework)
+            
+            # Get tests for the target framework
+            tests_target = get_tests(target_framework)
+            
+            matches = 0
+            total = len(tests_target)
+            for j, test in enumerate(tests_target):
+                inputs = test["inputs"]
+                target_output = run_code(translated_code, inputs)
+                expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
+                passed = compare_outputs(expected, target_output)
+                if passed:
+                    matches += 1
+                status = "PASS" if passed else "FAIL"
+                print(f"Model {model_name}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+            
+            if total > 0:
+                sample_percentage = (matches / total) * 100
+                print(f"Model {model_name}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+            
+            total_matches += matches
+            total_tests += total
     
     return total_matches, total_tests
 
