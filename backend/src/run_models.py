@@ -62,7 +62,7 @@ def run_code(code: str, inputs: List[Any]) -> Any:
 
 def generate_code(model, pytorch_code: str, target_framework: Framework) -> str:
     """Generate code for the target framework from PyTorch code using the model."""
-    prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
+    prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code that defines a class named 'Model' with a 'forward' method, matching the structure and functionality of the PyTorch code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
     return model.generate(prompt)
 
 def categorize_error(error_str: str) -> str:
