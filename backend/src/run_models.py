@@ -9,7 +9,6 @@ import jax.numpy as jnp
 import sample_tests_sklearn
 import sample_tests_tensorflow
 import sample_tests_jax
-import sample_tests_mxnet
 import sample_tests_pytorch
 
 class Framework(Enum):
@@ -17,13 +16,11 @@ class Framework(Enum):
     JAX = "jax"
     SKLEARN = "sklearn"
     TENSORFLOW = "tensorflow"
-    MXNET = "mxnet"
 
 FRAMEWORK_FUNCTIONS = {
     Framework.PYTORCH: (sample_tests_pytorch, "get_standard_pytorch_tests"),
     Framework.JAX: (sample_tests_jax, "get_standard_jax_tests"),
     Framework.TENSORFLOW: (sample_tests_tensorflow, "get_standard_tensorflow_tests"),
-    Framework.MXNET: (sample_tests_mxnet, "get_standard_mxnet_tests"),
     Framework.SKLEARN: (sample_tests_sklearn, "get_standard_sklearn_tests"),
 }
 
