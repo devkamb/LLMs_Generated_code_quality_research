@@ -17,7 +17,7 @@ class OpenAI_GPT_5(BaseAIModel):
         client = OpenAI()
         response = client.responses.create(
             model="gpt-5",
-            reasoning={"effort": {reasoning_level}},
+            reasoning={"effort": reasoning_level},
             input=prompt,
             temperature=temperature
         )
@@ -31,7 +31,7 @@ class OpenAI_GPT_4_1(BaseAIModel):
         client = OpenAI()
         response = client.responses.create(
             model="gpt-4.1",
-            reasoning={"effort": {reasoning_level}},
+            reasoning={"effort": reasoning_level},
             input=prompt,
             temperature=temperature
         )
