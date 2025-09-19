@@ -50,6 +50,8 @@ def run_all_models():
     df = initialize_dataframe()
     reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
+        if model_name == "openai-o1" or model_name == "openai-o3" or model_name == "openai-o4-mini":
+            reasoning_levels = reasoning_levels[1:]  
         for reasoning in reasoning_levels:
             total_matches, total_tests = run_model(model_name, df, reasoning)
             if total_tests > 0:
@@ -189,8 +191,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     Run the specified model on the given dataframe for all target frameworks.
     """
     global result_id
-    code_samples = df.iloc[3:5, 0].tolist()
-    problem_ids = df.iloc[3:5]['problem_id'].tolist()
+    code_samples = df.iloc[:1, 0].tolist()
+    problem_ids = df.iloc[:1]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
