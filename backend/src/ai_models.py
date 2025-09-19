@@ -6,18 +6,19 @@ class BaseAIModel:
     def __init__(self, name: str):
         self.name = name
 
-    def generate(self, prompt: str, **kwargs) -> Any:
+    def generate(self, prompt: str, temperature: float = 0.0, **kwargs) -> Any:
         raise NotImplementedError("Subclasses must implement generate()")
 
 class OpenAI_GPT_5(BaseAIModel):
     def __init__(self):
         super().__init__("openai-gpt-5")
 
-    def generate(self, prompt: str, **kwargs) -> str:
+    def generate(self, prompt: str, temperature: float = 0.0, **kwargs) -> str:
         client = OpenAI()
         response = client.responses.create(
             model="gpt-5",
-            input=prompt
+            input=prompt,
+            temperature=temperature  # Pass temperature to API
         )
         return response.output_text
 
@@ -25,11 +26,12 @@ class OpenAI_GPT_5_mini(BaseAIModel):
     def __init__(self):
         super().__init__("openai-gpt-5-mini")
 
-    def generate(self, prompt: str, **kwargs) -> str:
+    def generate(self, prompt: str, temperature: float = 0.0, **kwargs) -> str:
         client = OpenAI()
         response = client.responses.create(
             model="gpt-5-mini",
-            input=prompt
+            input=prompt,
+            temperature=temperature  # Pass temperature to API
         )
         return response.output_text
 
