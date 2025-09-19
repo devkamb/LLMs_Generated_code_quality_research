@@ -162,6 +162,7 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     Run the specified model on the given dataframe for all target frameworks.
     """
     code_samples = df.iloc[3:5, 0].tolist()
+    problem_ids = df.iloc[3:5]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
@@ -169,15 +170,21 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     samples_3_matrices = {97, 99}
     samples_matrix_with_float = {5}
     for i, code in enumerate(code_samples):
-        sample_num = i + 1 
+        sample_num = problem_ids[i]
         if sample_num in samples_2_matrices:
             type_str = "2_matrices"
+            num_forward_inputs = 2
         elif sample_num in samples_3_matrices:
             type_str = "3_matrices"
+            num_forward_inputs = 3
         elif sample_num in samples_matrix_with_float:
             type_str = "matrix_with_float"
+            num_forward_inputs = 2
         else:
             type_str = "1_matrix"
+            num_forward_inputs = 1
+        
+        original_loc = len(code.split('\n'))
         
         tests_pytorch = get_tests(Framework.PYTORCH, f"get_standard_pytorch_tests_{type_str}")
         baseline_map = {}
@@ -257,7 +264,7 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                             pass
                 if passed:
                     matches += 1
-                print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {sample_num}, Test {j + 1}: {status}")
             
             avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
             avg_gen_time = sum(gen_times) / len(gen_times) if gen_times else 0
@@ -279,16 +286,18 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
                 'statistical_similarity_kl': avg_kl,
                 'statistical_similarity_wasserstein': avg_wasserstein,
-                'reasoning_level': reasoning_level
+                'reasoning_level': reasoning_level,
+                'num_forward_inputs': num_forward_inputs,
+                'original_loc': original_loc
             }
             
             # Print metric differences
             diff_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, (int, float)) else f"{k}: {v}" for k, v in metric_diffs.items())
-            print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
+            print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {sample_num}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
             
             if total > 0:
                 sample_percentage = (matches / total) * 100
-                print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {sample_num}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
             
             total_matches += matches
             total_tests += total
