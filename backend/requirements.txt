@@ -15,3 +15,7 @@ openai
 torchvision
 torchaudio
 mxnet
+radon
+psutil
+scipy
+google-genai

@@ -10,10 +10,26 @@ import sample_tests_sklearn
 import sample_tests_tensorflow
 import sample_tests_jax
 import sample_tests_pytorch
-import ast
 import time
-import tokenize
 from difflib import SequenceMatcher
+import tracemalloc
+import numpy as np
+try:
+    import psutil
+    PSUTIL_AVAILABLE = True
+except ImportError:
+    PSUTIL_AVAILABLE = False
+try:
+    from radon.complexity import cc_visit
+    from radon.metrics import mi_visit
+    RADON_AVAILABLE = True
+except ImportError:
+    RADON_AVAILABLE = False
+try:
+    from scipy.stats import entropy, wasserstein_distance
+    SCIPY_AVAILABLE = True
+except ImportError:
+    SCIPY_AVAILABLE = False
 
 class Framework(Enum):
     PYTORCH = "pytorch"
@@ -45,9 +61,11 @@ def run_all_models():
         else:
             print(f"Model {model_name} overall score: No tests run")
 
-def run_code(code: str, inputs: List[Any]) -> tuple[Any, float]:
-    """Execute code by writing to a temp file and importing as a module, handling PyTorch or JAX. Returns (result, execution_time)."""
+def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
+    """Execute code and return result, execution_time, peak_memory, compute_utilization."""
+    tracemalloc.start()
     start_time = time.time()
+    cpu_start = psutil.cpu_percent(interval=None) if PSUTIL_AVAILABLE else 0
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(code)
@@ -60,12 +78,18 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float]:
         result = model.forward(*inputs) 
         os.unlink(temp_file)
         execution_time = time.time() - start_time
-        return result, execution_time
+        peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024  # MB
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start) if PSUTIL_AVAILABLE else 0
+        tracemalloc.stop()
+        return result, execution_time, peak_memory, compute_utilization
     except Exception as e:
         if 'temp_file' in locals():
             os.unlink(temp_file)
         execution_time = time.time() - start_time
-        return f"Error running code: {str(e)}", execution_time
+        peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024 if tracemalloc.is_tracing() else 0
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start) if PSUTIL_AVAILABLE else 0
+        tracemalloc.stop()
+        return f"Error running code: {str(e)}", execution_time, peak_memory, compute_utilization
 
 def generate_code(model, pytorch_code: str, target_framework: Framework) -> str:
     """Generate code for the target framework from PyTorch code using the model."""
@@ -111,34 +135,28 @@ def compare_outputs(expected: Any, actual: Any) -> tuple[bool, str]:
         return False, f"Bug: Comparison Error ({str(e)})"
 
 def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float]:
-    """Compute various metrics for the code string."""
+    """Compute metrics for the code string."""
     metrics = {}
-    metrics['code_length'] = len(code_str)
-    metrics['num_lines'] = code_str.count('\n') + 1
-    try:
-        tree = ast.parse(code_str)
-        metrics['num_functions'] = len([node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)])
-        metrics['num_classes'] = len([node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)])
-        metrics['num_imports'] = len([node for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))])
-        metrics['num_loops'] = len([node for node in ast.walk(tree) if isinstance(node, (ast.For, ast.While))])
-        metrics['num_conditionals'] = len([node for node in ast.walk(tree) if isinstance(node, ast.If)])
-        metrics['ast_nodes'] = len(list(ast.walk(tree)))
-    except:
-        metrics['num_functions'] = 0
-        metrics['num_classes'] = 0
-        metrics['num_imports'] = 0
-        metrics['num_loops'] = 0
-        metrics['num_conditionals'] = 0
-        metrics['ast_nodes'] = 0
-    try:
-        tokens = list(tokenize.generate_tokens(tokenize.StringIO(code_str).readline))
-        metrics['token_count'] = len(tokens)
-    except:
-        metrics['token_count'] = 0
+    lines = code_str.split('\n')
+    metrics['loc'] = len(lines)
+    unique_lines = set(lines)
+    metrics['duplication_redundancy'] = 1 - len(unique_lines) / len(lines) if lines else 0
+    if RADON_AVAILABLE:
+        try:
+            cc_scores = [complexity.complexity for complexity in cc_visit(code_str)]
+            metrics['cyclomatic_complexity'] = sum(cc_scores) / len(cc_scores) if cc_scores else 0
+            mi_scores = mi_visit(code_str, multi=True)
+            metrics['readability_score'] = mi_scores[0] if mi_scores else 0  # Maintainability index
+        except:
+            metrics['cyclomatic_complexity'] = 0
+            metrics['readability_score'] = 0
+    else:
+        metrics['cyclomatic_complexity'] = 0
+        metrics['readability_score'] = 0
     if original_code:
         metrics['levenshtein_similarity'] = SequenceMatcher(None, code_str, original_code).ratio()
     else:
-        metrics['levenshtein_similarity'] = 1.0  # For original code itself
+        metrics['levenshtein_similarity'] = 1.0
     return metrics
 
 def run_model(model_name: str, df: pd.DataFrame):
@@ -153,11 +171,18 @@ def run_model(model_name: str, df: pd.DataFrame):
         tests_pytorch = get_tests(Framework.PYTORCH)
         baseline_map = {}
         baseline_times = []
+        baseline_memories = []
+        baseline_computes = []
+        baseline_outputs_list = []
         for test in tests_pytorch:
             inputs = test["inputs"]
-            baseline_output, baseline_time = run_code(code, inputs)
+            baseline_output, baseline_time, baseline_memory, baseline_compute = run_code(code, inputs)
             baseline_map[tuple(inputs)] = baseline_output
             baseline_times.append(baseline_time)
+            baseline_memories.append(baseline_memory)
+            baseline_computes.append(baseline_compute)
+            if not isinstance(baseline_output, str):
+                baseline_outputs_list.append(baseline_output)
         
         # Loop over all target frameworks (excluding PyTorch)
         for target_framework in Framework:
@@ -168,10 +193,7 @@ def run_model(model_name: str, df: pd.DataFrame):
             translated_code = generate_code(model, code, target_framework)
             
             # Compute metrics
-            metrics_orig = compute_metrics(code)
             metrics_gen = compute_metrics(translated_code, code)
-            metric_diffs = {k: metrics_gen[k] - metrics_orig[k] for k in metrics_orig if k != 'levenshtein_similarity'}
-            metric_diffs['levenshtein_similarity'] = metrics_gen['levenshtein_similarity']  # Keep as is
             
             # Get tests for the target framework
             tests_target = get_tests(target_framework)
@@ -179,10 +201,17 @@ def run_model(model_name: str, df: pd.DataFrame):
             matches = 0
             total = len(tests_target)
             gen_times = []
+            gen_memories = []
+            gen_computes = []
+            gen_outputs_list = []
+            kl_divs = []
+            wassersteins = []
             for j, test in enumerate(tests_target):
                 inputs = test["inputs"]
-                target_output, gen_time = run_code(translated_code, inputs)
+                target_output, gen_time, gen_memory, gen_compute = run_code(translated_code, inputs)
                 gen_times.append(gen_time)
+                gen_memories.append(gen_memory)
+                gen_computes.append(gen_compute)
                 expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
                 if isinstance(target_output, str):
                     # Error occurred
@@ -195,13 +224,46 @@ def run_model(model_name: str, df: pd.DataFrame):
                         status = "PASS"
                     else:
                         status = f"FAIL ({category})"
+                    # Collect for statistical similarity
+                    gen_outputs_list.append(target_output)
+                    if not isinstance(expected, str):
+                        try:
+                            exp_flat = np.array(expected).flatten()
+                            gen_flat = np.array(target_output).flatten()
+                            hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
+                            hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
+                            hist_exp += 1e-10  # Avoid zero
+                            hist_gen += 1e-10
+                            if SCIPY_AVAILABLE:
+                                kl_divs.append(entropy(hist_exp, hist_gen))
+                                wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
+                        except:
+                            pass
                 if passed:
                     matches += 1
                 print(f"Model {model_name}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
             
             avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
             avg_gen_time = sum(gen_times) / len(gen_times) if gen_times else 0
-            metric_diffs['avg_runtime'] = avg_gen_time - avg_baseline_time
+            avg_baseline_memory = sum(baseline_memories) / len(baseline_memories) if baseline_memories else 0
+            avg_gen_memory = sum(gen_memories) / len(gen_memories) if gen_memories else 0
+            avg_baseline_compute = sum(baseline_computes) / len(baseline_computes) if baseline_computes else 0
+            avg_gen_compute = sum(gen_computes) / len(gen_computes) if gen_computes else 0
+            avg_kl = sum(kl_divs) / len(kl_divs) if kl_divs else 0
+            avg_wasserstein = sum(wassersteins) / len(wassersteins) if wassersteins else 0
+            
+            metric_diffs = {
+                'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
+                'avg_runtime': avg_gen_time - avg_baseline_time,
+                'avg_memory_usage': avg_gen_memory - avg_baseline_memory,
+                'avg_compute_utilization': avg_gen_compute - avg_baseline_compute,
+                'loc': metrics_gen['loc'],
+                'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
+                'readability_score': metrics_gen['readability_score'],
+                'duplication_redundancy': metrics_gen['duplication_redundancy'],
+                'statistical_similarity_kl': avg_kl,
+                'statistical_similarity_wasserstein': avg_wasserstein
+            }
             
             # Print metric differences
             diff_str = ", ".join(f"{k}: {v:.3f}" for k, v in metric_diffs.items())
