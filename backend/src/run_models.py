@@ -14,22 +14,11 @@ import time
 from difflib import SequenceMatcher
 import tracemalloc
 import numpy as np
-try:
-    import psutil
-    PSUTIL_AVAILABLE = True
-except ImportError:
-    PSUTIL_AVAILABLE = False
-try:
-    from radon.complexity import cc_visit
-    from radon.metrics import mi_visit
-    RADON_AVAILABLE = True
-except ImportError:
-    RADON_AVAILABLE = False
-try:
-    from scipy.stats import entropy, wasserstein_distance
-    SCIPY_AVAILABLE = True
-except ImportError:
-    SCIPY_AVAILABLE = False
+import psutil
+from radon.complexity import cc_visit
+from radon.metrics import mi_visit
+from scipy.stats import entropy, wasserstein_distance
+   
 
 class Framework(Enum):
     PYTORCH = "pytorch"
@@ -65,7 +54,7 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
     tracemalloc.start()
     start_time = time.time()
-    cpu_start = psutil.cpu_percent(interval=None) if PSUTIL_AVAILABLE else 0
+    cpu_start = psutil.cpu_percent(interval=None)
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(code)
@@ -79,7 +68,7 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
         os.unlink(temp_file)
         execution_time = time.time() - start_time
         peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024  # MB
-        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start) if PSUTIL_AVAILABLE else 0
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start)
         tracemalloc.stop()
         return result, execution_time, peak_memory, compute_utilization
     except Exception as e:
@@ -87,7 +76,7 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
             os.unlink(temp_file)
         execution_time = time.time() - start_time
         peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024 if tracemalloc.is_tracing() else 0
-        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start) if PSUTIL_AVAILABLE else 0
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start)
         tracemalloc.stop()
         return f"Error running code: {str(e)}", execution_time, peak_memory, compute_utilization
 
@@ -141,21 +130,22 @@ def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float
     metrics['loc'] = len(lines)
     unique_lines = set(lines)
     metrics['duplication_redundancy'] = 1 - len(unique_lines) / len(lines) if lines else 0
-    if RADON_AVAILABLE:
-        try:
-            cc_scores = [complexity.complexity for complexity in cc_visit(code_str)]
-            metrics['cyclomatic_complexity'] = sum(cc_scores) / len(cc_scores) if cc_scores else 0
-            mi_scores = mi_visit(code_str, multi=True)
-            metrics['readability_score'] = mi_scores[0] if mi_scores else 0  # Maintainability index
-        except:
-            metrics['cyclomatic_complexity'] = 0
-            metrics['readability_score'] = 0
-    else:
+    try:
+        cc_scores = [complexity.complexity for complexity in cc_visit(code_str)]
+        metrics['cyclomatic_complexity'] = sum(cc_scores) / len(cc_scores) if cc_scores else 0
+        mi_scores = mi_visit(code_str, multi=True)
+        metrics['readability_score'] = mi_scores[0] if mi_scores else 0  # Maintainability index
+    except Exception as e:
+        print(f"Error computing radon metrics: {str(e)}")  # Debug: Log the exception
         metrics['cyclomatic_complexity'] = 0
         metrics['readability_score'] = 0
     if original_code:
+        original_lines = original_code.split('\n')
+        original_loc = len(original_lines)
+        metrics['loc_diff'] = metrics['loc'] - original_loc
         metrics['levenshtein_similarity'] = SequenceMatcher(None, code_str, original_code).ratio()
     else:
+        metrics['loc_diff'] = 0
         metrics['levenshtein_similarity'] = 1.0
     return metrics
 
@@ -234,9 +224,8 @@ def run_model(model_name: str, df: pd.DataFrame):
                             hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
                             hist_exp += 1e-10  # Avoid zero
                             hist_gen += 1e-10
-                            if SCIPY_AVAILABLE:
-                                kl_divs.append(entropy(hist_exp, hist_gen))
-                                wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
+                            kl_divs.append(entropy(hist_exp, hist_gen))
+                            wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
                         except:
                             pass
                 if passed:
@@ -257,7 +246,7 @@ def run_model(model_name: str, df: pd.DataFrame):
                 'avg_runtime': avg_gen_time - avg_baseline_time,
                 'avg_memory_usage': avg_gen_memory - avg_baseline_memory,
                 'avg_compute_utilization': avg_gen_compute - avg_baseline_compute,
-                'loc': metrics_gen['loc'],
+                'loc_diff': metrics_gen['loc_diff'],
                 'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
