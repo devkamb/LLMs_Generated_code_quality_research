@@ -27,10 +27,10 @@ class Framework(Enum):
     TENSORFLOW = "tensorflow"
 
 FRAMEWORK_FUNCTIONS = {
-    Framework.PYTORCH: (sample_tests_pytorch, "get_standard_pytorch_tests"),
-    Framework.JAX: (sample_tests_jax, "get_standard_jax_tests"),
-    Framework.TENSORFLOW: (sample_tests_tensorflow, "get_standard_tensorflow_tests"),
-    Framework.SKLEARN: (sample_tests_sklearn, "get_standard_sklearn_tests"),
+    Framework.PYTORCH: sample_tests_pytorch,
+    Framework.JAX: sample_tests_jax,
+    Framework.TENSORFLOW: sample_tests_tensorflow,
+    Framework.SKLEARN: sample_tests_sklearn,
 }
 
 def initialize_dataframe():
@@ -161,12 +161,25 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     """
     Run the specified model on the given dataframe for all target frameworks.
     """
-    code_samples = df.iloc[:2, 0].tolist()
+    code_samples = df.iloc[3:5, 0].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
+    samples_2_matrices = {1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,93,94,95,96,98,100}
+    samples_3_matrices = {97, 99}
+    samples_matrix_with_float = {5}
     for i, code in enumerate(code_samples):
-        tests_pytorch = get_tests(Framework.PYTORCH)
+        sample_num = i + 1 
+        if sample_num in samples_2_matrices:
+            type_str = "2_matrices"
+        elif sample_num in samples_3_matrices:
+            type_str = "3_matrices"
+        elif sample_num in samples_matrix_with_float:
+            type_str = "matrix_with_float"
+        else:
+            type_str = "1_matrix"
+        
+        tests_pytorch = get_tests(Framework.PYTORCH, f"get_standard_pytorch_tests_{type_str}")
         baseline_map = {}
         baseline_times = []
         baseline_memories = []
@@ -194,7 +207,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             metrics_gen = compute_metrics(translated_code, code)
             
             # Get tests for the target framework
-            tests_target = get_tests(target_framework)
+            target_func_name = f"get_standard_{target_framework.value}_tests_{type_str}"
+            tests_target = get_tests(target_framework, target_func_name)
             
             matches = 0
             total = len(tests_target)
@@ -281,13 +295,12 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     
     return total_matches, total_tests
 
-def get_tests(framework: Framework) -> List[Dict[str, Any]]:
+def get_tests(framework: Framework, func_name: str) -> List[Dict[str, Any]]:
     """
     Returns a list of standard test cases for the given framework.
     """
-    module, func_name = FRAMEWORK_FUNCTIONS.get(framework, (None, None))
+    module = FRAMEWORK_FUNCTIONS.get(framework)
     if not module:
         return []
-
     func = getattr(module, func_name, None)
     return func() if func else []
