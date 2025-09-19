@@ -231,6 +231,11 @@ def run_model(model_name: str, df: pd.DataFrame):
                             hist_exp += 1e-10  # Avoid zero
                             hist_gen += 1e-10
                             kl_divs.append(entropy(hist_exp, hist_gen))
+                            # Normalize flattened arrays to [0, 1] for comparable Wasserstein distance
+                            if len(exp_flat) > 0 and np.max(exp_flat) > np.min(exp_flat):
+                                exp_flat = (exp_flat - np.min(exp_flat)) / (np.max(exp_flat) - np.min(exp_flat))
+                            if len(gen_flat) > 0 and np.max(gen_flat) > np.min(gen_flat):
+                                gen_flat = (gen_flat - np.min(gen_flat)) / (np.max(gen_flat) - np.min(gen_flat))
                             wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
                         except:
                             pass
