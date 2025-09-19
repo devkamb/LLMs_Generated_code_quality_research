@@ -20,6 +20,7 @@ from radon.metrics import mi_visit
 from scipy.stats import entropy, wasserstein_distance
 import csv
 import json
+from google.cloud import storage
 
 results = []
 result_id = 0
@@ -57,13 +58,26 @@ def run_all_models():
             else:
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: No tests run")
     
-    # Write to CSV
-    with open('/Users/eitantuchin/sd12_generated_code_quality_llm/results.csv', 'w', newline='') as csvfile:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
         fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy', 'statistical_similarity_kl', 'statistical_similarity_wasserstein']
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         for row in results:
             writer.writerow(row)
+        temp_csv_path = csvfile.name
+    
+    # Upload to GCS
+    client = storage.Client()
+    bucket_name = 'model_sample_reasoning_framework_runs'  
+    bucket = client.bucket(bucket_name)
+    blob = bucket.blob('results.csv') 
+    try:
+        blob.upload_from_filename(temp_csv_path)
+        print(f"CSV uploaded to gs://{bucket_name}/results.csv")
+    except Exception as e:
+        print(f"Failed to upload CSV to GCS: {e}")
+    finally:
+        os.unlink(temp_csv_path)
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
@@ -257,27 +271,21 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                     passed, category = compare_outputs(expected, target_output)
                     if passed:
                         status = "PASS"
-                    else:
-                        status = f"FAIL ({category})"
-                    # Collect for statistical similarity
-                    gen_outputs_list.append(target_output)
-                    if not isinstance(expected, str):
-                        try:
-                            exp_flat = np.array(expected).flatten()
-                            gen_flat = np.array(target_output).flatten()
-                            hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
-                            hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
-                            hist_exp += 1e-10  # Avoid zero
-                            hist_gen += 1e-10
-                            kl_divs.append(entropy(hist_exp, hist_gen))
-                            # Normalize flattened arrays to [0, 1] for comparable Wasserstein distance
-                            if len(exp_flat) > 0 and np.max(exp_flat) > np.min(exp_flat):
-                                exp_flat = (exp_flat - np.min(exp_flat)) / (np.max(exp_flat) - np.min(exp_flat))
-                            if len(gen_flat) > 0 and np.max(gen_flat) > np.min(gen_flat):
-                                gen_flat = (gen_flat - np.min(gen_flat)) / (np.max(gen_flat) - np.min(gen_flat))
-                            wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
-                        except:
-                            pass
+                        # Collect for statistical similarity
+                        gen_outputs_list.append(target_output)
+                        if not isinstance(expected, str):
+                            try:
+                                exp_flat = np.array(expected).flatten()
+                                gen_flat = np.array(target_output).flatten()
+                                hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
+                                hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
+                                hist_exp += 1e-10  # Avoid zero
+                                hist_gen += 1e-10
+                                kl_divs.append(entropy(hist_exp, hist_gen))
+                                # Use raw flattened arrays for Wasserstein distance (no normalization)
+                                wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
+                            except:
+                                pass
                 if passed:
                     matches += 1
                     pass_count += 1
