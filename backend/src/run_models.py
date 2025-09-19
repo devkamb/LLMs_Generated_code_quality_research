@@ -134,7 +134,13 @@ def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float
         cc_scores = [complexity.complexity for complexity in cc_visit(code_str)]
         metrics['cyclomatic_complexity'] = sum(cc_scores) / len(cc_scores) if cc_scores else 0
         mi_scores = mi_visit(code_str, multi=True)
-        metrics['readability_score'] = mi_scores[0] if mi_scores else 0  # Maintainability index
+        if isinstance(mi_scores, list) and mi_scores:
+            # Assume mi_scores is list of (filename, score) tuples
+            metrics['readability_score'] = mi_scores[0][1] if len(mi_scores[0]) > 1 else mi_scores[0][0]
+        elif isinstance(mi_scores, (int, float)):
+            metrics['readability_score'] = mi_scores
+        else:
+            metrics['readability_score'] = 0
     except Exception as e:
         print(f"Error computing radon metrics: {str(e)}")  # Debug: Log the exception
         metrics['cyclomatic_complexity'] = 0
