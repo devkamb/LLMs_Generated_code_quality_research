@@ -46,6 +46,32 @@ def initialize_dataframe():
     return df
 
 def run_all_models():
+    # Initialize GCS client for testing upload
+    client = storage.Client()
+    bucket_name = 'model_sample_reasoning_framework_runs'
+    bucket = client.bucket(bucket_name)
+    
+    # Create dummy CSV for testing
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results']
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerow({'id': 1, 'model_name': 'test_model', 'reasoning_level': 'low', 'ml_framework': 'pytorch', 'sample_num': 1, 'test_results': 'PASS'})
+        temp_csv_path = csvfile.name
+    
+    # Upload dummy CSV to GCS
+    blob = bucket.blob('dummy_results.csv')
+    try:
+        blob.upload_from_filename(temp_csv_path)
+        print(f"Dummy CSV uploaded to gs://{bucket_name}/dummy_results.csv for testing")
+    except Exception as e:
+        print(f"Failed to upload dummy CSV to GCS: {e}")
+    finally:
+        os.unlink(temp_csv_path)
+    
+    # Terminate early for testing
+    return
+    
     global result_id
     df = initialize_dataframe()
     reasoning_levels = ["minimal", "low", "medium", "high"]
