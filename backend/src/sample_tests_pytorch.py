@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 
 def get_standard_pytorch_tests_2_matrices() -> List[Dict[str, Any]]:
     """
-    Returns a standard set of 10 PyTorch test cases
+    Returns a standard set of 10 PyTorch test cases.
     (covers edge cases like zeros, negatives, large/small values, etc.).
     """
     tests = []
