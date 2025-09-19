@@ -8,7 +8,7 @@ def get_standard_pytorch_tests_2_matrices() -> List[Dict[str, Any]]:
     """
     tests = []
 
-    # Test 1: Small 2x2 matrices with known values
+    # Test 1: Small 2x2 matrices with known values.
     A = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
     B = torch.tensor([[5.0, 6.0], [7.0, 8.0]])
     tests.append({"inputs": [A, B]})
