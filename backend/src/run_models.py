@@ -10,6 +10,15 @@ import sample_tests_sklearn
 import sample_tests_tensorflow
 import sample_tests_jax
 import sample_tests_pytorch
+import time
+from difflib import SequenceMatcher
+import tracemalloc
+import numpy as np
+import psutil
+from radon.complexity import cc_visit
+from radon.metrics import mi_visit
+from scipy.stats import entropy, wasserstein_distance
+   
 
 class Framework(Enum):
     PYTORCH = "pytorch"
@@ -33,16 +42,21 @@ def initialize_dataframe():
 
 def run_all_models():
     df = initialize_dataframe()
+    reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
-        total_matches, total_tests = run_model(model_name, df)
-        if total_tests > 0:
-            percentage = (total_matches / total_tests) * 100
-            print(f"Model {model_name} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
-        else:
-            print(f"Model {model_name} overall score: No tests run")
+        for reasoning in reasoning_levels:
+            total_matches, total_tests = run_model(model_name, df, reasoning)
+            if total_tests > 0:
+                percentage = (total_matches / total_tests) * 100
+                print(f"Model {model_name}, Reasoning {reasoning} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
+            else:
+                print(f"Model {model_name}, Reasoning {reasoning} overall score: No tests run")
 
-def run_code(code: str, inputs: List[Any]) -> Any:
-    """Execute code by writing to a temp file and importing as a module, handling PyTorch or JAX."""
+def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
+    """Execute code and return result, execution_time, peak_memory, compute_utilization."""
+    tracemalloc.start()
+    start_time = time.time()
+    cpu_start = psutil.cpu_percent(interval=None)
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(code)
@@ -54,16 +68,24 @@ def run_code(code: str, inputs: List[Any]) -> Any:
         model = module.Model()
         result = model.forward(*inputs) 
         os.unlink(temp_file)
-        return result
+        execution_time = time.time() - start_time
+        peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024  # MB
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start)
+        tracemalloc.stop()
+        return result, execution_time, peak_memory, compute_utilization
     except Exception as e:
         if 'temp_file' in locals():
             os.unlink(temp_file)
-        return f"Error running code: {str(e)}"
+        execution_time = time.time() - start_time
+        peak_memory = tracemalloc.get_traced_memory()[1] / 1024 / 1024 if tracemalloc.is_tracing() else 0
+        compute_utilization = (psutil.cpu_percent(interval=None) - cpu_start)
+        tracemalloc.stop()
+        return f"Error running code: {str(e)}", execution_time, peak_memory, compute_utilization
 
-def generate_code(model, pytorch_code: str, target_framework: Framework) -> str:
+def generate_code(model, pytorch_code: str, target_framework: Framework, reasoning_level: str = "low") -> str:
     """Generate code for the target framework from PyTorch code using the model."""
     prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code that defines a class named 'Model' with a 'forward' method, matching the structure and functionality of the PyTorch code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
-    return model.generate(prompt)
+    return model.generate(prompt, reasoning_level=reasoning_level)
 
 def categorize_error(error_str: str) -> str:
     """Categorize the error based on the error string."""
@@ -103,7 +125,39 @@ def compare_outputs(expected: Any, actual: Any) -> tuple[bool, str]:
     except Exception as e:
         return False, f"Bug: Comparison Error ({str(e)})"
 
-def run_model(model_name: str, df: pd.DataFrame):
+def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float]:
+    """Compute metrics for the code string."""
+    metrics = {}
+    lines = code_str.split('\n')
+    metrics['loc'] = len(lines)
+    unique_lines = set(lines)
+    metrics['duplication_redundancy'] = 1 - len(unique_lines) / len(lines) if lines else 0
+    try:
+        cc_scores = [complexity.complexity for complexity in cc_visit(code_str)]
+        metrics['cyclomatic_complexity'] = sum(cc_scores) / len(cc_scores) if cc_scores else 0
+        mi_scores = mi_visit(code_str, multi=True)
+        if isinstance(mi_scores, list) and mi_scores:
+            # Assume mi_scores is list of (filename, score) tuples
+            metrics['readability_score'] = mi_scores[0][1] if len(mi_scores[0]) > 1 else mi_scores[0][0]
+        elif isinstance(mi_scores, (int, float)):
+            metrics['readability_score'] = mi_scores
+        else:
+            metrics['readability_score'] = 0
+    except Exception as e:
+        print(f"Error computing radon metrics: {str(e)}")  # Debug: Log the exception
+        metrics['cyclomatic_complexity'] = 0
+        metrics['readability_score'] = 0
+    if original_code:
+        original_lines = original_code.split('\n')
+        original_loc = len(original_lines)
+        metrics['loc_diff'] = metrics['loc'] - original_loc
+        metrics['levenshtein_similarity'] = SequenceMatcher(None, code_str, original_code).ratio()
+    else:
+        metrics['loc_diff'] = 0
+        metrics['levenshtein_similarity'] = 1.0
+    return metrics
+
+def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     """
     Run the specified model on the given dataframe for all target frameworks.
     """
@@ -114,10 +168,19 @@ def run_model(model_name: str, df: pd.DataFrame):
     for i, code in enumerate(code_samples):
         tests_pytorch = get_tests(Framework.PYTORCH)
         baseline_map = {}
+        baseline_times = []
+        baseline_memories = []
+        baseline_computes = []
+        baseline_outputs_list = []
         for test in tests_pytorch:
             inputs = test["inputs"]
-            baseline_output = run_code(code, inputs)
+            baseline_output, baseline_time, baseline_memory, baseline_compute = run_code(code, inputs)
             baseline_map[tuple(inputs)] = baseline_output
+            baseline_times.append(baseline_time)
+            baseline_memories.append(baseline_memory)
+            baseline_computes.append(baseline_compute)
+            if not isinstance(baseline_output, str):
+                baseline_outputs_list.append(baseline_output)
         
         # Loop over all target frameworks (excluding PyTorch)
         for target_framework in Framework:
@@ -125,16 +188,28 @@ def run_model(model_name: str, df: pd.DataFrame):
                 continue
             
             # Generate code for the target framework
-            translated_code = generate_code(model, code, target_framework)
+            translated_code = generate_code(model, code, target_framework, reasoning_level)
+            
+            # Compute metrics
+            metrics_gen = compute_metrics(translated_code, code)
             
             # Get tests for the target framework
             tests_target = get_tests(target_framework)
             
             matches = 0
             total = len(tests_target)
+            gen_times = []
+            gen_memories = []
+            gen_computes = []
+            gen_outputs_list = []
+            kl_divs = []
+            wassersteins = []
             for j, test in enumerate(tests_target):
                 inputs = test["inputs"]
-                target_output = run_code(translated_code, inputs)
+                target_output, gen_time, gen_memory, gen_compute = run_code(translated_code, inputs)
+                gen_times.append(gen_time)
+                gen_memories.append(gen_memory)
+                gen_computes.append(gen_compute)
                 expected = baseline_map.get(tuple(tests_pytorch[j]["inputs"]))
                 if isinstance(target_output, str):
                     # Error occurred
@@ -147,13 +222,59 @@ def run_model(model_name: str, df: pd.DataFrame):
                         status = "PASS"
                     else:
                         status = f"FAIL ({category})"
+                    # Collect for statistical similarity
+                    gen_outputs_list.append(target_output)
+                    if not isinstance(expected, str):
+                        try:
+                            exp_flat = np.array(expected).flatten()
+                            gen_flat = np.array(target_output).flatten()
+                            hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
+                            hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
+                            hist_exp += 1e-10  # Avoid zero
+                            hist_gen += 1e-10
+                            kl_divs.append(entropy(hist_exp, hist_gen))
+                            # Normalize flattened arrays to [0, 1] for comparable Wasserstein distance
+                            if len(exp_flat) > 0 and np.max(exp_flat) > np.min(exp_flat):
+                                exp_flat = (exp_flat - np.min(exp_flat)) / (np.max(exp_flat) - np.min(exp_flat))
+                            if len(gen_flat) > 0 and np.max(gen_flat) > np.min(gen_flat):
+                                gen_flat = (gen_flat - np.min(gen_flat)) / (np.max(gen_flat) - np.min(gen_flat))
+                            wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
+                        except:
+                            pass
                 if passed:
                     matches += 1
-                print(f"Model {model_name}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+            
+            avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
+            avg_gen_time = sum(gen_times) / len(gen_times) if gen_times else 0
+            avg_baseline_memory = sum(baseline_memories) / len(baseline_memories) if baseline_memories else 0
+            avg_gen_memory = sum(gen_memories) / len(gen_memories) if gen_memories else 0
+            avg_baseline_compute = sum(baseline_computes) / len(baseline_computes) if baseline_computes else 0
+            avg_gen_compute = sum(gen_computes) / len(gen_computes) if gen_computes else 0
+            avg_kl = sum(kl_divs) / len(kl_divs) if kl_divs else 0
+            avg_wasserstein = sum(wassersteins) / len(wassersteins) if wassersteins else 0
+            
+            metric_diffs = {
+                'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
+                'avg_runtime': avg_gen_time - avg_baseline_time,
+                'avg_memory_usage': avg_gen_memory - avg_baseline_memory,
+                'avg_compute_utilization': avg_gen_compute - avg_baseline_compute,
+                'loc_diff': metrics_gen['loc_diff'],
+                'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
+                'readability_score': metrics_gen['readability_score'],
+                'duplication_redundancy': metrics_gen['duplication_redundancy'],
+                'statistical_similarity_kl': avg_kl,
+                'statistical_similarity_wasserstein': avg_wasserstein,
+                'reasoning_level': reasoning_level
+            }
+            
+            # Print metric differences
+            diff_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, (int, float)) else f"{k}: {v}" for k, v in metric_diffs.items())
+            print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
             
             if total > 0:
                 sample_percentage = (matches / total) * 100
-                print(f"Model {model_name}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
             
             total_matches += matches
             total_tests += total

@@ -6,18 +6,19 @@ class BaseAIModel:
     def __init__(self, name: str):
         self.name = name
 
-    def generate(self, prompt: str, **kwargs) -> Any:
+    def generate(self, prompt: str, reasoning_level: str = "low", **kwargs) -> Any:
         raise NotImplementedError("Subclasses must implement generate()")
 
 class OpenAI_GPT_5(BaseAIModel):
     def __init__(self):
         super().__init__("openai-gpt-5")
 
-    def generate(self, prompt: str, **kwargs) -> str:
+    def generate(self, prompt: str, reasoning_level: str = "low", **kwargs) -> str:
         client = OpenAI()
         response = client.responses.create(
             model="gpt-5",
-            input=prompt
+            reasoning={"effort": reasoning_level},
+            input=prompt,
         )
         return response.output_text
 
@@ -25,11 +26,12 @@ class OpenAI_GPT_5_mini(BaseAIModel):
     def __init__(self):
         super().__init__("openai-gpt-5-mini")
 
-    def generate(self, prompt: str, **kwargs) -> str:
+    def generate(self, prompt: str, reasoning_level: str = "low", **kwargs) -> str:
         client = OpenAI()
         response = client.responses.create(
             model="gpt-5-mini",
-            input=prompt
+            reasoning={"effort": reasoning_level},
+            input=prompt,
         )
         return response.output_text
 
@@ -53,7 +55,9 @@ MODEL_REGISTRY = {
     "openai-gpt-5-mini": OpenAI_GPT_5_mini,
 }
 
+# "openai-gpt-4.1": OpenAI_GPT_4_1,
 # "google-gemini-2.5-flash": Google_Gemini_2_5_flash,
+#
 
 def get_model(model_name: str) -> BaseAIModel:
     """
