@@ -62,7 +62,7 @@ def get_standard_tensorflow_tests_2_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_tensorflow_tests_1_matrix() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with a single tf.Tensor input.
+    Returns 10 test cases for functions with a single tf.Tensor input
     """
     tests = []
 
