@@ -22,14 +22,14 @@ class OpenAI_GPT_5(BaseAIModel):
         )
         return response.output_text
 
-class OpenAI_GPT_4_1(BaseAIModel):
+class OpenAI_GPT_5_mini(BaseAIModel):
     def __init__(self):
-        super().__init__("openai-gpt-4.1")
+        super().__init__("openai-gpt-5-mini")
 
     def generate(self, prompt: str, reasoning_level: str = "low", **kwargs) -> str:
         client = OpenAI()
         response = client.responses.create(
-            model="gpt-4.1",
+            model="gpt-5-mini",
             reasoning={"effort": reasoning_level},
             input=prompt,
         )
@@ -52,7 +52,7 @@ class Google_Gemini_2_5_flash(BaseAIModel):
 
 MODEL_REGISTRY = {
     "openai-gpt-5": OpenAI_GPT_5,
-    "openai-gpt-4.1": OpenAI_GPT_4_1,
+    "openai-gpt-5-mini": OpenAI_GPT_5_mini,
 }
 
 # "openai-gpt-4.1": OpenAI_GPT_4_1,
