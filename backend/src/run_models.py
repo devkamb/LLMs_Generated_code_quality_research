@@ -42,15 +42,17 @@ def initialize_dataframe():
 
 def run_all_models():
     df = initialize_dataframe()
-    temperatures = [0, 0.2, 0.4, 0.6, 0.8, 1.0]
+    temperatures = [0, 0.4, 0.8, 1.2, 1.6, 2.0]
+    reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
         for temp in temperatures:
-            total_matches, total_tests = run_model(model_name, df, temp)
-            if total_tests > 0:
-                percentage = (total_matches / total_tests) * 100
-                print(f"Model {model_name}, Temperature {temp} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
-            else:
-                print(f"Model {model_name}, Temperature {temp} overall score: No tests run")
+            for reasoning in reasoning_levels:
+                total_matches, total_tests = run_model(model_name, df, temp, reasoning)
+                if total_tests > 0:
+                    percentage = (total_matches / total_tests) * 100
+                    print(f"Model {model_name}, Temperature {temp}, Reasoning {reasoning} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
+                else:
+                    print(f"Model {model_name}, Temperature {temp}, Reasoning {reasoning} overall score: No tests run")
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
@@ -82,10 +84,10 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
         tracemalloc.stop()
         return f"Error running code: {str(e)}", execution_time, peak_memory, compute_utilization
 
-def generate_code(model, pytorch_code: str, target_framework: Framework, temperature: float = 0.0) -> str:
+def generate_code(model, pytorch_code: str, target_framework: Framework, temperature: float = 0.0, reasoning_level: str = "low") -> str:
     """Generate code for the target framework from PyTorch code using the model."""
     prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code that defines a class named 'Model' with a 'forward' method, matching the structure and functionality of the PyTorch code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
-    return model.generate(prompt, temperature=temperature)
+    return model.generate(prompt, temperature=temperature, reasoning_level=reasoning_level)
 
 def categorize_error(error_str: str) -> str:
     """Categorize the error based on the error string."""
@@ -157,7 +159,7 @@ def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float
         metrics['levenshtein_similarity'] = 1.0
     return metrics
 
-def run_model(model_name: str, df: pd.DataFrame, temperature: float = 0.0):
+def run_model(model_name: str, df: pd.DataFrame, temperature: float = 0.0, reasoning_level: str = "low"):
     """
     Run the specified model on the given dataframe for all target frameworks.
     """
@@ -188,7 +190,7 @@ def run_model(model_name: str, df: pd.DataFrame, temperature: float = 0.0):
                 continue
             
             # Generate code for the target framework
-            translated_code = generate_code(model, code, target_framework, temperature)
+            translated_code = generate_code(model, code, target_framework, temperature, reasoning_level)
             
             # Compute metrics
             metrics_gen = compute_metrics(translated_code, code)
@@ -243,7 +245,7 @@ def run_model(model_name: str, df: pd.DataFrame, temperature: float = 0.0):
                             pass
                 if passed:
                     matches += 1
-                print(f"Model {model_name}, Temperature {temperature}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+                print(f"Model {model_name}, Temperature {temperature}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
             
             avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
             avg_gen_time = sum(gen_times) / len(gen_times) if gen_times else 0
@@ -264,16 +266,18 @@ def run_model(model_name: str, df: pd.DataFrame, temperature: float = 0.0):
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
                 'statistical_similarity_kl': avg_kl,
-                'statistical_similarity_wasserstein': avg_wasserstein
+                'statistical_similarity_wasserstein': avg_wasserstein,
+                'temperature': temperature,
+                'reasoning_level': reasoning_level
             }
             
             # Print metric differences
-            diff_str = ", ".join(f"{k}: {v:.3f}" for k, v in metric_diffs.items())
-            print(f"Model {model_name}, Temperature {temperature}, Sample {i + 1}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
+            diff_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, (int, float)) else f"{k}: {v}" for k, v in metric_diffs.items())
+            print(f"Model {model_name}, Temperature {temperature}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
             
             if total > 0:
                 sample_percentage = (matches / total) * 100
-                print(f"Model {model_name}, Temperature {temperature}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+                print(f"Model {model_name}, Temperature {temperature}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
             
             total_matches += matches
             total_tests += total
