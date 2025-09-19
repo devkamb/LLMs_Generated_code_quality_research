@@ -18,7 +18,11 @@ import psutil
 from radon.complexity import cc_visit
 from radon.metrics import mi_visit
 from scipy.stats import entropy, wasserstein_distance
-   
+import csv
+import json
+
+results = []
+result_id = 0
 
 class Framework(Enum):
     PYTORCH = "pytorch"
@@ -41,6 +45,7 @@ def initialize_dataframe():
     return df
 
 def run_all_models():
+    global result_id
     df = initialize_dataframe()
     reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
@@ -51,6 +56,14 @@ def run_all_models():
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
             else:
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: No tests run")
+    
+    # Write to CSV
+    with open('/Users/eitantuchin/sd12_generated_code_quality_llm/results.csv', 'w', newline='') as csvfile:
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy', 'statistical_similarity_kl', 'statistical_similarity_wasserstein']
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in results:
+            writer.writerow(row)
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
@@ -161,6 +174,7 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     """
     Run the specified model on the given dataframe for all target frameworks.
     """
+    global result_id
     code_samples = df.iloc[3:5, 0].tolist()
     problem_ids = df.iloc[3:5]['problem_id'].tolist()
     model = get_model(model_name)
@@ -225,6 +239,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             gen_outputs_list = []
             kl_divs = []
             wassersteins = []
+            pass_count = 0
+            fail_counts = {}
             for j, test in enumerate(tests_target):
                 inputs = test["inputs"]
                 target_output, gen_time, gen_memory, gen_compute = run_code(translated_code, inputs)
@@ -264,6 +280,9 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                             pass
                 if passed:
                     matches += 1
+                    pass_count += 1
+                else:
+                    fail_counts[category] = fail_counts.get(category, 0) + 1
                 print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {sample_num}, Test {j + 1}: {status}")
             
             avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
@@ -299,8 +318,29 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 sample_percentage = (matches / total) * 100
                 print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {sample_num}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
             
-            total_matches += matches
-            total_tests += total
+            test_results = {"PASS": pass_count, "FAIL": fail_counts}
+            
+            result_id += 1
+            results.append({
+                'id': result_id,
+                'model_name': model_name,
+                'reasoning_level': reasoning_level,
+                'ml_framework': target_framework.value,
+                'sample_num': sample_num,
+                'test_results': json.dumps(test_results),
+                'original_loc': original_loc,
+                'loc_difference': metrics_gen['loc_diff'],
+                'num_forward_inputs': num_forward_inputs,
+                'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
+                'avg_runtime': avg_gen_time - avg_baseline_time,
+                'avg_memory_usage': avg_gen_memory - avg_baseline_memory,
+                'avg_compute_utilization': avg_gen_compute - avg_baseline_compute,
+                'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
+                'readability_score': metrics_gen['readability_score'],
+                'duplication_redundancy': metrics_gen['duplication_redundancy'],
+                'statistical_similarity_kl': avg_kl,
+                'statistical_similarity_wasserstein': avg_wasserstein
+            })
     
     return total_matches, total_tests
 
