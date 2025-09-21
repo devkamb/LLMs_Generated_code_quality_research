@@ -17,10 +17,12 @@ import numpy as np
 import psutil
 from radon.complexity import cc_visit
 from radon.metrics import mi_visit
-from scipy.stats import entropy, wasserstein_distance
 import csv
 import json
 from google.cloud import storage
+
+# 25.39 - 
+# 3:23 - 
 
 results = []
 result_id = 0
@@ -47,6 +49,7 @@ def initialize_dataframe():
 
 def run_all_models():
     # Initialize GCS client for testing upload
+    '''
     client = storage.Client()
     bucket_name = 'model_sample_reasoning_framework_runs'
     bucket = client.bucket(bucket_name)
@@ -71,13 +74,13 @@ def run_all_models():
     
     # Terminate early for testing
     return
-    
+    '''
     global result_id
     df = initialize_dataframe()
     reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
         if model_name == "openai-o1" or model_name == "openai-o3" or model_name == "openai-o4-mini":
-            reasoning_levels = reasoning_levels[1:]  
+            reasoning_levels = ["low", "medium", "high"]
         for reasoning in reasoning_levels:
             total_matches, total_tests = run_model(model_name, df, reasoning)
             if total_tests > 0:
@@ -87,7 +90,7 @@ def run_all_models():
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: No tests run")
     
     with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
-        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy', 'statistical_similarity_kl', 'statistical_similarity_wasserstein']
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy']
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         for row in results:
@@ -98,7 +101,7 @@ def run_all_models():
     client = storage.Client()
     bucket_name = 'model_sample_reasoning_framework_runs'  
     bucket = client.bucket(bucket_name)
-    blob = bucket.blob('results.csv') 
+    blob = bucket.blob('samples_1-10.csv') 
     try:
         blob.upload_from_filename(temp_csv_path)
         print(f"CSV uploaded to gs://{bucket_name}/results.csv")
@@ -217,8 +220,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     Run the specified model on the given dataframe for all target frameworks.
     """
     global result_id
-    code_samples = df.iloc[:1, 0].tolist()
-    problem_ids = df.iloc[:1]['problem_id'].tolist()
+    code_samples = df.iloc[:10, 0].tolist()
+    problem_ids = df.iloc[:10]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
@@ -279,8 +282,6 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             gen_memories = []
             gen_computes = []
             gen_outputs_list = []
-            kl_divs = []
-            wassersteins = []
             pass_count = 0
             fail_counts = {}
             for j, test in enumerate(tests_target):
@@ -301,19 +302,9 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                         status = "PASS"
                         # Collect for statistical similarity
                         gen_outputs_list.append(target_output)
-                        if not isinstance(expected, str):
-                            try:
-                                exp_flat = np.array(expected).flatten()
-                                gen_flat = np.array(target_output).flatten()
-                                hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
-                                hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
-                                hist_exp += 1e-10  # Avoid zero
-                                hist_gen += 1e-10
-                                kl_divs.append(entropy(hist_exp, hist_gen))
-                                # Use raw flattened arrays for Wasserstein distance (no normalization)
-                                wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
-                            except:
-                                pass
+                    else:
+                        status = f"FAIL ({category})"
+                
                 if passed:
                     matches += 1
                     pass_count += 1
@@ -327,9 +318,6 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             avg_gen_memory = sum(gen_memories) / len(gen_memories) if gen_memories else 0
             avg_baseline_compute = sum(baseline_computes) / len(baseline_computes) if baseline_computes else 0
             avg_gen_compute = sum(gen_computes) / len(gen_computes) if gen_computes else 0
-            avg_kl = sum(kl_divs) / len(kl_divs) if kl_divs else 0
-            avg_wasserstein = sum(wassersteins) / len(wassersteins) if wassersteins else 0
-            
             metric_diffs = {
                 'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
                 'avg_runtime': avg_gen_time - avg_baseline_time,
@@ -339,8 +327,6 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
-                'statistical_similarity_kl': avg_kl,
-                'statistical_similarity_wasserstein': avg_wasserstein,
                 'reasoning_level': reasoning_level,
                 'num_forward_inputs': num_forward_inputs,
                 'original_loc': original_loc
@@ -374,8 +360,6 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
-                'statistical_similarity_kl': avg_kl,
-                'statistical_similarity_wasserstein': avg_wasserstein
             })
     
     return total_matches, total_tests

@@ -58,3 +58,5 @@ coverage.xml
 *.cover
 
 gcs-key.json
+scripts/local_run_script.sh
+Dockerfile

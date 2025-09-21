@@ -75,6 +75,10 @@ class OpenAI_o4_mini(BaseAIModel):
 
 MODEL_REGISTRY = {
     "openai-gpt-5": OpenAI_GPT_5,
+    "openai-gpt-5-mini": OpenAI_GPT_5_mini,
+    "openai-o1": OpenAI_o1,
+    "openai-o3": OpenAI_o3,
+    "openai-o4-mini": OpenAI_o4_mini,
 }
 
 """
