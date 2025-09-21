@@ -66,7 +66,7 @@ def get_standard_tensorflow_tests_1_matrix() -> List[Dict[str, Any]]:
     """
     tests = []
 
-    # Test 1: Small 2x2 matrix
+    # Test 1: Small 2x2 matrix.
     A = tf.constant([[1.0, 2.0], [3.0, 4.0]])
     tests.append({"inputs": [A]})
 
