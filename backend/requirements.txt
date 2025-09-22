@@ -3,12 +3,12 @@ pandas
 scikit-learn
 matplotlib
 seaborn
+pyarrow
 tensorflow
 flask
 requests
 torch
 huggingface_hub[cli]
-pyarrow
 jax
 jaxlib
 openai
@@ -19,3 +19,4 @@ radon
 psutil
 scipy
 google-genai
+google-cloud-storage

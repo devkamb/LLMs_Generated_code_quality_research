@@ -17,8 +17,15 @@ import numpy as np
 import psutil
 from radon.complexity import cc_visit
 from radon.metrics import mi_visit
-from scipy.stats import entropy, wasserstein_distance
-   
+import csv
+import json
+from google.cloud import storage
+
+# 25.39 - 7.33 -> 18.06 dollars
+# 3:23 - 5:14 -> 111 minutes
+
+results = []
+result_id = 0
 
 class Framework(Enum):
     PYTORCH = "pytorch"
@@ -27,10 +34,10 @@ class Framework(Enum):
     TENSORFLOW = "tensorflow"
 
 FRAMEWORK_FUNCTIONS = {
-    Framework.PYTORCH: (sample_tests_pytorch, "get_standard_pytorch_tests"),
-    Framework.JAX: (sample_tests_jax, "get_standard_jax_tests"),
-    Framework.TENSORFLOW: (sample_tests_tensorflow, "get_standard_tensorflow_tests"),
-    Framework.SKLEARN: (sample_tests_sklearn, "get_standard_sklearn_tests"),
+    Framework.PYTORCH: sample_tests_pytorch,
+    Framework.JAX: sample_tests_jax,
+    Framework.TENSORFLOW: sample_tests_tensorflow,
+    Framework.SKLEARN: sample_tests_sklearn,
 }
 
 def initialize_dataframe():
@@ -41,9 +48,39 @@ def initialize_dataframe():
     return df
 
 def run_all_models():
+    # Initialize GCS client for testing upload
+    '''
+    client = storage.Client()
+    bucket_name = 'model_sample_reasoning_framework_runs'
+    bucket = client.bucket(bucket_name)
+    
+    # Create dummy CSV for testing
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results']
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerow({'id': 1, 'model_name': 'test_model', 'reasoning_level': 'low', 'ml_framework': 'pytorch', 'sample_num': 1, 'test_results': 'PASS'})
+        temp_csv_path = csvfile.name
+    
+    # Upload dummy CSV to GCS
+    blob = bucket.blob('dummy_results.csv')
+    try:
+        blob.upload_from_filename(temp_csv_path)
+        print(f"Dummy CSV uploaded to gs://{bucket_name}/dummy_results.csv for testing")
+    except Exception as e:
+        print(f"Failed to upload dummy CSV to GCS: {e}")
+    finally:
+        os.unlink(temp_csv_path)
+    
+    # Terminate early for testing
+    return
+    '''
+    global result_id
     df = initialize_dataframe()
     reasoning_levels = ["minimal", "low", "medium", "high"]
     for model_name in MODEL_REGISTRY.keys():
+        if model_name == "openai-o1" or model_name == "openai-o3" or model_name == "openai-o4-mini":
+            reasoning_levels = ["low", "medium", "high"]
         for reasoning in reasoning_levels:
             total_matches, total_tests = run_model(model_name, df, reasoning)
             if total_tests > 0:
@@ -51,6 +88,30 @@ def run_all_models():
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: {percentage:.2f}% ({total_matches}/{total_tests} tests passed)")
             else:
                 print(f"Model {model_name}, Reasoning {reasoning} overall score: No tests run")
+    
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy']
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in results:
+            writer.writerow(row)
+        temp_csv_path = csvfile.name
+    
+    # Upload to GCS
+    # if there's at least one row of data
+    if results:
+        client = storage.Client()
+        bucket_name = 'model_sample_reasoning_framework_runs'  
+        bucket = client.bucket(bucket_name)
+        csv_name = 'results.csv'
+        blob = bucket.blob(csv_name)
+        try:
+            blob.upload_from_filename(temp_csv_path)
+            print(f"CSV uploaded to gs://{bucket_name}/{csv_name}")
+        except Exception as e:
+            print(f"Failed to upload CSV to GCS: {e}")
+        finally:
+            os.unlink(temp_csv_path)
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
@@ -161,12 +222,33 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     """
     Run the specified model on the given dataframe for all target frameworks.
     """
-    code_samples = df.iloc[:2, 0].tolist()
+    global result_id
+    code_samples = df.iloc[:0, 0].tolist()
+    problem_ids = df.iloc[:0]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
+    samples_2_matrices = {1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,93,94,95,96,98,100}
+    samples_3_matrices = {97, 99}
+    samples_matrix_with_float = {5}
     for i, code in enumerate(code_samples):
-        tests_pytorch = get_tests(Framework.PYTORCH)
+        sample_num = problem_ids[i]
+        if sample_num in samples_2_matrices:
+            type_str = "2_matrices"
+            num_forward_inputs = 2
+        elif sample_num in samples_3_matrices:
+            type_str = "3_matrices"
+            num_forward_inputs = 3
+        elif sample_num in samples_matrix_with_float:
+            type_str = "matrix_with_float"
+            num_forward_inputs = 2
+        else:
+            type_str = "1_matrix"
+            num_forward_inputs = 1
+        
+        original_loc = len(code.split('\n'))
+        
+        tests_pytorch = get_tests(Framework.PYTORCH, f"get_standard_pytorch_tests_{type_str}")
         baseline_map = {}
         baseline_times = []
         baseline_memories = []
@@ -194,7 +276,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             metrics_gen = compute_metrics(translated_code, code)
             
             # Get tests for the target framework
-            tests_target = get_tests(target_framework)
+            target_func_name = f"get_standard_{target_framework.value}_tests_{type_str}"
+            tests_target = get_tests(target_framework, target_func_name)
             
             matches = 0
             total = len(tests_target)
@@ -202,8 +285,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             gen_memories = []
             gen_computes = []
             gen_outputs_list = []
-            kl_divs = []
-            wassersteins = []
+            pass_count = 0
+            fail_counts = {}
             for j, test in enumerate(tests_target):
                 inputs = test["inputs"]
                 target_output, gen_time, gen_memory, gen_compute = run_code(translated_code, inputs)
@@ -220,30 +303,17 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                     passed, category = compare_outputs(expected, target_output)
                     if passed:
                         status = "PASS"
+                        # Collect for statistical similarity
+                        gen_outputs_list.append(target_output)
                     else:
                         status = f"FAIL ({category})"
-                    # Collect for statistical similarity
-                    gen_outputs_list.append(target_output)
-                    if not isinstance(expected, str):
-                        try:
-                            exp_flat = np.array(expected).flatten()
-                            gen_flat = np.array(target_output).flatten()
-                            hist_exp, _ = np.histogram(exp_flat, bins=50, density=True)
-                            hist_gen, _ = np.histogram(gen_flat, bins=50, density=True)
-                            hist_exp += 1e-10  # Avoid zero
-                            hist_gen += 1e-10
-                            kl_divs.append(entropy(hist_exp, hist_gen))
-                            # Normalize flattened arrays to [0, 1] for comparable Wasserstein distance
-                            if len(exp_flat) > 0 and np.max(exp_flat) > np.min(exp_flat):
-                                exp_flat = (exp_flat - np.min(exp_flat)) / (np.max(exp_flat) - np.min(exp_flat))
-                            if len(gen_flat) > 0 and np.max(gen_flat) > np.min(gen_flat):
-                                gen_flat = (gen_flat - np.min(gen_flat)) / (np.max(gen_flat) - np.min(gen_flat))
-                            wassersteins.append(wasserstein_distance(exp_flat, gen_flat))
-                        except:
-                            pass
+                
                 if passed:
                     matches += 1
-                print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {i + 1}, Test {j + 1}: {status}")
+                    pass_count += 1
+                else:
+                    fail_counts[category] = fail_counts.get(category, 0) + 1
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Framework {target_framework.value}, Sample {sample_num}, Test {j + 1}: {status}")
             
             avg_baseline_time = sum(baseline_times) / len(baseline_times) if baseline_times else 0
             avg_gen_time = sum(gen_times) / len(gen_times) if gen_times else 0
@@ -251,9 +321,6 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
             avg_gen_memory = sum(gen_memories) / len(gen_memories) if gen_memories else 0
             avg_baseline_compute = sum(baseline_computes) / len(baseline_computes) if baseline_computes else 0
             avg_gen_compute = sum(gen_computes) / len(gen_computes) if gen_computes else 0
-            avg_kl = sum(kl_divs) / len(kl_divs) if kl_divs else 0
-            avg_wasserstein = sum(wassersteins) / len(wassersteins) if wassersteins else 0
-            
             metric_diffs = {
                 'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
                 'avg_runtime': avg_gen_time - avg_baseline_time,
@@ -263,31 +330,49 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
-                'statistical_similarity_kl': avg_kl,
-                'statistical_similarity_wasserstein': avg_wasserstein,
-                'reasoning_level': reasoning_level
+                'reasoning_level': reasoning_level,
+                'num_forward_inputs': num_forward_inputs,
+                'original_loc': original_loc
             }
             
             # Print metric differences
             diff_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, (int, float)) else f"{k}: {v}" for k, v in metric_diffs.items())
-            print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
+            print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {sample_num}, Framework {target_framework.value} Metrics Diffs: {diff_str}")
             
             if total > 0:
                 sample_percentage = (matches / total) * 100
-                print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {i + 1}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
+                print(f"Model {model_name}, Reasoning {reasoning_level}, Sample {sample_num}, Framework {target_framework.value}: {sample_percentage:.2f}% ({matches}/{total} tests matched)")
             
-            total_matches += matches
-            total_tests += total
+            test_results = {"PASS": pass_count, "FAIL": fail_counts}
+            
+            result_id += 1
+            results.append({
+                'id': result_id,
+                'model_name': model_name,
+                'reasoning_level': reasoning_level,
+                'ml_framework': target_framework.value,
+                'sample_num': sample_num,
+                'test_results': json.dumps(test_results),
+                'original_loc': original_loc,
+                'loc_difference': metrics_gen['loc_diff'],
+                'num_forward_inputs': num_forward_inputs,
+                'levenshtein_similarity': metrics_gen['levenshtein_similarity'],
+                'avg_runtime': avg_gen_time - avg_baseline_time,
+                'avg_memory_usage': avg_gen_memory - avg_baseline_memory,
+                'avg_compute_utilization': avg_gen_compute - avg_baseline_compute,
+                'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
+                'readability_score': metrics_gen['readability_score'],
+                'duplication_redundancy': metrics_gen['duplication_redundancy'],
+            })
     
     return total_matches, total_tests
 
-def get_tests(framework: Framework) -> List[Dict[str, Any]]:
+def get_tests(framework: Framework, func_name: str) -> List[Dict[str, Any]]:
     """
     Returns a list of standard test cases for the given framework.
     """
-    module, func_name = FRAMEWORK_FUNCTIONS.get(framework, (None, None))
+    module = FRAMEWORK_FUNCTIONS.get(framework)
     if not module:
         return []
-
     func = getattr(module, func_name, None)
     return func() if func else []
