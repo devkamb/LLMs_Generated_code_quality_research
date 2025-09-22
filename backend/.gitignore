@@ -60,3 +60,4 @@ coverage.xml
 gcs-key.json
 scripts/local_run_script.sh
 Dockerfile
+terraform

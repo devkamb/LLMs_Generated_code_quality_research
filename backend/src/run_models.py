@@ -220,11 +220,14 @@ def compute_metrics(code_str: str, original_code: str = None) -> Dict[str, float
 
 def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     """
-    Run the specified model on the given dataframe for all target frameworks.
+    Run the specified model on the given dataframe for all target frameworks
     """
     global result_id
-    code_samples = df.iloc[:0, 0].tolist()
-    problem_ids = df.iloc[:0]['problem_id'].tolist()
+    # WARNING: If you run this code on a range that includes any number of samples, then there will be costs incurred.
+    # This mean changing the slicing in df.iloc[:0, 0] to df.iloc[:, 0] or similar.
+    start_index, end_index = 0, 0
+    code_samples = df.iloc[start_index:end_index, 0].tolist()
+    problem_ids = df.iloc[start_index:end_index]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
