@@ -98,17 +98,20 @@ def run_all_models():
         temp_csv_path = csvfile.name
     
     # Upload to GCS
-    client = storage.Client()
-    bucket_name = 'model_sample_reasoning_framework_runs'  
-    bucket = client.bucket(bucket_name)
-    blob = bucket.blob('samples_1-10.csv') 
-    try:
-        blob.upload_from_filename(temp_csv_path)
-        print(f"CSV uploaded to gs://{bucket_name}/results.csv")
-    except Exception as e:
-        print(f"Failed to upload CSV to GCS: {e}")
-    finally:
-        os.unlink(temp_csv_path)
+    # if there's at least one row of data
+    if results:
+        client = storage.Client()
+        bucket_name = 'model_sample_reasoning_framework_runs'  
+        bucket = client.bucket(bucket_name)
+        csv_name = 'results.csv'
+        blob = bucket.blob(csv_name)
+        try:
+            blob.upload_from_filename(temp_csv_path)
+            print(f"CSV uploaded to gs://{bucket_name}/{csv_name}")
+        except Exception as e:
+            print(f"Failed to upload CSV to GCS: {e}")
+        finally:
+            os.unlink(temp_csv_path)
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """Execute code and return result, execution_time, peak_memory, compute_utilization."""
