@@ -81,13 +81,6 @@ MODEL_REGISTRY = {
     "openai-o4-mini": OpenAI_o4_mini,
 }
 
-"""
-"openai-gpt-5-mini": OpenAI_GPT_5_mini,
-"openai-o1": OpenAI_o1,
-"openai-o3": OpenAI_o3,
-"openai-o4-mini": OpenAI_o4_mini,
-"""
-
 def get_model(model_name: str) -> BaseAIModel:
     """
     Returns an instance of the requested model.
@@ -96,17 +89,3 @@ def get_model(model_name: str) -> BaseAIModel:
     if not model_cls:
         raise ValueError(f"Model '{model_name}' not found in registry.")
     return model_cls()
-
-'''
-class Google_Gemini_2_5_flash(BaseAIModel):
-    def __init__(self):
-        super().__init__("google-gemini-2.5-flash")
-
-    def generate(self, prompt: str, **kwargs) -> str:
-        client = genai.Client()
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
-        return response.text
-'''

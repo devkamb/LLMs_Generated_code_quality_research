@@ -220,8 +220,8 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     Run the specified model on the given dataframe for all target frameworks.
     """
     global result_id
-    code_samples = df.iloc[:10, 0].tolist()
-    problem_ids = df.iloc[:10]['problem_id'].tolist()
+    code_samples = df.iloc[:0, 0].tolist()
+    problem_ids = df.iloc[:0]['problem_id'].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
