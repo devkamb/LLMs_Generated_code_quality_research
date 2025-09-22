@@ -21,8 +21,8 @@ import csv
 import json
 from google.cloud import storage
 
-# 25.39 - 
-# 3:23 - 
+# 25.39 - 7.33 -> 18.06 dollars
+# 3:23 - 5:14 -> 111 minutes
 
 results = []
 result_id = 0
