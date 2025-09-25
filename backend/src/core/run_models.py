@@ -10,17 +10,17 @@ and collecting performance metrics like runtime, memory usage, and code quality 
 from enum import Enum
 from typing import Any, Dict, List
 import pandas as pd
-from ai_models import MODEL_REGISTRY, get_model
-import tempfile
-import importlib.util
-import os
-import jax.numpy as jnp
-from sample_tests import (
+from .ai_models import MODEL_REGISTRY, get_model
+from ..sample_tests import (
     sample_tests_jax,
     sample_tests_pytorch,
     sample_tests_tensorflow,
     sample_tests_sklearn,
 )
+import tempfile
+import importlib.util
+import os
+import jax.numpy as jnp
 import time
 from difflib import SequenceMatcher
 import tracemalloc
