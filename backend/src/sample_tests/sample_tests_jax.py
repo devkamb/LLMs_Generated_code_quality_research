@@ -1,7 +1,24 @@
+"""
+Module for generating standard test cases for JAX-based functions.
+
+This module provides functions to create test inputs for various JAX operations,
+covering different matrix sizes, types, and edge cases to ensure robust testing.
+"""
+
 import jax.numpy as jnp
 from typing import List, Dict, Any
 
 def get_standard_jax_tests_2_matrices() -> List[Dict[str, Any]]:
+    """
+    Returns 10 test cases for functions with two jnp.ndarray inputs.
+    
+    Each test case includes a dictionary with 'inputs' key containing two JAX arrays
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
+    """
     tests = []
 
     # 1. Small 2x2
@@ -70,7 +87,14 @@ def get_standard_jax_tests_2_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_jax_tests_1_matrix() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with a single jnp.ndarray input.
+    Returns 10 test cases for functions with one jnp.ndarray and one float input.
+
+    Each test case includes a dictionary with 'inputs' key containing one JAX array
+    and one float representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -125,6 +149,13 @@ def get_standard_jax_tests_1_matrix() -> List[Dict[str, Any]]:
 def get_standard_jax_tests_3_matrices() -> List[Dict[str, Any]]:
     """
     Returns 10 test cases for functions with three jnp.ndarray inputs.
+
+    Each test case includes a dictionary with 'inputs' key containing three JAX arrays
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -210,7 +241,14 @@ def get_standard_jax_tests_3_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_jax_tests_matrix_with_float() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with jnp.ndarray and float inputs.
+    Returns 10 test cases for functions with one jnp.ndarray and one float input.
+
+    Each test case includes a dictionary with 'inputs' key containing one JAX array
+    and one float representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 

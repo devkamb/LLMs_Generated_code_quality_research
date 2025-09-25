@@ -1,10 +1,23 @@
+"""
+Module for generating standard test cases for PyTorch-based functions.
+
+This module provides functions to create test inputs for various PyTorch operations,
+covering different tensor sizes, types, and edge cases to ensure robust testing.
+"""
+
 import torch
 from typing import List, Dict, Any
 
 def get_standard_pytorch_tests_2_matrices() -> List[Dict[str, Any]]:
     """
-    Returns a standard set of 10 PyTorch test cases.
-    (covers edge cases like zeros, negatives, large/small values, etc.).
+    Returns a standard set of 10 PyTorch test cases for functions with two torch.Tensor inputs.
+    
+    Each test case includes a dictionary with 'inputs' key containing two PyTorch tensors
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -75,6 +88,13 @@ def get_standard_pytorch_tests_2_matrices() -> List[Dict[str, Any]]:
 def get_standard_pytorch_tests_1_matrix() -> List[Dict[str, Any]]:
     """
     Returns 10 test cases for functions with a single torch.Tensor input.
+    
+    Each test case includes a dictionary with 'inputs' key containing one PyTorch tensor
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -129,6 +149,13 @@ def get_standard_pytorch_tests_1_matrix() -> List[Dict[str, Any]]:
 def get_standard_pytorch_tests_3_matrices() -> List[Dict[str, Any]]:
     """
     Returns 10 test cases for functions with three torch.Tensor inputs.
+    
+    Each test case includes a dictionary with 'inputs' key containing three PyTorch tensors
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -214,7 +241,14 @@ def get_standard_pytorch_tests_3_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_pytorch_tests_matrix_with_float() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with torch.Tensor and float inputs.
+    Returns 10 test cases for functions with one torch.Tensor and one float input.
+    
+    Each test case includes a dictionary with 'inputs' key containing one PyTorch tensor
+    and one float representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 

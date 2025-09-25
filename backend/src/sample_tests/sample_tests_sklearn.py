@@ -1,7 +1,24 @@
+"""
+Module for generating standard test cases for Scikit-learn-based functions.
+
+This module provides functions to create test inputs for various Scikit-learn operations,
+covering different array sizes, types, and edge cases to ensure robust testing.
+"""
+
 import numpy as np
 from typing import List, Dict, Any
 
 def get_standard_sklearn_tests_2_matrices() -> List[Dict[str, Any]]:
+    """
+    Returns 10 test cases for functions with two np.ndarray inputs.
+    
+    Each test case includes a dictionary with 'inputs' key containing two NumPy arrays
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
+    """
     tests = []
 
     A = np.array([[1.0, 2.0], [3.0, 4.0]])
@@ -60,7 +77,14 @@ def get_standard_sklearn_tests_2_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_sklearn_tests_1_matrix() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with a single np.ndarray input.
+    Returns 10 test cases for functions with one np.ndarray input.
+
+    Each test case includes a dictionary with 'inputs' key containing one NumPy array
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -115,6 +139,13 @@ def get_standard_sklearn_tests_1_matrix() -> List[Dict[str, Any]]:
 def get_standard_sklearn_tests_3_matrices() -> List[Dict[str, Any]]:
     """
     Returns 10 test cases for functions with three np.ndarray inputs.
+
+    Each test case includes a dictionary with 'inputs' key containing three NumPy arrays
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -200,7 +231,14 @@ def get_standard_sklearn_tests_3_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_sklearn_tests_matrix_with_float() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with np.ndarray and float inputs.
+    Returns 10 test cases for functions with one np.ndarray and one float input.
+
+    Each test case includes a dictionary with 'inputs' key containing one NumPy array
+    and one float representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 

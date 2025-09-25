@@ -1,7 +1,24 @@
+"""
+Module for generating standard test cases for TensorFlow-based functions.
+
+This module provides functions to create test inputs for various TensorFlow operations,
+covering different tensor sizes, types, and edge cases to ensure robust testing.
+"""
+
 import tensorflow as tf
 from typing import List, Dict, Any
 
 def get_standard_tensorflow_tests_2_matrices() -> List[Dict[str, Any]]:
+    """
+    Returns 10 test cases for functions with two tf.Tensor inputs.
+    
+    Each test case includes a dictionary with 'inputs' key containing two TensorFlow tensors
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
+    """
     tests = []
 
     A = tf.constant([[1.0, 2.0], [3.0, 4.0]])
@@ -62,7 +79,14 @@ def get_standard_tensorflow_tests_2_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_tensorflow_tests_1_matrix() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with a single tf.Tensor input
+    Returns 10 test cases for functions with one tf.Tensor input.
+    
+    Each test case includes a dictionary with 'inputs' key containing one TensorFlow tensor
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -117,6 +141,13 @@ def get_standard_tensorflow_tests_1_matrix() -> List[Dict[str, Any]]:
 def get_standard_tensorflow_tests_3_matrices() -> List[Dict[str, Any]]:
     """
     Returns 10 test cases for functions with three tf.Tensor inputs.
+
+    Each test case includes a dictionary with 'inputs' key containing three TensorFlow tensors
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 
@@ -202,7 +233,14 @@ def get_standard_tensorflow_tests_3_matrices() -> List[Dict[str, Any]]:
 
 def get_standard_tensorflow_tests_matrix_with_float() -> List[Dict[str, Any]]:
     """
-    Returns 10 test cases for functions with tf.Tensor and float inputs.
+    Returns 10 test cases for functions with one tf.Tensor input and one float input.
+    
+    Each test case includes a dictionary with 'inputs' key containing one TensorFlow tensor and one float
+    representing various matrix scenarios like small, identity, zero, negative, large,
+    small, deterministic, singleton, upper triangular, and diagonal matrices.
+    
+    Returns:
+        List[Dict[str, Any]]: List of test case dictionaries.
     """
     tests = []
 

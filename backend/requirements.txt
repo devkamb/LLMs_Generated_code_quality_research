@@ -20,3 +20,6 @@ psutil
 scipy
 google-genai
 google-cloud-storage
+sphinx 
+sphinx-autobuild 
+sphinx-rtd-theme
