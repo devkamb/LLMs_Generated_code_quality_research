@@ -15,7 +15,7 @@ import tempfile
 import importlib.util
 import os
 import jax.numpy as jnp
-from sample_tests import sample_tests_jax, sample_tests_pytorch, sample_tests_tensorflow, sample_tests_sklearn
+from src.sample_tests import sample_tests_jax, sample_tests_pytorch, sample_tests_tensorflow, sample_tests_sklearn
 import time
 from difflib import SequenceMatcher
 import tracemalloc
