@@ -1,11 +1,5 @@
 #!/bin/bash
 
-echo "Generating documentation..."
-cd docs
-sphinx-apidoc -o . ../backend/src
-make html
-cd ..
-
 echo "Logging in to HuggingFace Hub..."
 git config --global credential.helper store
 hf auth login --token "$HUGGING_FACE_ACCESS_TOKEN" --add-to-git-credential

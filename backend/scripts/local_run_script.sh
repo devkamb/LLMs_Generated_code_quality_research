@@ -8,12 +8,6 @@ source venv/bin/activate
 echo "Installing backend dependencies..."
 pip3 install -r backend/requirements.txt
 
-echo "Generating documentation..."
-cd docs
-sphinx-apidoc -o . ../backend/src
-make html
-cd ..
-
 echo "Logging in to HuggingFace Hub..."
 git config --global credential.helper store
 hf auth login --token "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" --add-to-git-credential
