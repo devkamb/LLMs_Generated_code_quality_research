@@ -10,7 +10,7 @@ and collecting performance metrics like runtime, memory usage, and code quality 
 from enum import Enum
 from typing import Any, Dict, List
 import pandas as pd
-from backend.src.core.ai_models import MODEL_REGISTRY, get_model
+from ai_models import MODEL_REGISTRY, get_model
 import tempfile
 import importlib.util
 import os
