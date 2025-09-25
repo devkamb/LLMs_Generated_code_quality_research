@@ -78,15 +78,33 @@
 <span class="sd">and collecting performance metrics like runtime, memory usage, and code quality indicators.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span> <span class="nn">.ai_models</span> <span class="kn">import</span> <span class="n">MODEL_REGISTRY</span><span class="p">,</span> <span class="n">get_model</span>
+<span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  
+    <span class="kn">from</span> <span class="nn">ai_models</span> <span class="kn">import</span> <span class="n">MODEL_REGISTRY</span><span class="p">,</span> <span class="n">get_model</span>  
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span> <span class="nn">..sample_tests</span> <span class="kn">import</span> <span class="p">(</span>
+        <span class="n">sample_tests_jax</span><span class="p">,</span>
+        <span class="n">sample_tests_pytorch</span><span class="p">,</span>
+        <span class="n">sample_tests_tensorflow</span><span class="p">,</span>
+        <span class="n">sample_tests_sklearn</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+    <span class="kn">from</span> <span class="nn">sample_tests</span> <span class="kn">import</span> <span class="p">(</span>  <span class="c1"># fallback when core is top-level</span>
+        <span class="n">sample_tests_jax</span><span class="p">,</span>
+        <span class="n">sample_tests_pytorch</span><span class="p">,</span>
+        <span class="n">sample_tests_tensorflow</span><span class="p">,</span>
+        <span class="n">sample_tests_sklearn</span><span class="p">,</span>
+    <span class="p">)</span>
+
 <span class="kn">from</span> <span class="nn">enum</span> <span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span>
 <span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
-<span class="kn">from</span> <span class="nn">backend.src.core.ai_models</span> <span class="kn">import</span> <span class="n">MODEL_REGISTRY</span><span class="p">,</span> <span class="n">get_model</span>
 <span class="kn">import</span> <span class="nn">tempfile</span>
 <span class="kn">import</span> <span class="nn">importlib.util</span>
 <span class="kn">import</span> <span class="nn">os</span>
 <span class="kn">import</span> <span class="nn">jax.numpy</span> <span class="k">as</span> <span class="nn">jnp</span>
-<span class="kn">from</span> <span class="nn">sample_tests</span> <span class="kn">import</span> <span class="n">sample_tests_jax</span><span class="p">,</span> <span class="n">sample_tests_pytorch</span><span class="p">,</span> <span class="n">sample_tests_tensorflow</span><span class="p">,</span> <span class="n">sample_tests_sklearn</span>
 <span class="kn">import</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">difflib</span> <span class="kn">import</span> <span class="n">SequenceMatcher</span>
 <span class="kn">import</span> <span class="nn">tracemalloc</span>
@@ -100,7 +118,9 @@
 <span class="c1"># 25.39 - 7.33 -&gt; 18.06 dollars</span>
 <span class="c1"># 3:23 - 5:14 -&gt; 111 minutes</span>
 
+<span class="c1"># Global accumulator for per-sample, per-framework evaluation rows written later to CSV.</span>
 <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="c1"># Monotonic identifier for result rows (avoids needing composite key downstream).</span>
 <span class="n">result_id</span> <span class="o">=</span> <span class="mi">0</span>
 
 <div class="viewcode-block" id="Framework">
@@ -121,6 +141,7 @@
     <span class="n">TENSORFLOW</span> <span class="o">=</span> <span class="s2">&quot;tensorflow&quot;</span></div>
 
 
+<span class="c1"># Mapping from framework enum to its module exposing test factory functions.</span>
 <span class="n">FRAMEWORK_FUNCTIONS</span> <span class="o">=</span> <span class="p">{</span>
     <span class="n">Framework</span><span class="o">.</span><span class="n">PYTORCH</span><span class="p">:</span> <span class="n">sample_tests_pytorch</span><span class="p">,</span>
     <span class="n">Framework</span><span class="o">.</span><span class="n">JAX</span><span class="p">:</span> <span class="n">sample_tests_jax</span><span class="p">,</span>
@@ -139,6 +160,8 @@
 <span class="sd">    Returns:</span>
 <span class="sd">        pd.DataFrame: The initialized and sorted dataframe containing code samples.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Load only level_1 split (could be parameterized later for broader coverage).</span>
+    <span class="c1"># Sorting ensures deterministic ordering across runs (important for reproducibility).</span>
     <span class="n">splits</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;level_1&#39;</span><span class="p">:</span> <span class="s1">&#39;data/level_1-00000-of-00001.parquet&#39;</span><span class="p">,</span> <span class="s1">&#39;level_2&#39;</span><span class="p">:</span> <span class="s1">&#39;data/level_2-00000-of-00001.parquet&#39;</span><span class="p">,</span> <span class="s1">&#39;level_3&#39;</span><span class="p">:</span> <span class="s1">&#39;data/level_3-00000-of-00001.parquet&#39;</span><span class="p">,</span> <span class="s1">&#39;level_4&#39;</span><span class="p">:</span> <span class="s1">&#39;data/level_4-00000-of-00001.parquet&#39;</span><span class="p">}</span>
     <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="s2">&quot;hf://datasets/ScalingIntelligence/KernelBench/&quot;</span> <span class="o">+</span> <span class="n">splits</span><span class="p">[</span><span class="s2">&quot;level_1&quot;</span><span class="p">])</span>
     <span class="c1"># sort the rows in the dataframe by the problem_id column</span>
@@ -185,20 +208,25 @@
 <span class="sd">    # Terminate early for testing</span>
 <span class="sd">    return</span>
 <span class="sd">    &#39;&#39;&#39;</span>
+    <span class="c1"># Orchestrator: iterates (model x reasoning_level) then defers to run_model for heavy lifting.</span>
     <span class="k">global</span> <span class="n">result_id</span>
     <span class="n">df</span> <span class="o">=</span> <span class="n">initialize_dataframe</span><span class="p">()</span>
     <span class="n">reasoning_levels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;minimal&quot;</span><span class="p">,</span> <span class="s2">&quot;low&quot;</span><span class="p">,</span> <span class="s2">&quot;medium&quot;</span><span class="p">,</span> <span class="s2">&quot;high&quot;</span><span class="p">]</span>
     <span class="k">for</span> <span class="n">model_name</span> <span class="ow">in</span> <span class="n">MODEL_REGISTRY</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="c1"># Some models do not support &quot;minimal&quot; reasoning; skip it conditionally.</span>
         <span class="k">if</span> <span class="n">model_name</span> <span class="o">==</span> <span class="s2">&quot;openai-o1&quot;</span> <span class="ow">or</span> <span class="n">model_name</span> <span class="o">==</span> <span class="s2">&quot;openai-o3&quot;</span> <span class="ow">or</span> <span class="n">model_name</span> <span class="o">==</span> <span class="s2">&quot;openai-o4-mini&quot;</span><span class="p">:</span>
             <span class="n">reasoning_levels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;low&quot;</span><span class="p">,</span> <span class="s2">&quot;medium&quot;</span><span class="p">,</span> <span class="s2">&quot;high&quot;</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">reasoning</span> <span class="ow">in</span> <span class="n">reasoning_levels</span><span class="p">:</span>
             <span class="n">total_matches</span><span class="p">,</span> <span class="n">total_tests</span> <span class="o">=</span> <span class="n">run_model</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">reasoning</span><span class="p">)</span>
+            <span class="c1"># total_matches / total_tests are currently placeholders (not incremented inside run_model);</span>
+            <span class="c1"># left intact to avoid unintended semantic change—could be wired in future.</span>
             <span class="k">if</span> <span class="n">total_tests</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">percentage</span> <span class="o">=</span> <span class="p">(</span><span class="n">total_matches</span> <span class="o">/</span> <span class="n">total_tests</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span>
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model </span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s2">, Reasoning </span><span class="si">{</span><span class="n">reasoning</span><span class="si">}</span><span class="s2"> overall score: </span><span class="si">{</span><span class="n">percentage</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">% (</span><span class="si">{</span><span class="n">total_matches</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_tests</span><span class="si">}</span><span class="s2"> tests passed)&quot;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model </span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s2">, Reasoning </span><span class="si">{</span><span class="n">reasoning</span><span class="si">}</span><span class="s2"> overall score: No tests run&quot;</span><span class="p">)</span>
     
+    <span class="c1"># After all runs, flush accumulated rows to a temp CSV and upload to GCS if non-empty.</span>
     <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;w&#39;</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s1">&#39;.csv&#39;</span><span class="p">,</span> <span class="n">delete</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">csvfile</span><span class="p">:</span>
         <span class="n">fieldnames</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">,</span> <span class="s1">&#39;model_name&#39;</span><span class="p">,</span> <span class="s1">&#39;reasoning_level&#39;</span><span class="p">,</span> <span class="s1">&#39;ml_framework&#39;</span><span class="p">,</span> <span class="s1">&#39;sample_num&#39;</span><span class="p">,</span> <span class="s1">&#39;test_results&#39;</span><span class="p">,</span> <span class="s1">&#39;original_loc&#39;</span><span class="p">,</span> <span class="s1">&#39;loc_difference&#39;</span><span class="p">,</span> <span class="s1">&#39;num_forward_inputs&#39;</span><span class="p">,</span> <span class="s1">&#39;levenshtein_similarity&#39;</span><span class="p">,</span> <span class="s1">&#39;avg_runtime&#39;</span><span class="p">,</span> <span class="s1">&#39;avg_memory_usage&#39;</span><span class="p">,</span> <span class="s1">&#39;avg_compute_utilization&#39;</span><span class="p">,</span> <span class="s1">&#39;cyclomatic_complexity&#39;</span><span class="p">,</span> <span class="s1">&#39;readability_score&#39;</span><span class="p">,</span> <span class="s1">&#39;duplication_redundancy&#39;</span><span class="p">]</span>
         <span class="n">writer</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictWriter</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">fieldnames</span><span class="o">=</span><span class="n">fieldnames</span><span class="p">)</span>
@@ -241,9 +269,18 @@
 <span class="sd">            - peak_memory: Peak memory usage in MB.</span>
 <span class="sd">            - compute_utilization: CPU utilization percentage.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Executes arbitrary model code in an ephemeral temp module:</span>
+    <span class="c1"># 1. Writes code to temp file</span>
+    <span class="c1"># 2. Imports it dynamically</span>
+    <span class="c1"># 3. Instantiates Model() and invokes forward(*inputs)</span>
+    <span class="c1"># Resource metrics captured:</span>
+    <span class="c1"># - Execution wall time</span>
+    <span class="c1"># - Peak Python-level memory via tracemalloc</span>
+    <span class="c1"># - CPU utilization delta sampled before/after (coarse; single-process perspective)</span>
+    <span class="c1"># NOTE: No sandboxing—assumes trusted code or isolated environment.</span>
     <span class="n">tracemalloc</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
     <span class="n">start_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-    <span class="n">cpu_start</span> <span class="o">=</span> <span class="n">psutil</span><span class="o">.</span><span class="n">cpu_percent</span><span class="p">(</span><span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+    <span class="n">cpu_start</span> <span class="o">=</span> <span class="n">psutil</span><span class="o">.</span><span class="n">cpu_percent</span><span class="p">(</span><span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># Instantaneous baseline snapshot.</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;w&#39;</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s1">&#39;.py&#39;</span><span class="p">,</span> <span class="n">delete</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
@@ -257,10 +294,12 @@
         <span class="n">os</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
         <span class="n">execution_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start_time</span>
         <span class="n">peak_memory</span> <span class="o">=</span> <span class="n">tracemalloc</span><span class="o">.</span><span class="n">get_traced_memory</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1024</span> <span class="o">/</span> <span class="mi">1024</span>  <span class="c1"># MB</span>
-        <span class="n">compute_utilization</span> <span class="o">=</span> <span class="p">(</span><span class="n">psutil</span><span class="o">.</span><span class="n">cpu_percent</span><span class="p">(</span><span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-</span> <span class="n">cpu_start</span><span class="p">)</span>
+        <span class="n">compute_utilization</span> <span class="o">=</span> <span class="p">(</span><span class="n">psutil</span><span class="o">.</span><span class="n">cpu_percent</span><span class="p">(</span><span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-</span> <span class="n">cpu_start</span><span class="p">)</span>  <span class="c1"># Delta (may be negative/noisy).</span>
         <span class="n">tracemalloc</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">result</span><span class="p">,</span> <span class="n">execution_time</span><span class="p">,</span> <span class="n">peak_memory</span><span class="p">,</span> <span class="n">compute_utilization</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="c1"># On error, still report partial metrics so caller can categorize failure.</span>
+        <span class="c1"># Ensure temp file cleanup even under exceptions.</span>
         <span class="k">if</span> <span class="s1">&#39;temp_file&#39;</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
             <span class="n">os</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
         <span class="n">execution_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start_time</span>
@@ -285,6 +324,8 @@
 <span class="sd">    Returns:</span>
 <span class="sd">        str: The generated code string for the target framework.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Prompt instructs model to emit ONLY target framework code defining `Model.forward`.</span>
+    <span class="c1"># Delimiters (+++) reduce accidental prompt injection by making code boundaries explicit.</span>
     <span class="n">prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Given this PyTorch code, generate equivalent </span><span class="si">{</span><span class="n">target_framework</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> code that defines a class named &#39;Model&#39; with a &#39;forward&#39; method, matching the structure and functionality of the PyTorch code. Only generate the </span><span class="si">{</span><span class="n">target_framework</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> code and nothing else. The PyTorch code will be delimited by 3 &#39;+&#39; signs to indicate the start and end of the code block. +++</span><span class="si">{</span><span class="n">pytorch_code</span><span class="si">}</span><span class="s2">+++&quot;</span>
     <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">reasoning_level</span><span class="o">=</span><span class="n">reasoning_level</span><span class="p">)</span></div>
 
@@ -301,6 +342,8 @@
 <span class="sd">    Returns:</span>
 <span class="sd">        str: The categorized error type (e.g., &quot;Compilation Error&quot;, &quot;Runtime Error: TypeError&quot;).</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Lightweight heuristic bucketing to simplify downstream failure analytics.</span>
+    <span class="c1"># Falls through to generic bucket embedding original message when no specific pattern matches.</span>
     <span class="k">if</span> <span class="s2">&quot;SyntaxError&quot;</span> <span class="ow">in</span> <span class="n">error_str</span> <span class="ow">or</span> <span class="s2">&quot;IndentationError&quot;</span> <span class="ow">in</span> <span class="n">error_str</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">&quot;Compilation Error&quot;</span>
     <span class="k">elif</span> <span class="s2">&quot;TypeError&quot;</span> <span class="ow">in</span> <span class="n">error_str</span><span class="p">:</span>
@@ -330,6 +373,11 @@
 <span class="sd">            - passed: True if outputs match, False otherwise.</span>
 <span class="sd">            - category: Description of the mismatch or None if passed.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Normalizes possible tensor-like objects to numpy arrays for shape + numerical closeness checks.</span>
+    <span class="c1"># Two-phase validation:</span>
+    <span class="c1"># 1. Shape equality</span>
+    <span class="c1"># 2. Value proximity via allclose (strict tolerance 1e-6).</span>
+    <span class="c1"># Returns (False, category) with specific mismatch reason for analytics.</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;Error in baseline or output&quot;</span>
     <span class="k">try</span><span class="p">:</span>
@@ -344,8 +392,10 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">actual_np</span> <span class="o">=</span> <span class="n">actual</span>
         <span class="k">if</span> <span class="n">expected_np</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">actual_np</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+            <span class="c1"># Shape mismatch indicates structural translation bug.</span>
             <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;Bug: Shape Mismatch&quot;</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">jnp</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">expected_np</span><span class="p">,</span> <span class="n">actual_np</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+            <span class="c1"># Value mismatch—logic or numerical drift.</span>
             <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;Bug: Value Mismatch&quot;</span>
         <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">None</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
@@ -366,6 +416,13 @@
 <span class="sd">        Dict[str, float]: A dictionary of metrics including LOC, duplication redundancy,</span>
 <span class="sd">            cyclomatic complexity, readability score, LOC difference, and Levenshtein similarity.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Produces structural + similarity metrics:</span>
+    <span class="c1"># - loc: raw line count</span>
+    <span class="c1"># - duplication_redundancy: fraction of repeated lines</span>
+    <span class="c1"># - cyclomatic_complexity (avg across code objects)</span>
+    <span class="c1"># - readability_score (radon MI; fallback 0 on failure)</span>
+    <span class="c1"># - loc_diff &amp; Levenshtein similarity when original provided</span>
+    <span class="c1"># Fail-soft: Any radon failure zeros relevant metrics but does not raise.</span>
     <span class="n">metrics</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="n">code_str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
     <span class="n">metrics</span><span class="p">[</span><span class="s1">&#39;loc&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
@@ -411,17 +468,31 @@
 <span class="sd">        Returns:</span>
 <span class="sd">        tuple[int, int]: Total matches and total tests across all frameworks.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Core evaluation loop per (model, reasoning_level):</span>
+    <span class="c1"># For each kernel problem:</span>
+    <span class="c1">#   1. Determine expected input signature category</span>
+    <span class="c1">#   2. Run baseline PyTorch code to obtain canonical outputs + perf metrics</span>
+    <span class="c1">#   3. For each target framework:</span>
+    <span class="c1">#       a. Translate code</span>
+    <span class="c1">#       b. Collect code quality metrics</span>
+    <span class="c1">#       c. Execute tests, compare outputs to baseline</span>
+    <span class="c1">#       d. Aggregate pass/fail + resource delta metrics</span>
+    <span class="c1">#       e. Append structured row to global results</span>
+    <span class="c1"># NOTE: Currently top-level return totals (total_matches/total_tests) are placeholders</span>
+    <span class="c1">#       and not updated—left unchanged to preserve existing outer logic.</span>
     <span class="k">global</span> <span class="n">result_id</span>
-    <span class="n">code_samples</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="n">code_samples</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>  <span class="c1"># Currently selects zero samples (likely placeholder / debug mode).</span>
     <span class="n">problem_ids</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="mi">0</span><span class="p">][</span><span class="s1">&#39;problem_id&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">get_model</span><span class="p">(</span><span class="n">model_name</span><span class="p">)</span>
     <span class="n">total_matches</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">total_tests</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="c1"># Sets map problem IDs to expected forward argument cardinality.</span>
     <span class="n">samples_2_matrices</span> <span class="o">=</span> <span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">4</span><span class="p">,</span><span class="mi">6</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="mi">8</span><span class="p">,</span><span class="mi">9</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">11</span><span class="p">,</span><span class="mi">12</span><span class="p">,</span><span class="mi">13</span><span class="p">,</span><span class="mi">14</span><span class="p">,</span><span class="mi">15</span><span class="p">,</span><span class="mi">16</span><span class="p">,</span><span class="mi">17</span><span class="p">,</span><span class="mi">18</span><span class="p">,</span><span class="mi">93</span><span class="p">,</span><span class="mi">94</span><span class="p">,</span><span class="mi">95</span><span class="p">,</span><span class="mi">96</span><span class="p">,</span><span class="mi">98</span><span class="p">,</span><span class="mi">100</span><span class="p">}</span>
     <span class="n">samples_3_matrices</span> <span class="o">=</span> <span class="p">{</span><span class="mi">97</span><span class="p">,</span> <span class="mi">99</span><span class="p">}</span>
     <span class="n">samples_matrix_with_float</span> <span class="o">=</span> <span class="p">{</span><span class="mi">5</span><span class="p">}</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">code</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">code_samples</span><span class="p">):</span>
         <span class="n">sample_num</span> <span class="o">=</span> <span class="n">problem_ids</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="c1"># Categorize test shape to retrieve appropriate input factories across frameworks.</span>
         <span class="k">if</span> <span class="n">sample_num</span> <span class="ow">in</span> <span class="n">samples_2_matrices</span><span class="p">:</span>
             <span class="n">type_str</span> <span class="o">=</span> <span class="s2">&quot;2_matrices&quot;</span>
             <span class="n">num_forward_inputs</span> <span class="o">=</span> <span class="mi">2</span>
@@ -443,6 +514,7 @@
         <span class="n">baseline_memories</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">baseline_computes</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">baseline_outputs_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="c1"># Execute baseline once per test input to establish authoritative outputs and perf averages.</span>
         <span class="k">for</span> <span class="n">test</span> <span class="ow">in</span> <span class="n">tests_pytorch</span><span class="p">:</span>
             <span class="n">inputs</span> <span class="o">=</span> <span class="n">test</span><span class="p">[</span><span class="s2">&quot;inputs&quot;</span><span class="p">]</span>
             <span class="n">baseline_output</span><span class="p">,</span> <span class="n">baseline_time</span><span class="p">,</span> <span class="n">baseline_memory</span><span class="p">,</span> <span class="n">baseline_compute</span> <span class="o">=</span> <span class="n">run_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">inputs</span><span class="p">)</span>
@@ -451,13 +523,12 @@
             <span class="n">baseline_memories</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">baseline_memory</span><span class="p">)</span>
             <span class="n">baseline_computes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">baseline_compute</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">baseline_output</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-                <span class="n">baseline_outputs_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">baseline_output</span><span class="p">)</span>
+                <span class="n">baseline_outputs_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">baseline_output</span><span class="p">)</span>  <span class="c1"># Only keep successful outputs.</span>
         
-        <span class="c1"># Loop over all target frameworks (excluding PyTorch)</span>
+        <span class="c1"># Translate and evaluate for every non-PyTorch framework.</span>
         <span class="k">for</span> <span class="n">target_framework</span> <span class="ow">in</span> <span class="n">Framework</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">target_framework</span> <span class="o">==</span> <span class="n">Framework</span><span class="o">.</span><span class="n">PYTORCH</span><span class="p">:</span>
-                <span class="k">continue</span>
-            
+                <span class="k">continue</span>  <span class="c1"># Skip baseline.</span>
             <span class="c1"># Generate code for the target framework</span>
             <span class="n">translated_code</span> <span class="o">=</span> <span class="n">generate_code</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">target_framework</span><span class="p">,</span> <span class="n">reasoning_level</span><span class="p">)</span>
             
@@ -483,12 +554,14 @@
                 <span class="n">gen_memories</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gen_memory</span><span class="p">)</span>
                 <span class="n">gen_computes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gen_compute</span><span class="p">)</span>
                 <span class="n">expected</span> <span class="o">=</span> <span class="n">baseline_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">tests_pytorch</span><span class="p">[</span><span class="n">j</span><span class="p">][</span><span class="s2">&quot;inputs&quot;</span><span class="p">]))</span>
+                <span class="c1"># Error path: treat any exception message string as failure and categorize.</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target_output</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
                     <span class="c1"># Error occurred</span>
                     <span class="n">category</span> <span class="o">=</span> <span class="n">categorize_error</span><span class="p">(</span><span class="n">target_output</span><span class="p">)</span>
                     <span class="n">status</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;FAIL (</span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2">)&quot;</span>
                     <span class="n">passed</span> <span class="o">=</span> <span class="kc">False</span>
                 <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Compare numerically; shape + tolerance mismatches reported distinctly.</span>
                     <span class="n">passed</span><span class="p">,</span> <span class="n">category</span> <span class="o">=</span> <span class="n">compare_outputs</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">target_output</span><span class="p">)</span>
                     <span class="k">if</span> <span class="n">passed</span><span class="p">:</span>
                         <span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;PASS&quot;</span>
@@ -497,6 +570,7 @@
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">status</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;FAIL (</span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2">)&quot;</span>
                 
+                <span class="c1"># Update counters + categorized failure tallies.</span>
                 <span class="k">if</span> <span class="n">passed</span><span class="p">:</span>
                     <span class="n">matches</span> <span class="o">+=</span> <span class="mi">1</span>
                     <span class="n">pass_count</span> <span class="o">+=</span> <span class="mi">1</span>
@@ -504,6 +578,8 @@
                     <span class="n">fail_counts</span><span class="p">[</span><span class="n">category</span><span class="p">]</span> <span class="o">=</span> <span class="n">fail_counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model </span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s2">, Reasoning </span><span class="si">{</span><span class="n">reasoning_level</span><span class="si">}</span><span class="s2">, Framework </span><span class="si">{</span><span class="n">target_framework</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">, Sample </span><span class="si">{</span><span class="n">sample_num</span><span class="si">}</span><span class="s2">, Test </span><span class="si">{</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             
+            <span class="c1"># Compute average resource utilization deltas (generated - baseline).</span>
+            <span class="c1"># Negative values indicate improvement vs baseline.</span>
             <span class="n">avg_baseline_time</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">baseline_times</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">baseline_times</span><span class="p">)</span> <span class="k">if</span> <span class="n">baseline_times</span> <span class="k">else</span> <span class="mi">0</span>
             <span class="n">avg_gen_time</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gen_times</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_times</span><span class="p">)</span> <span class="k">if</span> <span class="n">gen_times</span> <span class="k">else</span> <span class="mi">0</span>
             <span class="n">avg_baseline_memory</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">baseline_memories</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">baseline_memories</span><span class="p">)</span> <span class="k">if</span> <span class="n">baseline_memories</span> <span class="k">else</span> <span class="mi">0</span>
@@ -511,6 +587,7 @@
             <span class="n">avg_baseline_compute</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">baseline_computes</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">baseline_computes</span><span class="p">)</span> <span class="k">if</span> <span class="n">baseline_computes</span> <span class="k">else</span> <span class="mi">0</span>
             <span class="n">avg_gen_compute</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gen_computes</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_computes</span><span class="p">)</span> <span class="k">if</span> <span class="n">gen_computes</span> <span class="k">else</span> <span class="mi">0</span>
             <span class="n">metric_diffs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="c1"># Directly store deltas + structural metrics for downstream analysis.</span>
                 <span class="s1">&#39;levenshtein_similarity&#39;</span><span class="p">:</span> <span class="n">metrics_gen</span><span class="p">[</span><span class="s1">&#39;levenshtein_similarity&#39;</span><span class="p">],</span>
                 <span class="s1">&#39;avg_runtime&#39;</span><span class="p">:</span> <span class="n">avg_gen_time</span> <span class="o">-</span> <span class="n">avg_baseline_time</span><span class="p">,</span>
                 <span class="s1">&#39;avg_memory_usage&#39;</span><span class="p">:</span> <span class="n">avg_gen_memory</span> <span class="o">-</span> <span class="n">avg_baseline_memory</span><span class="p">,</span>
@@ -534,6 +611,7 @@
             
             <span class="n">test_results</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;PASS&quot;</span><span class="p">:</span> <span class="n">pass_count</span><span class="p">,</span> <span class="s2">&quot;FAIL&quot;</span><span class="p">:</span> <span class="n">fail_counts</span><span class="p">}</span>
             
+            <span class="c1"># Append a normalized row for later CSV emission.</span>
             <span class="n">result_id</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
                 <span class="s1">&#39;id&#39;</span><span class="p">:</span> <span class="n">result_id</span><span class="p">,</span>
@@ -554,7 +632,7 @@
                 <span class="s1">&#39;duplication_redundancy&#39;</span><span class="p">:</span> <span class="n">metrics_gen</span><span class="p">[</span><span class="s1">&#39;duplication_redundancy&#39;</span><span class="p">],</span>
             <span class="p">})</span>
     
-    <span class="k">return</span> <span class="n">total_matches</span><span class="p">,</span> <span class="n">total_tests</span></div>
+    <span class="k">return</span> <span class="n">total_matches</span><span class="p">,</span> <span class="n">total_tests</span>  <span class="c1"># Placeholder values (not updated inside loop).</span></div>
 
 
 <div class="viewcode-block" id="get_tests">
@@ -570,6 +648,9 @@
 <span class="sd">    Returns:</span>
 <span class="sd">        List[Dict[str, Any]]: List of test case dictionaries, each containing inputs and expected outputs.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Indirection that allows each framework module to expose families of test generators</span>
+    <span class="c1"># named consistently (e.g., get_standard_&lt;framework&gt;_tests_&lt;category&gt;).</span>
+    <span class="c1"># Missing function gracefully returns empty list to avoid hard failures.</span>
     <span class="n">module</span> <span class="o">=</span> <span class="n">FRAMEWORK_FUNCTIONS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">framework</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">module</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">[]</span>

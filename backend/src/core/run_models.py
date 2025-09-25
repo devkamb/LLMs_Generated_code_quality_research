@@ -7,16 +7,29 @@ results to Google Cloud Storage. It supports benchmarking model-generated code a
 and collecting performance metrics like runtime, memory usage, and code quality indicators.
 """
 
+try:
+    from .ai_models import MODEL_REGISTRY, get_model
+except Exception:  
+    from ai_models import MODEL_REGISTRY, get_model  
+
+try:
+    from ..sample_tests import (
+        sample_tests_jax,
+        sample_tests_pytorch,
+        sample_tests_tensorflow,
+        sample_tests_sklearn,
+    )
+except Exception:
+    from sample_tests import (  # fallback when core is top-level
+        sample_tests_jax,
+        sample_tests_pytorch,
+        sample_tests_tensorflow,
+        sample_tests_sklearn,
+    )
+
 from enum import Enum
 from typing import Any, Dict, List
 import pandas as pd
-from .ai_models import MODEL_REGISTRY, get_model
-from ..sample_tests import (
-    sample_tests_jax,
-    sample_tests_pytorch,
-    sample_tests_tensorflow,
-    sample_tests_sklearn,
-)
 import tempfile
 import importlib.util
 import os
