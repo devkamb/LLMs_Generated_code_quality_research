@@ -1,0 +1,34 @@
+name: pytorch_to_jax_strict
+messages:
+  - role: system
+    content: |
+      You are a precise code converter. Output must be deterministic and machine-checkable.
+      No explanations, no extra text.
+  - role: user
+    content: |
+      Translate PyTorch to JAX under these hard constraints.
+
+      ## INPUT
+      ```python
+      {{code}}
+      ```
+
+      ## RULES
+      - Allowed imports ONLY:
+          import jax
+          import jax.numpy as jnp
+          from functools import partial
+      - Create one function exactly: `def forward(x, params):`
+      - No logging/printing or randomness unless present in input.
+      - No network calls or file I/O; no side effects.
+      - Keep shapes/dtypes stable; prefer vectorization.
+      - Code must be JIT-friendly (pure function).
+
+      ## OUTPUT CONTRACT
+      Return exactly one fenced Python block with valid code and end with:
+
+      # CHECKLIST:
+      # has_forward_def: <true|false>
+      # uses_jnp: <true|false>
+      # imports_ok: <true|false>
+      # no_torch: <true|false>

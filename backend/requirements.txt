@@ -20,3 +20,4 @@ psutil
 scipy
 google-genai
 google-cloud-storage
+pyyaml>=6.0
