@@ -1,11 +1,11 @@
 #!/bin/bash
 
 pip install sphinx sphinx-autobuild sphinx-rtd-theme
-cd docs
+cd sphinx
 sphinx-apidoc -o . ../backend/src
 make html
 cd ..
 
-echo "Documentation generated in docs/_build/html"
+echo "Documentation generated in sphinx/_build/html"
 
 

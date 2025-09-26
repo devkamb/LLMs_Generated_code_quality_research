@@ -1,0 +1,135 @@
+% filepath: /Users/eitantuchin/sd12_generated_code_quality_llm/docs/research_report.tex
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+
+\title{Evaluating LLM-Generated Cross-Framework Translations of PyTorch Kernels}
+\author{Eitan Tuchin, Prashanth Kambalapally, Vennela Reddy Singireddy, Tirmidi Mohamed, Liban Ahmed}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report summarizes an empirical evaluation of large language model (LLM)---generated translations of PyTorch kernel-style code to alternative machine learning frameworks (JAX, TensorFlow, and scikit-learn). Using a standardized test harness, we compare generated outputs against canonical PyTorch baselines and measure performance (runtime, memory, CPU utilization) as well as code-quality indicators (cyclomatic complexity, readability, duplication, and similarity to the baseline). We further analyze outcomes by prompting ``reasoning level'' (low, medium, high) and provide an error taxonomy to characterize common failure modes. The analyses are supported by an executable pipeline and an accompanying notebook that aggregates and visualizes results retrieved from Google Cloud Storage.
+\end{abstract}
+
+\section{Introduction}
+LLMs can translate code between libraries and frameworks, but functional parity and quality characteristics vary. We benchmark generations that implement a uniform interface (class \texttt{Model} with method \texttt{forward(...)}), allowing head-to-head comparisons across frameworks. The study focuses on:
+\begin{itemize}[leftmargin=1.25em]
+  \item Functional correctness vs.\ PyTorch baselines using deterministic tests.
+  \item Sensitivity to prompting depth (\emph{reasoning levels}).
+  \item Structural and maintainability metrics (complexity, readability, duplication).
+  \item Resource deltas (runtime, memory, CPU) relative to PyTorch.
+\end{itemize}
+
+\section{Data \& Methods}
+\subsection{Data Source}
+Results are produced by the backend evaluator and exported as CSV to a GCS bucket (e.g., \texttt{model\_sample\_reasoning\_framework\_runs}). The analysis notebook ingests files like \texttt{samples\_1-10\_results.csv} into a pandas DataFrame.
+
+\subsection{Evaluation Pipeline (Summary)}
+For each code sample:
+\begin{enumerate}[leftmargin=1.25em]
+  \item Execute the original PyTorch snippet across a suite of standardized tests to obtain canonical outputs and baseline performance.
+  \item Prompt an LLM to generate equivalent code for a target framework.
+  \item Dynamically import and run the generated code on aligned inputs.
+  \item Compare outputs (shape equality and numerical proximity via \texttt{allclose} at $10^{-6}$).
+  \item Record pass/fail counts and compute resource deltas and code-quality metrics.
+\end{enumerate}
+
+\subsection{Key Columns in Results}
+\begin{itemize}[leftmargin=1.25em]
+  \item \textbf{model\_name}, \textbf{ml\_framework}, \textbf{reasoning\_level}
+  \item \textbf{test\_results}: JSON with \texttt{PASS} and categorized \texttt{FAIL} counts
+  \item \textbf{loc\_difference}: generated LOC minus baseline LOC
+  \item \textbf{levenshtein\_similarity}: similarity to baseline source
+  \item \textbf{avg\_runtime}, \textbf{avg\_memory\_usage}, \textbf{avg\_compute\_utilization}: deltas vs.\ baseline
+  \item \textbf{cyclomatic\_complexity}, \textbf{readability\_score}, \textbf{duplication\_redundancy}
+\end{itemize}
+
+\section{Findings}
+\subsection{Functional Correctness by Reasoning Level}
+A stacked bar chart in the notebook aggregates the number of passed tests by \textbf{model\_name} and \textbf{reasoning\_level} (low, medium, high). This view highlights how prompting depth affects correctness across models. Practically:
+\begin{itemize}[leftmargin=1.25em]
+  \item Some models show monotonic increases from low to high reasoning.
+  \item Others exhibit diminishing returns beyond medium reasoning.
+  \item Variation across frameworks suggests translation difficulty is framework-dependent.
+\end{itemize}
+
+\subsection{Error Taxonomy}
+Failures are categorized into interpretable buckets, including:
+\begin{itemize}[leftmargin=1.25em]
+  \item \textbf{Compilation Error} (syntax/indentation).
+  \item \textbf{Runtime Errors}: \texttt{TypeError}, \texttt{ValueError}, \texttt{IndexError}, \texttt{AttributeError}.
+  \item \textbf{Output Mismatch} (baseline or output issues).
+  \item \textbf{Incorrect Module Usage} (e.g., unavailable imports).
+  \item \textbf{Missing Vital Code} (e.g., undefined \texttt{Model}).
+\end{itemize}
+Pie charts in the notebook summarize total error distribution and per-model breakdowns, revealing which failure modes dominate for each model.
+
+\subsection{Code Quality Signals}
+The notebook reports several code-quality indicators:
+\begin{itemize}[leftmargin=1.25em]
+  \item \textbf{Levenshtein Similarity}: typically clustered in a mid range (e.g., $\approx0.45$--$0.65$ in the examined slice), indicating non-trivial refactoring rather than verbatim copying.
+  \item \textbf{LOC Difference}: near zero indicates size parity; positive values suggest verbosity, negative values suggest condensation.
+  \item \textbf{Cyclomatic Complexity}: remains low (often $\approx1.0$--$1.4$), consistent with simple kernel translations.
+  \item \textbf{Readability Score} (MI): generally high (e.g., $\approx83$--$98$), indicating straightforward control flow in many generations.
+  \item \textbf{Duplication Redundancy}: observed in a narrow band (e.g., $\approx0.20$--$0.25$), reflecting template-like scaffolding in emitted code.
+\end{itemize}
+
+\subsection{Performance Deltas}
+We compare generated code against the PyTorch baseline:
+\begin{itemize}[leftmargin=1.25em]
+  \item \textbf{Runtime}: deltas often concentrate around zero with model- and framework-specific variance.
+  \item \textbf{Memory}: measured as peak Python allocations; not GPU-aware.
+  \item \textbf{CPU Utilization}: coarse snapshots; interpret with caution due to sampling noise.
+\end{itemize}
+These deltas help identify when correctness comes with resource trade-offs.
+
+\section{Discussion}
+\subsection{Implications}
+\begin{itemize}[leftmargin=1.25em]
+  \item Prompting depth can materially affect correctness; optimal settings are model-specific.
+  \item Low complexity and strong readability suggest maintainable generations in many cases.
+  \item Error taxonomy pinpoints actionable fixes (e.g., import hygiene, ensuring \texttt{Model.forward} contract).
+\end{itemize}
+
+\subsection{Threats to Validity}
+\begin{itemize}[leftmargin=1.25em]
+  \item \textbf{Sample Size}: the analyzed slice (e.g., \texttt{samples\_1-10}) is limited.
+  \item \textbf{Metric Boundaries}: tracemalloc excludes non-Python allocations; CPU sampling is noisy.
+  \item \textbf{Test Alignment}: baseline/target tests must be index-aligned across frameworks.
+  \item \textbf{Dynamic Execution}: generated code is executed without sandboxing; environment differences may affect behavior.
+\end{itemize}
+
+\section{Reproducibility}
+\begin{enumerate}[leftmargin=1.25em]
+  \item Run the evaluator: \texttt{python -m backend.src.core.main}.
+  \item Ensure GCP credentials are configured; results are uploaded to the configured bucket.
+  \item Open the analysis notebook and load the CSV (e.g., \texttt{samples\_1-10\_results.csv}) from GCS.
+  \item Execute cells to reproduce the stacked bar chart, error pies, and metric comparisons.
+\end{enumerate}
+
+\section{Conclusion}
+In this study, we quantified the functional and qualitative characteristics of LLM-based framework translations. Results underscore the importance of prompt configuration, structured testing, and multi-dimensional metrics. Future work includes scaling to larger datasets, adding GPU-aware profiling, sandboxed execution, and richer semantic equivalence checks beyond elementwise comparisons.
+
+\vspace{1em}
+\noindent\textbf{Artifact Availability:}
+\begin{itemize}[leftmargin=1.25em]
+  \item Bucket: \texttt{model\_sample\_reasoning\_framework\_runs}
+  \item Columns used: \texttt{model\_name}, \texttt{reasoning\_level}, \texttt{ml\_framework}, \texttt{test\_results}, \texttt{loc\_difference}, \texttt{levenshtein\_similarity}, \texttt{avg\_runtime}, \texttt{cyclomatic\_complexity}, \texttt{readability\_score}, \texttt{duplication\_redundancy}
+\end{itemize}
+
+\end{document}
