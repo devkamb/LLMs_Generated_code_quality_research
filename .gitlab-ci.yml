@@ -22,6 +22,12 @@ before_script:
 
 run_backend:
   stage: run
+  rules:                
+    - changes:
+        - backend/src/**/* 
+        - backend/scripts/**/*
+      when: on_success
+    - when: never         
   script:
     - source venv/bin/activate
     - pip3 install -r backend/requirements.txt
