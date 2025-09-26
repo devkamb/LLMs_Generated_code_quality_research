@@ -64,3 +64,22 @@ def translate_code(
         temperature=0.2,
     )
     return resp.choices[0].message.content.strip()
+
+# New: simple model selection heuristic
+def select_model_id(
+    language: str = "python",
+    framework_group: str = "ml",
+    target_framework: Optional[str] = None,
+    reasoning_level: str = "low",
+) -> str:
+    """
+    Pick a reasonable default model when none is specified.
+    """
+    # Prefer larger model for higher reasoning
+    if reasoning_level in ("high",):
+        return "gpt-4o"
+    # For ML python translations, smaller model is usually fine
+    if language == "python" and framework_group == "ml":
+        return "gpt-4o-mini"
+    # Fallback
+    return "gpt-4o-mini"
