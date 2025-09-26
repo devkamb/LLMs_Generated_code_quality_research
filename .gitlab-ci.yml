@@ -36,6 +36,19 @@ test:
   script:
     - pip3 install pytest
 
+gen_docs:
+  stage: deploy
+  script: 
+    - echo "Generating documentation..."
+    - source venv/bin/activate
+    - bash backend/scripts/gen_docs.sh
+  artifacts:
+    paths:
+      - docs/_build/html
+    expire_in: 1 week
+  environment:
+    name: documentation
+
 deploy:
   stage: deploy
   script: echo "Define your deployment script!"
