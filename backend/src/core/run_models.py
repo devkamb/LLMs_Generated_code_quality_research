@@ -381,11 +381,12 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     #       c. Execute tests, compare outputs to baseline
     #       d. Aggregate pass/fail + resource delta metrics
     #       e. Append structured row to global results
-    # NOTE: Currently top-level return totals (total_matches/total_tests) are placeholders
-    #       and not updated—left unchanged to preserve existing outer logic.
+    # WARNING: Changing start_index or end_index will change the number of samples processed
+    #          and thus the total number of tests run and matches, incurring more costs.
+    start_index, end_index = 0, 0
     global result_id
-    code_samples = df.iloc[:0, 0].tolist()  # Currently selects zero samples (likely placeholder / debug mode).
-    problem_ids = df.iloc[:0]['problem_id'].tolist()
+    code_samples = df.iloc[start_index:end_index, 0].tolist()  
+    problem_ids = df.iloc[start_index:end_index, 0].tolist()
     model = get_model(model_name)
     total_matches = 0
     total_tests = 0
