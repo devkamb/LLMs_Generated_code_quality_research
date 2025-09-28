@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.25.0", "wheel>=0.44.0"]
+requires = ["hatchling>=1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -32,4 +32,4 @@ framework_translator = "framework_translator.cli:main"
 include = ["src/framework_translator", "README.md", "LICENSE*"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["framework_translator"]
+packages = ["src/framework_translator"]
