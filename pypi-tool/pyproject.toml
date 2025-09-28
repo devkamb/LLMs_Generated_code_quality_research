@@ -32,4 +32,4 @@ framework_translator = "framework_translator.cli:main"
 include = ["src/framework_translator", "README.md", "LICENSE*"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/framework_translator"]
+packages = ["framework_translator"]
