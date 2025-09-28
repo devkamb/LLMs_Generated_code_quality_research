@@ -20,7 +20,7 @@ keywords = ["LLM", "code-translation", "frameworks", "CLI"]
 dependencies = [
   "openai>=1.40.0",
   "colorama>=0.4.6",
-  "google-cloud-firestore>=2.16.0",
+  "google-cloud-firestore>=2.21.0",
 ]
 
 [project.scripts]
@@ -31,4 +31,4 @@ framework_translator = "framework_translator.cli:main"
 include = ["src/framework_translator", "README.md", "LICENSE*"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["framework_translator"]
+packages = ["src/framework_translator"]

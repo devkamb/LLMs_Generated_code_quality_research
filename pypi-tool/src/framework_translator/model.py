@@ -1,5 +1,5 @@
-# src/framework_translator/model.py
 from typing import Optional
+from openai import OpenAI
 from .config import get_api_key
 
 SYSTEM_MSG = (
@@ -8,8 +8,7 @@ SYSTEM_MSG = (
     "Do not include explanations, comments, or markdown—output code only."
 )
 
-def _client(api_key: Optional[str] = None):
-    from openai import OpenAI  # Deferred import
+def _client(api_key: Optional[str] = None) -> OpenAI:
     key = api_key or get_api_key()
     if not key:
         raise RuntimeError("OpenAI API key not configured. Run `framework-translator init` first.")
@@ -41,6 +40,7 @@ def translate_code(
     Returns:
         The translated code as a string (no additional commentary).
     """
+    # Construct a framework-agnostic prompt
     src_fw = source_framework or "the detected source framework"
     prompt = (
         f"Reasoning level: {reasoning_level}\n"
@@ -65,6 +65,7 @@ def translate_code(
     )
     return resp.choices[0].message.content.strip()
 
+# New: simple model selection heuristic
 def select_model_id(
     language: str = "python",
     framework_group: str = "ml",
@@ -74,8 +75,11 @@ def select_model_id(
     """
     Pick a reasonable default model when none is specified.
     """
+    # Prefer larger model for higher reasoning
     if reasoning_level in ("high",):
         return "gpt-4o"
+    # For ML python translations, smaller model is usually fine
     if language == "python" and framework_group == "ml":
         return "gpt-4o-mini"
+    # Fallback
     return "gpt-4o-mini"

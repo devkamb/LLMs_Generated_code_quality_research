@@ -1,4 +1,3 @@
-# src/framework_translator/cli.py
 import argparse
 import sys
 from getpass import getpass
@@ -16,7 +15,10 @@ from .config import (
     get_gcp_project_id,
     push_user_to_firestore,
 )
-from .model import translate_code, select_model_id
+from .model import translate_code
+# New: colors and model auto-select
+from colorama import init as colorama_init, Fore, Style
+from .model import select_model_id
 
 def _read_code_from_stdin() -> str:
     print(f"{Fore.CYAN}Paste source code. Finish with Ctrl-D (Linux/macOS) or Ctrl-Z+Enter (Windows).{Style.RESET_ALL}")
@@ -36,6 +38,7 @@ def _read_code_from_prompt() -> str:
     return "\n".join(lines)
 
 def cmd_init(args: argparse.Namespace) -> int:
+    # Interactive dialogue for init
     print(f"{Fore.GREEN}Setup: framework-translator{Style.RESET_ALL}")
     username = args.username or input(f"{Fore.CYAN}Choose a username: {Style.RESET_ALL}").strip()
     if not username:
@@ -81,6 +84,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
     cfg = load_config()
     api_key = get_api_key(cfg)
 
+    # Dialogue for missing inputs
     target_framework = args.target_framework or input(f"{Fore.CYAN}Target framework (e.g., pytorch, tensorflow): {Style.RESET_ALL}").strip()
     if not target_framework:
         print(f"{Fore.RED}Target framework is required.{Style.RESET_ALL}", file=sys.stderr)
@@ -108,6 +112,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         if rsn_in in {"minimal", "low", "medium", "high"}:
             reasoning = rsn_in
 
+    # Choose input method if not provided
     code: str
     if args.file:
         try:
@@ -134,6 +139,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         else:
             code = _read_code_from_prompt()
 
+    # Determine model: CLI > config > auto-select
     model_id = args.model or get_model_id(cfg) or select_model_id(
         language=language,
         framework_group=group,
@@ -160,7 +166,6 @@ def cmd_translate(args: argparse.Namespace) -> int:
         return 2
 
 def main(argv: Optional[list[str]] = None) -> int:
-    from colorama import init as colorama_init, Fore, Style  # Deferred import
     colorama_init(autoreset=True)
     parser = argparse.ArgumentParser(prog="framework-translator", description="Translate code across frameworks using an OpenAI fine-tuned model.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -184,6 +189,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_tx.add_argument("--stdin", action="store_true", help="Read source code from stdin.")
     p_tx.set_defaults(func=cmd_translate)
 
+    # Help subcommand unchanged
     def _cmd_help(args: argparse.Namespace) -> int:
         if getattr(args, "topic", None) == "translate":
             p_tx.print_help()
