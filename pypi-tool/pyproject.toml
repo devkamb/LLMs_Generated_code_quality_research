@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "framework_translator"
-version = "0.0.8"
+version = "0.0.9"
 description = "CLI to translate code across frameworks using an OpenAI fine-tuned model."
 readme = "README.md"
 license = { text = "MIT" }
