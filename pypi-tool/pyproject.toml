@@ -19,7 +19,6 @@ authors = [
 keywords = ["LLM", "code-translation", "frameworks", "CLI"]
 dependencies = [
   "openai>=1.40.0",
-  "platformdirs>=4.3.0",
   "colorama>=0.4.6",
   "google-cloud-firestore>=2.16.0",
 ]
