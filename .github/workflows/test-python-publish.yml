@@ -1,8 +1,10 @@
 name: Upload Python Package (TestPyPI)
 
 on:
-  release:
-    types: [published]
+  push:
+    branches:
+      - main
+      - 23-create-cli-tool-and-publish-to-pypi
 
 permissions:
   contents: read
