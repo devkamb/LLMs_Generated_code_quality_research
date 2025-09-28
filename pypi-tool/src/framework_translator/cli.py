@@ -16,17 +16,15 @@ from .config import (
     push_user_to_firestore,
 )
 from .model import translate_code
+from termcolor import colored
 from .model import select_model_id
 
-Fore = None
-Style = None
-
 def _read_code_from_stdin() -> str:
-    print(f"{Fore.CYAN}Paste source code. Finish with Ctrl-D (Linux/macOS) or Ctrl-Z+Enter (Windows).{Style.RESET_ALL}")
+    print(colored("Paste source code. Finish with Ctrl-D (Linux/macOS) or Ctrl-Z+Enter (Windows).", "cyan"))
     return sys.stdin.read()
 
 def _read_code_from_prompt() -> str:
-    print(f"{Fore.CYAN}Enter source code (end with a single line containing only 'END'):{Style.RESET_ALL}")
+    print(colored("Enter source code (end with a single line containing only 'END'):", "cyan"))
     lines = []
     while True:
         try:
@@ -40,21 +38,21 @@ def _read_code_from_prompt() -> str:
 
 def cmd_init(args: argparse.Namespace) -> int:
     # Interactive dialogue for init
-    print(f"{Fore.GREEN}Setup: framework-translator{Style.RESET_ALL}")
-    username = args.username or input(f"{Fore.CYAN}Choose a username: {Style.RESET_ALL}").strip()
+    print(colored("Setup: framework-translator", "green"))
+    username = args.username or input(colored("Choose a username: ", "cyan")).strip()
     if not username:
-        print(f"{Fore.RED}Username is required.{Style.RESET_ALL}", file=sys.stderr)
+        print(colored("Username is required.", "red"), file=sys.stderr)
         return 1
-    pwd = args.password or getpass(f"{Fore.CYAN}Choose a password: {Style.RESET_ALL}")
-    confirm = getpass(f"{Fore.CYAN}Confirm password: {Style.RESET_ALL}")
+    pwd = args.password or getpass(colored("Choose a password: ", "cyan"))
+    confirm = getpass(colored("Confirm password: ", "cyan"))
     if not pwd or pwd != confirm:
-        print(f"{Fore.RED}Passwords do not match or empty.{Style.RESET_ALL}", file=sys.stderr)
+        print(colored("Passwords do not match or empty.", "red"), file=sys.stderr)
         return 1
-    key = args.api_key or getpass(f"{Fore.CYAN}OpenAI API key: {Style.RESET_ALL}")
+    key = args.api_key or getpass(colored("OpenAI API key: ", "cyan"))
     if not key:
-        print(f"{Fore.RED}No API key provided.{Style.RESET_ALL}", file=sys.stderr)
+        print(colored("No API key provided.", "red"), file=sys.stderr)
         return 1
-    project_id = args.gcp_project_id or input(f"{Fore.CYAN}GCP Project ID for Firestore (optional, Enter to skip): {Style.RESET_ALL}").strip() or None
+    project_id = args.gcp_project_id or input(colored("GCP Project ID for Firestore (optional, Enter to skip): ", "cyan")).strip() or None
     if args.model:
         set_model_id(args.model)
 
@@ -65,20 +63,20 @@ def cmd_init(args: argparse.Namespace) -> int:
         set_gcp_project_id(project_id)
 
     cfg = load_config()
-    print(f"{Fore.GREEN}Configuration saved locally.{Style.RESET_ALL}")
+    print(colored("Configuration saved locally.", "green"))
     if "model" in cfg:
-        print(f"{Fore.YELLOW}Default model: {cfg['model']}{Style.RESET_ALL}")
+        print(colored(f"Default model: {cfg['model']}", "yellow"))
 
     uploaded = False
     if project_id:
-        print(f"{Fore.CYAN}Uploading user document to Firestore...{Style.RESET_ALL}")
+        print(colored("Uploading user document to Firestore...", "cyan"))
         uploaded = push_user_to_firestore(cfg)
         if uploaded:
-            print(f"{Fore.GREEN}User document uploaded to Firestore.{Style.RESET_ALL}")
+            print(colored("User document uploaded to Firestore.", "green"))
         else:
-            print(f"{Fore.RED}Failed to upload to Firestore. Check credentials and GOOGLE_APPLICATION_CREDENTIALS.{Style.RESET_ALL}", file=sys.stderr)
+            print(colored("Failed to upload to Firestore. Check credentials and GOOGLE_APPLICATION_CREDENTIALS.", "red"), file=sys.stderr)
     else:
-        print(f"{Fore.YELLOW}Skipped Firestore upload (no GCP Project ID).{Style.RESET_ALL}")
+        print(colored("Skipped Firestore upload (no GCP Project ID).", "yellow"))
     return 0
 
 def cmd_translate(args: argparse.Namespace) -> int:
@@ -86,30 +84,30 @@ def cmd_translate(args: argparse.Namespace) -> int:
     api_key = get_api_key(cfg)
 
     # Dialogue for missing inputs
-    target_framework = args.target_framework or input(f"{Fore.CYAN}Target framework (e.g., pytorch, tensorflow): {Style.RESET_ALL}").strip()
+    target_framework = args.target_framework or input(colored("Target framework (e.g., pytorch, tensorflow): ", "cyan")).strip()
     if not target_framework:
-        print(f"{Fore.RED}Target framework is required.{Style.RESET_ALL}", file=sys.stderr)
+        print(colored("Target framework is required.", "red"), file=sys.stderr)
         return 1
     source_framework = args.source_framework
     if source_framework is None:
-        src_in = input(f"{Fore.CYAN}Source framework (Enter to let the model infer): {Style.RESET_ALL}").strip()
+        src_in = input(colored("Source framework (Enter to let the model infer): ", "cyan")).strip()
         source_framework = src_in or None
 
     language = args.language or "python"
     if not args.language:
-        lang_in = input(f"{Fore.CYAN}Language [{language}]: {Style.RESET_ALL}").strip().lower()
+        lang_in = input(colored(f"Language [{language}]: ", "cyan")).strip().lower()
         if lang_in:
             language = lang_in
 
     group = args.group or "ml"
     if not args.group:
-        grp_in = input(f"{Fore.CYAN}Framework group [{group}]: {Style.RESET_ALL}").strip().lower()
+        grp_in = input(colored(f"Framework group [{group}]: ", "cyan")).strip().lower()
         if grp_in:
             group = grp_in
 
     reasoning = args.reasoning or "low"
     if not args.reasoning:
-        rsn_in = input(f"{Fore.CYAN}Reasoning level [minimal/low/medium/high] (default {reasoning}): {Style.RESET_ALL}").strip().lower()
+        rsn_in = input(colored(f"Reasoning level [minimal/low/medium/high] (default {reasoning}): ", "cyan")).strip().lower()
         if rsn_in in {"minimal", "low", "medium", "high"}:
             reasoning = rsn_in
 
@@ -120,22 +118,22 @@ def cmd_translate(args: argparse.Namespace) -> int:
             with open(args.file, "r", encoding="utf-8") as f:
                 code = f.read()
         except Exception as e:
-            print(f"{Fore.RED}Failed to read file: {e}{Style.RESET_ALL}", file=sys.stderr)
+            print(colored(f"Failed to read file: {e}", "red"), file=sys.stderr)
             return 1
     elif args.stdin:
         code = _read_code_from_stdin()
     else:
-        print(f"{Fore.CYAN}Provide source code via one of the options:{Style.RESET_ALL}")
-        print(f"{Fore.CYAN}1){Style.RESET_ALL} Paste (end with 'END' on its own line)")
-        print(f"{Fore.CYAN}2){Style.RESET_ALL} File path")
-        choice = input(f"{Fore.CYAN}Select [1/2]: {Style.RESET_ALL}").strip()
+        print(colored("Provide source code via one of the options:", "cyan"))
+        print(colored("1) Paste (end with 'END' on its own line)", "cyan"))
+        print(colored("2) File path", "cyan"))
+        choice = input(colored("Select [1/2]: ", "cyan")).strip()
         if choice == "2":
-            path = input(f"{Fore.CYAN}Enter file path: {Style.RESET_ALL}").strip()
+            path = input(colored("Enter file path: ", "cyan")).strip()
             try:
                 with open(path, "r", encoding="utf-8") as f:
                     code = f.read()
             except Exception as e:
-                print(f"{Fore.RED}Failed to read file: {e}{Style.RESET_ALL}", file=sys.stderr)
+                print(colored(f"Failed to read file: {e}", "red"), file=sys.stderr)
                 return 1
         else:
             code = _read_code_from_prompt()
@@ -147,7 +145,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         target_framework=target_framework,
         reasoning_level=reasoning,
     )
-    print(f"{Fore.YELLOW}Using model: {model_id}{Style.RESET_ALL}")
+    print(colored(f"Using model: {model_id}", "yellow"))
 
     try:
         output = translate_code(
@@ -163,20 +161,10 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(output)
         return 0
     except Exception as e:
-        print(f"{Fore.RED}Translation failed: {e}{Style.RESET_ALL}", file=sys.stderr)
+        print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
         return 2
 
 def main(argv: Optional[list[str]] = None) -> int:
-    global Fore, Style
-    try:
-        from colorama import Fore as _Fore, Style as _Style, init
-        Fore = _Fore
-        Style = _Style
-        init(autoreset=True)
-    except ImportError:
-        Fore = type('Fore', (), {'GREEN': '', 'CYAN': '', 'RED': '', 'YELLOW': ''})()
-        Style = type('Style', (), {'RESET_ALL': ''})()
-
     parser = argparse.ArgumentParser(prog="framework-translator", description="Translate code across frameworks using an OpenAI fine-tuned model.")
     sub = parser.add_subparsers(dest="command", required=True)
 
