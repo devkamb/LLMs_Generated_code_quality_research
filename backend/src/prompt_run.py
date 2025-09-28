@@ -39,13 +39,20 @@ def main():
         print("\nLint failed; stop.")
         sys.exit(1)
 
-    # 3) generate (mock by default; live will raise until configured)
+    # 3) generate (mock by default; live may error if credits/config missing)
     provider = get_provider(args.mode)
     try:
         content = provider.generate(messages)
     except Exception as e:
-        print(f"\n[Provider Error] {e}")
-        sys.exit(2)
+        msg = str(e)
+        # auto-fallback only when running live and credits are missing
+        if args.mode == "live" and ("402" in msg or "Insufficient credits" in msg):
+            print("\n[Notice] OpenRouter credits missing/insufficient; falling back to mock.\n")
+            provider = get_provider("mock")
+            content = provider.generate(messages)
+        else:
+            print(f"\n[Provider Error] {e}")
+            sys.exit(2)
 
     print("\n== COMPLETION (truncated) ==")
     print(content[:300] + ("..." if len(content) > 300 else ""))
