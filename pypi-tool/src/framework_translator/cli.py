@@ -16,9 +16,10 @@ from .config import (
     push_user_to_firestore,
 )
 from .model import translate_code
-# New: colors and model auto-select
-from colorama import init as colorama_init, Fore, Style
 from .model import select_model_id
+
+Fore = None
+Style = None
 
 def _read_code_from_stdin() -> str:
     print(f"{Fore.CYAN}Paste source code. Finish with Ctrl-D (Linux/macOS) or Ctrl-Z+Enter (Windows).{Style.RESET_ALL}")
@@ -166,7 +167,16 @@ def cmd_translate(args: argparse.Namespace) -> int:
         return 2
 
 def main(argv: Optional[list[str]] = None) -> int:
-    colorama_init(autoreset=True)
+    global Fore, Style
+    try:
+        from colorama import Fore as _Fore, Style as _Style, init
+        Fore = _Fore
+        Style = _Style
+        init(autoreset=True)
+    except ImportError:
+        Fore = type('Fore', (), {'GREEN': '', 'CYAN': '', 'RED': '', 'YELLOW': ''})()
+        Style = type('Style', (), {'RESET_ALL': ''})()
+
     parser = argparse.ArgumentParser(prog="framework-translator", description="Translate code across frameworks using an OpenAI fine-tuned model.")
     sub = parser.add_subparsers(dest="command", required=True)
 
