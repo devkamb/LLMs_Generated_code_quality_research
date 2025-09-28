@@ -20,21 +20,6 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Bump version
-        run: |
-          python - <<'EOF'
-          import toml, os
-          toml_file = "pypi-tool/pyproject.toml"
-          with open(toml_file, "r") as f:
-              data = toml.load(f)
-          v = data["project"]["version"].split(".")
-          v[-1] = str(int(v[-1]) + 1)
-          data["project"]["version"] = ".".join(v)
-          with open(toml_file, "w") as f:
-              toml.dump(data, f)
-          print(f"Version bumped to {data['project']['version']}")
-          EOF
-
       - name: Clean old builds
         run: |
           rm -rf pypi-tool/dist pypi-tool/build pypi-tool/*.egg-info
