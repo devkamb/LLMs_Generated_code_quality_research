@@ -1,8 +1,8 @@
+# src/framework_translator/config.py
 import json
 import os
 from pathlib import Path
 from typing import Dict, Any, Optional
-from platformdirs import user_config_dir
 import base64
 import hashlib
 import os as _os
@@ -12,6 +12,7 @@ APP_NAME = "framework-translator"
 APP_AUTHOR = "eitantuchin"
 
 def _config_path() -> Path:
+    from platformdirs import user_config_dir  # Deferred import
     cfg_dir = Path(user_config_dir(APP_NAME, APP_AUTHOR))
     cfg_dir.mkdir(parents=True, exist_ok=True)
     return cfg_dir / "config.json"
@@ -31,7 +32,6 @@ def save_config(cfg: Dict[str, Any]) -> None:
 
 def get_api_key(cfg: Optional[Dict[str, Any]] = None) -> Optional[str]:
     cfg = cfg or load_config()
-    # Env takes precedence if set
     return os.environ.get("OPENAI_API_KEY") or cfg.get("openai_api_key")
 
 def set_api_key(key: str) -> None:
@@ -48,7 +48,6 @@ def set_model_id(model_id: str) -> None:
     cfg["model"] = model_id.strip()
     save_config(cfg)
 
-# New: username/password hash/salt + GCP project
 def set_username(username: str) -> None:
     cfg = load_config()
     cfg["username"] = username.strip()
@@ -91,7 +90,6 @@ def set_gcp_project_id(project_id: str) -> None:
     cfg["gcp_project_id"] = project_id.strip()
     save_config(cfg)
 
-# New: Firestore upload of user document
 def push_user_to_firestore(cfg: Optional[Dict[str, Any]] = None) -> bool:
     cfg = cfg or load_config()
     username = cfg.get("username")
@@ -102,7 +100,7 @@ def push_user_to_firestore(cfg: Optional[Dict[str, Any]] = None) -> bool:
     if not (username and api_key and salt and pwd_hash and project_id):
         return False
     try:
-        from google.cloud import firestore  # defer import
+        from google.cloud import firestore  # Deferred import
         client = firestore.Client(project=project_id)
         doc_ref = client.collection("framework_translator_users").document(username)
         doc_ref.set(
