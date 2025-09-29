@@ -62,19 +62,3 @@ deploy:
   stage: deploy
   script: echo "Define your deployment script!"
   environment: production
-
-deploy:
-  stage: deploy
-  id_tokens:
-    PYPI_API_TOKEN:
-      aud: pypi
-  script:
-    - source "$VENV_DIR/bin/activate"
-    - pip install --upgrade build twine
-    - cd pypi-tool
-    - python -m build  # Build the package (add this if not built earlier)
-    - python -m twine check dist/*  # Optional: validate dist
-    - PYPI_API_TOKEN="$PYPI_API_TOKEN" python -m twine upload --repository testpypi dist/*  # Upload to TestPyPI
-  environment: production
-  only:
-    - main  # Or your release branch
