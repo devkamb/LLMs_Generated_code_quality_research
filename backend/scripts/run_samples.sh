@@ -8,7 +8,7 @@ echo "Authenticating with OpenAI..."
 export OPENAI_API_KEY="$EITANS_OPENAI_API_KEY"
 
 echo "Establishing connection with GCS..."
-export GOOGLE_APPLICATION_CREDENTIALS="$(dirname "$0")/../gcs-key.json"
+export GOOGLE_APPLICATION_CREDENTIALS="$(dirname "$0")/../google-cloud-key.json"
 
 echo "Running application..."
 python -m backend.src.core.main
