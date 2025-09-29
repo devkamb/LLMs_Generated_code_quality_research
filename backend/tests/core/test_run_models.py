@@ -1,20 +1,3 @@
-"""Test run_models module functionality with proper dependency management.
-
-This test file is designed to run consistently across different machines and environments.
-It uses comprehensive mocking to avoid dependency issues with external libraries like
-tensorflow, jax, google-cloud-storage, radon, etc.
-
-Key features for cross-platform compatibility:
-- All external dependencies are mocked via sys.modules patching
-- Path assertions use flexible keyword matching instead of exact strings
-- Tests focus on core functionality rather than external integrations
-- Error handling accommodates missing optional dependencies
-
-To run these tests on any machine:
-1. Ensure pytest, pandas, and unittest.mock are available
-2. Run: python -m pytest tests/core/test_run_models.py -v --no-cov
-"""
-
 import pytest
 from unittest.mock import Mock, patch, MagicMock
 import pandas as pd
