@@ -16,7 +16,7 @@ echo "Authenticating with OpenAI..."
 export OPENAI_API_KEY="***REMOVED_SECRET***"
 
 echo "Establishing connection with GCS..."
-export GOOGLE_APPLICATION_CREDENTIALS="backend/gcs-key.json"
+export GOOGLE_APPLICATION_CREDENTIALS="backend/google-cloud-key.json"
 
 echo "Running application..."
 python -m backend.src.core.main
