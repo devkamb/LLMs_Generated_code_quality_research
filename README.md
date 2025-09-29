@@ -1,93 +1,293 @@
 # sd12_generated_code_quality_llm
 
+Benchmarking and evaluating LLM-generated translations of PyTorch kernel-style code across multiple ML frameworks (JAX, TensorFlow, scikit-learn) with structural, functional, and code quality metrics.
 
+## 1. Objective
 
-## Getting started
+Automate:
+- Translation of reference PyTorch snippets to other frameworks.
+- Execution-based correctness validation vs canonical PyTorch outputs.
+- Collection of runtime, memory, and compute utilization deltas.
+- Structural + maintainability metrics (complexity, duplication, similarity).
+- Aggregation + export to Google Cloud Storage (GCS) for downstream analysis.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 2. Key Features
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Multi-model evaluation (see MODEL_REGISTRY).
+- Reasoning level prompting (minimal | low | medium | high).
+- Deterministic test suites per framework.
+- Error categorization (syntax vs runtime).
+- Metrics-rich CSV output (code + performance + quality dimensions).
+- Pluggable test factories via sample_tests_* modules.
+- Levenshtein-based similarity + Radon code analysis.
 
-## Add your files
+## 3. High-Level Architecture
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+1. Data loading: KernelBench (level_1 split) via Hugging Face parquet.
+2. Baseline execution: PyTorch snippet executed for each test input.
+3. Translation: LLM produces target framework code implementing class Model with forward().
+4. Target execution: Code dynamically imported, executed, compared numerically to baseline.
+5. Metrics computation: Structural + resource deltas.
+6. Aggregation: Row appended to in-memory results list.
+7. Export: Flush to temp CSV and upload to GCS bucket.
 
 ```
-cd existing_repo
-git remote add origin https://git.las.iastate.edu/SeniorDesignComS/2025fall/402c/sd12_generated_code_quality_llm.git
-git branch -M main
-git push -uf origin main
+backend/
+  src/core/
+    run_models.py        # Orchestrator + metrics + execution
+    ai_models.py         # MODEL_REGISTRY + get_model (not shown here)
+  sample_tests/
+    sample_tests_pytorch.py
+    sample_tests_jax.py
+    sample_tests_tensorflow.py
+    sample_tests_sklearn.py
+docs/
+  (add design / metrics specs as needed)
 ```
 
-## Integrate with your tools
+## 4. Data Source
 
-- [ ] [Set up project integrations](https://git.las.iastate.edu/SeniorDesignComS/2025fall/402c/sd12_generated_code_quality_llm/-/settings/integrations)
+- KernelBench (ScalingIntelligence/KernelBench) level_1:
+  hf://datasets/ScalingIntelligence/KernelBench/data/level_1-00000-of-00001.parquet
+- Sorted by problem_id for reproducibility.
+- Currently slice is restricted (code samples list is empty in provided snippet; adjust slice in run_model).
 
-## Collaborate with your team
+## 5. Runtime Flow (run_all_models → run_model)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```
+for model in MODEL_REGISTRY:
+  select reasoning levels
+  run_model(model, dataframe, reasoning_level):
+    iterate code samples
+      classify sample -> input arity pattern
+      run baseline (PyTorch) tests
+      for each target framework != PyTorch:
+        generate translated code
+        compute code metrics
+        run tests
+        compare outputs (shape + allclose)
+        categorize errors
+        compute performance deltas
+        append result row
+write + upload CSV
+```
 
-## Test and Deploy
+## 6. Metrics Captured (per (model, reasoning, framework, sample))
 
-Use the built-in continuous integration in GitLab.
+| Field | Description |
+|-------|-------------|
+| id | Sequential row id |
+| model_name | Registry key |
+| reasoning_level | Prompt reasoning depth |
+| ml_framework | Target framework (non-PyTorch) |
+| sample_num | Kernel/problem id |
+| test_results | JSON {PASS: int, FAIL: {category: count}} |
+| original_loc | Baseline LOC |
+| loc_difference | Generated LOC - baseline LOC |
+| num_forward_inputs | Expected forward() args (# of matrices / params) |
+| levenshtein_similarity | Normalized similarity to baseline |
+| avg_runtime | (gen_avg_time - baseline_avg_time) seconds |
+| avg_memory_usage | (gen_avg_peak - baseline_avg_peak) MB |
+| avg_compute_utilization | CPU delta (%) |
+| cyclomatic_complexity | Mean complexity from Radon |
+| readability_score | Radon MI (first element) |
+| duplication_redundancy | 1 - unique_line_count / total_lines |
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Error categories (categorize_error):
+- Compilation Error (SyntaxError / IndentationError)
+- Runtime Error: TypeError
+- Runtime Error: ValueError
+- Runtime Error: IndexError
+- Runtime Error: AttributeError
+- Runtime Error: Other <raw message>
 
-***
+Comparison rules:
+- Shape equality
+- Numerical equality: jnp.allclose(atol=1e-6)
 
-# Editing this README
+## 7. Installation
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Prerequisites
+- Python 3.10+
+- Valid GCP credentials (if uploading)
+- Sufficient isolation (dynamic code execution is not sandboxed)
 
-## Suggestions for a good README
+### Suggested Setup
+```
+python -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt   # create this file (see dependencies list)
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Core Python Dependencies (inferred)
+```
+pandas
+jax
+torch
+tensorflow
+scikit-learn
+radon
+psutil
+google-cloud-storage
+```
 
-## Name
-Choose a self-explaining name for your project.
+Optional:
+```
+pyarrow
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 8. Environment Variables
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```
+GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account.json
+GCS_BUCKET=model_sample_reasoning_framework_runs  # if parameterizing
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## 9. Running
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Minimal:
+```
+python backend/src/core/run_models.py
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Common adjustments inside run_models.py:
+- Expand code_samples slice (currently df.iloc[:0,...]) to real range.
+- Parameterize reasoning_levels.
+- Toggle GCS upload block.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## 10. Adding a New Model
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+1. Edit backend/src/core/ai_models.py:
+   - Implement class with generate(prompt, reasoning_level=...) -> str
+   - Register in MODEL_REGISTRY.
+2. Confirm model key appears in run_all_models iteration.
+3. (Optional) Adjust reasoning_levels logic.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## 11. Adding a New Framework
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. Add new Framework enum member.
+2. Provide sample_tests_<framework>.py with:
+   - get_standard_<framework>_tests_<pattern>()
+3. Map in FRAMEWORK_FUNCTIONS.
+4. Ensure translation prompt supports target framework semantics.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 12. Adding / Modifying Test Patterns
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Patterns inferred:
+- 1_matrix
+- 2_matrices
+- 3_matrices
+- matrix_with_float
 
-## License
-For open source projects, say how it is licensed.
+Each factory returns:
+```
+[
+  {"inputs": [arg1, arg2, ...]},
+  ...
+]
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Baseline PyTorch factories must align index-wise with target framework factories.
+
+## 13. CSV Export
+
+- Temporary file created via tempfile.
+- Uploaded to bucket: model_sample_reasoning_framework_runs (hardcoded).
+- Name: results.csv (consider parameterizing).
+- Delete temp file after upload.
+
+## 14. Performance Measurement Notes
+
+- Memory: tracemalloc peak (Python allocations only, not GPU).
+- CPU utilization: psutil.cpu_percent snapshot delta (coarse, not per-thread).
+- Timing: wall clock (time.time()).
+- Improvements show as negative deltas.
+
+## 15. Code Quality Measurement
+
+- Cyclomatic complexity: average over code objects.
+- Readability: first MI score (Radon multi output).
+- Duplication: line-level redundancy ratio.
+- Similarity: difflib.SequenceMatcher ratio.
+
+## 16. Security Considerations
+
+- Dynamic import executes arbitrary model-generated code.
+- Run inside isolated container / non-privileged context.
+- No network egress restriction currently enforced.
+
+## 17. Troubleshooting
+
+| Issue | Cause | Action |
+|-------|-------|--------|
+| Empty results.csv | code_samples slice zero-length | Adjust df.iloc slice |
+| All tests FAIL (Compilation Error) | Model emitted wrapper text | Strengthen prompt / post-filter |
+| Radon exceptions | Malformed code | Catch already handled; review generated snippet |
+| GCS upload fail | Credentials / bucket missing | Verify GOOGLE_APPLICATION_CREDENTIALS & bucket name |
+| Negative CPU utilization | Sampling artifact | Treat as noise; optionally smooth |
+
+## 18. Roadmap (Suggested)
+
+- Parameterize dataset split & sample count.
+- GPU metrics (if using torch / tf with GPU).
+- Sandbox (subprocess + timeouts).
+- Retry strategy for transient model output errors.
+- HTML / parquet result export.
+- Statistical similarity beyond allclose (distributional tests).
+
+## 19. Contributing
+
+1. Fork / branch
+2. Add or modify tests
+3. Run full evaluation on a reduced subset before PR
+4. Submit MR with:
+   - Rationale
+   - Sample diff of metrics impact
+   - Added dependencies justification
+
+## 20. Testing
+
+Add lightweight unit tests (suggested, not yet present):
+- Deterministic metrics for known small snippet
+- compare_outputs edge cases
+- categorize_error mapping
+- compute_metrics robustness on malformed code
+
+## 21. FAQ
+
+Q: Why compare everything to PyTorch?
+A: Serves as canonical baseline; translation direction is one-to-many.
+
+Q: Why not reuse ONNX / converters?
+A: Focus is on LLM translation evaluation quality, not production conversion.
+
+Q: Why not store raw generated code?
+A: Can be added; currently only derived metrics saved to keep CSV compact.
+
+## 22. License
+
+Add LICENSE file (MIT / Apache-2.0 recommended).
+
+## 23. Acknowledgments
+
+- KernelBench dataset authors
+- Radon project
+- Hugging Face datasets infra
+
+## 24. Quick Start (Minimal Example)
+
+```
+# Expand slice in run_model (temporarily):
+code_samples = df.iloc[:3, 0].tolist()
+problem_ids = df.iloc[:3]['problem_id'].tolist()
+
+python backend/src/core/run_models.py
+# Inspect printed metrics + uploaded CSV
+```
+
+## 25. Disclaimer
+
+Some sections inferred from available code; update as repository evolves.
+
+---
