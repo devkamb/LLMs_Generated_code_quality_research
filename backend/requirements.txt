@@ -20,3 +20,6 @@ psutil
 scipy
 google-genai
 google-cloud-storage
+pytest
+pytest-cov
+pytest-mock
