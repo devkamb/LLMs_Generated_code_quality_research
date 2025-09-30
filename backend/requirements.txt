@@ -6,18 +6,17 @@ seaborn
 pyarrow
 tensorflow
 flask
-requests
 torch
-huggingface_hub[cli]
-jax
-jaxlib
-openai
 torchvision
 torchaudio
+jax
+jaxlib
 mxnet
 radon
 psutil
 scipy
+huggingface_hub[cli]
+openai
 google-genai
 google-cloud-storage
 pyyaml>=6.0
@@ -25,5 +24,3 @@ requests>=2.31
 pytest
 pytest-cov
 pytest-mock
-<<<<<<< backend/requirements.txt
-
