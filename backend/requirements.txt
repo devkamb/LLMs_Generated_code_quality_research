@@ -20,6 +20,11 @@ psutil
 scipy
 google-genai
 google-cloud-storage
+<<<<<<< backend/requirements.txt
 pyyaml>=6.0
 requests>=2.31
 
+=======
+pytest
+pytest-cov
+pytest-mock
