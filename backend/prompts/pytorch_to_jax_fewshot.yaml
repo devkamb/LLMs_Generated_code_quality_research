@@ -1,0 +1,43 @@
+name: pytorch_to_jax_fewshot
+messages:
+  - role: system
+    content: |
+      You are a senior ML engineer translating PyTorch into JAX.
+      Follow the rules and mirror the style in the example.
+  - role: user
+    content: |
+      EXAMPLE (PyTorch → JAX)
+      [PYTORCH]
+      ```python
+      import torch
+      import torch.nn.functional as F
+      def forward_torch(x, W, b):
+          return F.relu(x @ W + b)
+      ```
+      [JAX]
+      ```python
+      import jax
+      import jax.numpy as jnp
+      def forward(x, params):
+          W = params["W"]; b = params["b"]
+          return jnp.maximum(x @ W + b, 0.0)
+      ```
+      NOW TRANSLATE THIS SNIPPET ({{snippet_name}})
+      ```python
+      {{code}}
+      ```
+      RULES
+      - Allowed imports ONLY:
+          import jax
+          import jax.numpy as jnp
+          from functools import partial
+      - Define exactly one function: def forward(x, params):
+      - Pure functional; no I/O/logging/random unless present in input.
+      - Keep shapes/dtypes; prefer vectorization.
+      OUTPUT
+      - Return exactly one fenced Python block; no extra text.
+      CHECKS (append as comments)
+      # has_forward_def: <true|false>
+      # uses_jnp: <true|false>
+      # imports_ok: <true|false>
+      # no_torch: <true|false>
