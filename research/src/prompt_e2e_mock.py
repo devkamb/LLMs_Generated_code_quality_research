@@ -1,4 +1,4 @@
-# backend/src/prompt_e2e_mock.py
+# research/src/prompt_e2e_mock.py
 import os, sys, json
 from pathlib import Path
 
@@ -13,8 +13,8 @@ except Exception:
     def resolve(name_or_path: str) -> str:
         # Lightweight resolver: map short names to YAML paths
         return {
-            "base": "backend/prompts/pytorch_to_jax_base.yaml",
-            "strict": "backend/prompts/pytorch_to_jax_strict.yaml",
+            "base": "research/prompts/pytorch_to_jax_base.yaml",
+            "strict": "research/prompts/pytorch_to_jax_strict.yaml",
         }.get(name_or_path, name_or_path)
 
 from src.mock_llm import MockLLM  # noqa: E402

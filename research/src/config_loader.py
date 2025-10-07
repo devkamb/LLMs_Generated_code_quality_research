@@ -1,7 +1,7 @@
 import os, json
 from typing import Dict, Any
 
-# repo root (backend/src -> .. -> ..)
+# repo root (research/src -> .. -> ..)
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 def _read_json(path: str) -> Dict[str, Any]:

@@ -1,4 +1,4 @@
-# backend/src/providers/mock_provider.py
+# research/src/providers/mock_provider.py
 from typing import List, Dict
 from src.mock_llm import MockLLM    # ⬅️ was backend.src...
 

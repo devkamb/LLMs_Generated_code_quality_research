@@ -1,5 +1,5 @@
-<<<<<<< backend/src/prompt_run.py
-# backend/src/prompt_run.py
+<<<<<<< research/src/prompt_run.py
+# research/src/prompt_run.py
 import os, sys, json, argparse
 from pathlib import Path
 
@@ -12,8 +12,8 @@ from src.output_validator import validate_generated_code  # noqa: E402
 from src.providers.factory import get_provider  # noqa: E402
 
 REGISTRY = {
-    "base": "backend/prompts/pytorch_to_jax_base.yaml",
-    "strict": "backend/prompts/pytorch_to_jax_strict.yaml",
+    "base": "research/prompts/pytorch_to_jax_base.yaml",
+    "strict": "research/prompts/pytorch_to_jax_strict.yaml",
 }
 
 
@@ -23,18 +23,18 @@ def main():
     ap.add_argument("--snippet", default="examples/snippets/pt_linear_relu.py")
     ap.add_argument("--name", default="pt_linear_relu")
     ap.add_argument("--mode", default="mock", choices=["mock", "live"])
-<<<<<<< backend/src/prompt_run.py
+<<<<<<< research/src/prompt_run.py
 =======
     # NEW:
     ap.add_argument("--iter", action="store_true", help="Enable iterative prompting loop")
     ap.add_argument("--max-iters", type=int, default=3, help="Max refinement rounds when --iter")
->>>>>>> backend/src/prompt_run.py
+>>>>>>> research/src/prompt_run.py
     args = ap.parse_args()
 
     template_path = REGISTRY.get(args.template, args.template)
     code_str = Path(args.snippet).read_text()
 
-<<<<<<< backend/src/prompt_run.py
+<<<<<<< research/src/prompt_run.py
     # 1) render messages
     messages = load_and_render(template_path, {"code": code_str, "snippet_name": args.name})
     print("== MESSAGES ==")
@@ -94,4 +94,4 @@ if __name__ == "__main__":
         print(json.dumps(result, indent=2, default=str))
         print("\n✅ OK" if result.get("ok") else "\n❌ FAIL")
         sys.exit(0 if result.get("ok") else 3)
->>>>>>> backend/src/prompt_run.py
+>>>>>>> research/src/prompt_run.py
