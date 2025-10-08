@@ -35,9 +35,17 @@ prod:
 cache:
 	rm -f backend/results/cache.json
 
+
 # 5) quick helper: create a new snippet file from stdin or a template
 snippet:
 	@mkdir -p examples/snippets
 	@if [ -z "$(FILE)" ]; then echo "Usage: make snippet FILE=examples/snippets/my_snippet.py"; exit 1; fi
 	@touch $(FILE); echo "# paste your PyTorch code here" > $(FILE)
 	@echo "Created $(FILE)"
+
+serve:
+	python -m uvicorn backend.src.server:app --reload --port 8000
+
+front:
+	cd frontend && npm run dev
+
