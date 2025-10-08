@@ -1,6 +1,5 @@
-<<<<<<< backend/src/prompt_run.py
 # backend/src/prompt_run.py
-import os, sys, json, argparse
+import os, sys, json, argparse, csv, random
 from pathlib import Path
 
 # allow `from src.*` when executed as a script
@@ -10,11 +9,72 @@ from src.prompt_utils import load_and_render, lint_rendered, to_json  # noqa: E4
 from src.code_extract import extract_python_block  # noqa: E402
 from src.output_validator import validate_generated_code  # noqa: E402
 from src.providers.factory import get_provider  # noqa: E402
+from src.cache_utils import get_cached, set_cache  # ✅ new import for caching
 
+# registry for quick reference
 REGISTRY = {
     "base": "backend/prompts/pytorch_to_jax_base.yaml",
     "strict": "backend/prompts/pytorch_to_jax_strict.yaml",
 }
+
+# list of prompt templates to test
+PROMPT_FILES = ["pytorch_to_jax_base.yaml", "pytorch_to_jax_strict.yaml"]
+
+# directory paths
+PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
+RESULTS_DIR.mkdir(exist_ok=True)
+
+
+def evaluate_output(code_output: str) -> float:
+    """
+    Custom evaluation wrapper using validate_generated_code.
+    Returns a numeric score (0–1) representing overall validity.
+    """
+    report = validate_generated_code(code_output)
+    if not report:
+        return 0.0
+    score = sum([
+        report.syntax_ok,
+        report.has_forward,
+        report.imports_ok,
+        report.no_forbidden,
+    ]) / 4.0
+    return score
+
+
+def run_prompt(provider, prompt_file: str, code_str: str, name: str):
+    """
+    Runs a single prompt template through the provider (LLM),
+    with caching to avoid duplicate API calls.
+    """
+    template_path = PROMPT_DIR / prompt_file
+    messages = load_and_render(template_path, {"code": code_str, "snippet_name": name})
+
+    # lint check
+    lint = lint_rendered(messages)
+    if not lint["ok"]:
+        print(f"[Lint Warning] {prompt_file} failed lint; skipping.")
+        return None, 0.0, True
+
+    cached_output = get_cached(prompt_file, code_str)
+    if cached_output:
+        print(f"[Cache] Using cached output for {prompt_file}")
+        content = cached_output
+        cost_saved = 1
+    else:
+        try:
+            content = provider.generate(messages)
+            set_cache(prompt_file, code_str, content)
+            cost_saved = 0
+        except Exception as e:
+            print(f"[Provider Error] {e}")
+            return None, 0.0, False
+
+    # extract code from model output
+    code = extract_python_block(content)
+    score = evaluate_output(code)
+    return code, score, cost_saved
 
 
 def main():
@@ -23,75 +83,42 @@ def main():
     ap.add_argument("--snippet", default="examples/snippets/pt_linear_relu.py")
     ap.add_argument("--name", default="pt_linear_relu")
     ap.add_argument("--mode", default="mock", choices=["mock", "live"])
-<<<<<<< backend/src/prompt_run.py
-=======
-    # NEW:
-    ap.add_argument("--iter", action="store_true", help="Enable iterative prompting loop")
-    ap.add_argument("--max-iters", type=int, default=3, help="Max refinement rounds when --iter")
->>>>>>> backend/src/prompt_run.py
     args = ap.parse_args()
 
-    template_path = REGISTRY.get(args.template, args.template)
+    provider = get_provider(args.mode)
+
+    # load the main snippet
     code_str = Path(args.snippet).read_text()
 
-<<<<<<< backend/src/prompt_run.py
-    # 1) render messages
-    messages = load_and_render(template_path, {"code": code_str, "snippet_name": args.name})
-    print("== MESSAGES ==")
-    print(to_json(messages))
+    # random subset placeholder — extend later if you add dataset iteration
+    subset = [code_str]
 
-    # 2) lint
-    lint = lint_rendered(messages)
-    print("\n== LINT ==")
-    print(json.dumps(lint, indent=2))
-    if not lint["ok"]:
-        print("\nLint failed; stop.")
-        sys.exit(1)
+    results_path = RESULTS_DIR / "prompt_eval.csv"
+    with open(results_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["index", "prompt", "score", "cost_saved"])
 
-    # 3) generate (mock by default; live may error if credits/config missing)
-    provider = get_provider(args.mode)
-    try:
-        content = provider.generate(messages)
-    except Exception as e:
-        msg = str(e)
-        # auto-fallback only when running live and credits are missing
-        if args.mode == "live" and ("402" in msg or "Insufficient credits" in msg):
-            print("\n[Notice] OpenRouter credits missing/insufficient; falling back to mock.\n")
-            provider = get_provider("mock")
-            content = provider.generate(messages)
-        else:
-            print(f"\n[Provider Error] {e}")
-            sys.exit(2)
+        for i, sample_code in enumerate(subset):
+            best_prompt, best_score = None, -1
+            best_output = None
 
-    print("\n== COMPLETION (truncated) ==")
-    print(content[:300] + ("..." if len(content) > 300 else ""))
+            for prompt_file in PROMPT_FILES:
+                print(f"\n=== Running {prompt_file} on sample {i} ===")
+                code, score, cost_saved = run_prompt(provider, prompt_file, sample_code, args.name)
 
-    # 4) extract code
-    code = extract_python_block(content)
+                if code is None:
+                    continue
 
-    # 5) validate
-    report = validate_generated_code(code)
-    print("\n== VALIDATION ==")
-    print(report)
+                writer.writerow([i, prompt_file, score, cost_saved])
+                print(f"[Result] {prompt_file}: score={score:.2f}")
 
-    ok = report.syntax_ok and report.has_forward and report.imports_ok and report.no_forbidden
-    print("\n✅ OK" if ok else "\n❌ FAIL")
-    sys.exit(0 if ok else 3)
+                if score > best_score:
+                    best_score, best_prompt, best_output = score, prompt_file, code
+
+            print(f"\n>>> Best prompt for sample {i}: {best_prompt} (score={best_score:.2f})")
+
+    print(f"\n✅ Evaluation complete. Results saved to {results_path}")
+
 
 if __name__ == "__main__":
     main()
-=======
-    if args.iter:
-        result = run_iterative(
-            code_str=code_str,
-            snippet_name=args.name,
-            template_path=template_path,
-            mode=args.mode,
-            max_iters=args.max_iters,
-            allow_live_fallback=True,
-            out_dir="logs/iter_runs",
-        )
-        print(json.dumps(result, indent=2, default=str))
-        print("\n✅ OK" if result.get("ok") else "\n❌ FAIL")
-        sys.exit(0 if result.get("ok") else 3)
->>>>>>> backend/src/prompt_run.py
