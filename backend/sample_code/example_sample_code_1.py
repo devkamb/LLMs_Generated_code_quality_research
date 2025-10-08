@@ -11,7 +11,7 @@ class Model(nn.Module):
 
     def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
         """
-        Performs the matrix multiplication.
+        Performs the matrix multiplication.git pull
 
         Args:
         A (torch.Tensor): Input matrix A of shape (N, N).
