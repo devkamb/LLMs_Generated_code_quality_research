@@ -61,3 +61,6 @@ scripts/local_run_script.sh
 Dockerfile
 terraform
 gcs-key.json
+
+# .gitignore
+.env
