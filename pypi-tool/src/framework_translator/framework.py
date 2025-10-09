@@ -71,7 +71,7 @@ class JAXFramework(PythonFramework):
         return "high"
     
     def get_model(self) -> str:
-        return "openai-o1"
+        return "o1"
 
 
 class TensorFlowFramework(PythonFramework):
@@ -83,7 +83,7 @@ class TensorFlowFramework(PythonFramework):
         return "high"
     
     def get_model(self) -> str:
-        return "openai-o1"
+        return "o1"
 
 
 class PyTorchFramework(PythonFramework):
@@ -107,7 +107,7 @@ class ScikitLearnFramework(PythonFramework):
         return "low"
     
     def get_model(self) -> str:
-        return "openai-o1"
+        return "o1"
 
 
 class FrameworkRegistry:
