@@ -35,11 +35,14 @@ def translate_code(
         f"+++{framework_code}+++"
     )
     openai_client = OpenAI()
+    
+    model = target_framework.get_model()
+    reasoning_level = target_framework.get_reasoning_level()
+    
     response = openai_client.responses.create(
-        model="gpt-5",
-        reasoning={"effort": "medium"},
+        model=model,
+        reasoning={"effort": reasoning_level},
         input=prompt,
         instructions=SYSTEM_MSG,
     )
-    return response.output_text
     return response.output_text

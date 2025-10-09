@@ -19,46 +19,95 @@ class Framework(ABC):
     @abstractmethod
     def group(self) -> str:
         pass
-
-
-class PythonFramework(Framework):
-    """Base class for Python frameworks"""
     
-    @property
-    def language(self) -> str:
-        return "python"
+    @abstractmethod
+    def get_model(self) -> str:
+        """Get the model being used for translation"""
+        pass
 
 
-class MachineLearningFramework(PythonFramework):
-    """Base class for Python machine learning frameworks"""
+class MachineLearningFramework(Framework):
+    """Base class for machine learning frameworks"""
     
     @property
     def group(self) -> str:
         return "ml"
+    
+    @abstractmethod
+    def get_reasoning_level(self) -> str:
+        """Get the reasoning level for ML frameworks"""
+        pass
+    
+    @abstractmethod
+    def get_model(self) -> str:
+        """Get the model being used for translation"""
+        pass
 
 
-class JAXFramework(MachineLearningFramework):
+class PythonFramework(MachineLearningFramework):
+    """Base class for Python machine learning frameworks"""
+    
+    @property
+    def language(self) -> str:
+        return "python"
+    
+    @abstractmethod
+    def get_reasoning_level(self) -> str:
+        """Get the reasoning level for Python ML frameworks"""
+        pass
+    
+    @abstractmethod
+    def get_model(self) -> str:
+        """Get the model being used for translation"""
+        pass
+
+
+class JAXFramework(PythonFramework):
     @property
     def name(self) -> str:
         return "jax"
+    
+    def get_reasoning_level(self) -> str:
+        return "high"
+    
+    def get_model(self) -> str:
+        return "openai-o1"
 
 
-class TensorFlowFramework(MachineLearningFramework):
+class TensorFlowFramework(PythonFramework):
     @property
     def name(self) -> str:
         return "tensorflow"
+    
+    def get_reasoning_level(self) -> str:
+        return "high"
+    
+    def get_model(self) -> str:
+        return "openai-o1"
 
 
-class PyTorchFramework(MachineLearningFramework):
+class PyTorchFramework(PythonFramework):
     @property
     def name(self) -> str:
         return "pytorch"
+    
+    def get_reasoning_level(self) -> str:
+        return "low"
+    
+    def get_model(self) -> str:
+        return "gpt-5"
 
 
-class ScikitLearnFramework(MachineLearningFramework):
+class ScikitLearnFramework(PythonFramework):
     @property
     def name(self) -> str:
         return "scikit-learn"
+    
+    def get_reasoning_level(self) -> str:
+        return "low"
+    
+    def get_model(self) -> str:
+        return "openai-o1"
 
 
 class FrameworkRegistry:
