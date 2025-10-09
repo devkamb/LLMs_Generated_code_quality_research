@@ -3,33 +3,20 @@ Python SDK for Framework Translator
 
 This module provides programmatic access to the Framework Translator functionality,
 allowing users to integrate translation capabilities directly into their Python code.
+
+Set your OpenAI API key as an environment variable:
+    export OPENAI_API_KEY="your-api-key-here"
 """
 
 from typing import Optional
-from .config import set_api_key, get_api_key
+from .config import get_api_key
 from .model import translate_code
 from .framework import registry, Framework
 
 
-def login(api_key: str) -> None:
-    """
-    Configure the OpenAI API key for programmatic use.
-    
-    Args:
-        api_key (str): Your OpenAI API key
-        
-    Raises:
-        ValueError: If the API key is empty or None
-    """
-    if not api_key or not api_key.strip():
-        raise ValueError("API key cannot be empty")
-    
-    set_api_key(api_key.strip())
-
-
 def is_authenticated() -> bool:
     """
-    Check if an API key is configured.
+    Check if an API key is configured via environment variable or config.
     
     Returns:
         bool: True if API key is configured, False otherwise
@@ -59,7 +46,7 @@ def translate(
         Exception: If translation fails
     """
     if not is_authenticated():
-        raise RuntimeError("API key not configured. Call login() first.")
+        raise RuntimeError("OpenAI API key not configured. Set OPENAI_API_KEY environment variable or run 'ft init' first.")
     
     # Get framework instance
     target_framework_obj = registry.get_framework_by_name(target_framework)
