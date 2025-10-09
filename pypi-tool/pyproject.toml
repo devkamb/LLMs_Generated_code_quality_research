@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "framework_translator"
-version = "1.0.0"
+version = "1.0.1"
 description = "CLI to translate code across frameworks using an OpenAI fine-tuned model."
 readme = "README.md"
 license = { text = "MIT" }
@@ -27,8 +27,11 @@ dependencies = [
 # Note: module path must match your package module. Keep aligned with your src/ tree.
 ft = "framework_translator.cli:main"
 
+[tool.hatch.version]
+path = "VERSION"
+
 [tool.hatch.build.targets.sdist]
-include = ["src/framework_translator", "README.md", "LICENSE*"]
+include = ["src/framework_translator", "README.md", "LICENSE*", "VERSION"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/framework_translator"]
