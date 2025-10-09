@@ -24,3 +24,9 @@ requests>=2.31
 pytest
 pytest-cov
 pytest-mock
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+pandas          # if your prompt_report uses it
+
