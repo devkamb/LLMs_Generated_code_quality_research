@@ -16,7 +16,8 @@ from termcolor import colored
 def get_version() -> str:
     """Get version from pyproject.toml"""
     try:
-        pyproject_path = Path(__file__).parent.parent / "pyproject.toml"
+        # Go up from src/framework_translator/ to the project root
+        pyproject_path = Path(__file__).parent.parent.parent / "pyproject.toml"
         with open(pyproject_path, "rb") as f:
             data = tomllib.load(f)
         return data["project"]["version"]
