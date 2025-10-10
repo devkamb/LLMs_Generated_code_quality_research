@@ -1,6 +1,7 @@
 from typing import Optional
 from openai import OpenAI
 from .config import get_api_key
+from .framework import Framework
 import os
 
 SYSTEM_MSG = (
@@ -17,17 +18,15 @@ def client(api_key: Optional[str] = None) -> None:
 
 def translate_code(
     framework_code: str,
-    target_framework: str,
-    language: str,
-    framework_group: str,
+    target_framework: Framework,
     source_framework: Optional[str] = None,
 ) -> str:
     client()
     src_fw = source_framework or None
     prompt = (
-        f"Language: {language}\n"
-        f"Framework group: {framework_group}\n"
-        f"Task: Translate the following {language} code from {src_fw} to {target_framework}.\n"
+        f"Language: {target_framework.language}\n"
+        f"Framework group: {target_framework.group}\n"
+        f"Task: Translate the following {target_framework.language} code from {src_fw} to {target_framework.name}.\n"
         "Requirements:\n"
         "- Preserve behavior and public API surface when reasonable.\n"
         "- Do NOT include explanations, comments, or markdown—return ONLY the translated code.\n"
@@ -36,9 +35,13 @@ def translate_code(
         f"+++{framework_code}+++"
     )
     openai_client = OpenAI()
+    
+    model = target_framework.get_model()
+    reasoning_level = target_framework.get_reasoning_level()
+    
     response = openai_client.responses.create(
-        model="gpt-5",
-        reasoning={"effort": "medium"},
+        model=model,
+        reasoning={"effort": reasoning_level},
         input=prompt,
         instructions=SYSTEM_MSG,
     )

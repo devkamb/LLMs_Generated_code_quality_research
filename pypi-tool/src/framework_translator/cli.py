@@ -2,31 +2,36 @@ import argparse
 import sys
 from getpass import getpass
 from typing import Optional
+import tomllib
+from pathlib import Path
 from .config import (
     load_config,
     set_api_key,
     check_first_run,  # added
 )
 from .model import translate_code
+from .framework import registry
 from termcolor import colored
 
-# Supported language/group/framework mappings
-SUPPORTED_LANGUAGES = ["python"]
-LANGUAGE_GROUPS = {
-    "python": ["ml"],
-}
-GROUP_FRAMEWORKS = {
-    "ml": ["jax", "tensorflow", "pytorch", "scikit-learn"],
-}
+def get_version() -> str:
+    """Get version from pyproject.toml"""
+    try:
+        # Go up from src/framework_translator/ to the project root
+        pyproject_path = Path(__file__).parent.parent.parent / "pyproject.toml"
+        with open(pyproject_path, "rb") as f:
+            data = tomllib.load(f)
+        return data["project"]["version"]
+    except Exception:
+        return "unknown"
 
 def get_supported_languages() -> list[str]:
-    return SUPPORTED_LANGUAGES
+    return registry.get_supported_languages()
 
 def get_supported_groups(language: str) -> list[str]:
-    return LANGUAGE_GROUPS.get(language.lower(), [])
+    return registry.get_supported_groups(language)
 
 def get_supported_frameworks(group: str) -> list[str]:
-    return GROUP_FRAMEWORKS.get(group.lower(), [])
+    return registry.get_supported_frameworks(group)
 
 def _read_code_from_stdin() -> str:
     print(colored("Paste source code. Finish with Ctrl-D (Linux/macOS) or Ctrl-Z+Enter (Windows).", "cyan"))
@@ -78,6 +83,11 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(colored("Target framework is required.", "red"), file=sys.stderr)
         return 1
 
+    # Get framework instance
+    target_framework_obj = registry.get_framework_by_name(target_framework)
+    if not target_framework_obj:
+        print(colored(f"Unsupported target framework: {target_framework}", "red"), file=sys.stderr)
+        return 1
 
     code: str
     print(colored("Provide source code via one of the options:", "yellow"))
@@ -100,9 +110,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
     try:
         output = translate_code(
             framework_code=code,
-            target_framework=target_framework,
-            language=language,
-            framework_group=group,
+            target_framework=target_framework_obj,
             source_framework=source_framework,
         )
         print(colored("--------------------------------------", "green"))
@@ -116,6 +124,10 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
         return 2
 
+def cmd_version(args: argparse.Namespace) -> int:
+    print(f"Framework Translator v{get_version()}")
+    return 0
+
 def main(argv: Optional[list[str]] = None) -> int:
     check_first_run()  # print welcome only on first run
     parser = argparse.ArgumentParser(prog="ft", description="Translate code across frameworks using an OpenAI fine-tuned model.")
@@ -126,6 +138,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     p_tx = sub.add_parser("translate", help="Translate source code to a target framework.")
     p_tx.set_defaults(func=cmd_translate)
+
+    p_version = sub.add_parser("version", help="Show the current version of the tool.")
+    p_version.set_defaults(func=cmd_version)
 
     def _cmd_help(args: argparse.Namespace) -> int:
         if getattr(args, "topic", None) == "translate":
