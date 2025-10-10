@@ -26,7 +26,7 @@ def test_connection():
 
 def initialize_database():
     """Initialize database tables"""
-    print("🚀 Initializing Code Translation API Database...")
+    print("Initializing Code Translation API Database...")
     print(f"Database URL: {settings.database_url_computed}")
     
     # Test connection first

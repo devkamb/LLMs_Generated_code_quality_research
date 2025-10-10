@@ -2,7 +2,8 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from .models.database import create_tables, get_db
+from .models.database import get_db
+from .models.migrations import run_migrations
 from .models.schemas import HealthResponse, DatabaseStatusResponse
 from .core.config import settings
 
@@ -18,11 +19,11 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database tables on startup"""
+    """Run database migrations on startup"""
     try:
-        create_tables()
+        run_migrations()
     except Exception as e:
-        print(f"Failed to initialize database tables: {e}")
+        print(f"Failed to run migrations: {e}")
 
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
