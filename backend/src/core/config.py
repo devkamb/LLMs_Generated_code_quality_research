@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     sql_debug: bool = False
     
     db_host: Optional[str] = None  
-    db_user: str = "root" 
+    db_user: str = "mysql" 
     db_password: Optional[str] = None  
     db_name: str = "code_translator"
     
