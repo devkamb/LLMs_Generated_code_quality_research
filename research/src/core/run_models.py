@@ -396,7 +396,7 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
     #       e. Append structured row to global results
     # WARNING: Changing start_index or end_index will change the number of samples processed
     #          and thus the total number of tests run and matches, incurring more costs.
-    start_index, end_index = 0, 10
+    start_index, end_index = 0, 0
     global result_id
     code_samples = df.iloc[start_index:end_index, 0].tolist()  
     problem_ids = df.iloc[start_index:end_index, 0].tolist()
