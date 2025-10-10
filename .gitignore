@@ -10,6 +10,7 @@ dist/
 build/
 *.manifest
 *.spec
+.env
 
 # Jupyter Notebook
 .ipynb_checkpoints
