@@ -57,7 +57,7 @@ nosetests.xml
 coverage.xml
 *.cover
 
-scripts/local_run_script.sh
+local_run_script.sh
 Dockerfile
 terraform
 gcs-key.json

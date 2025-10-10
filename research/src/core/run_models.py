@@ -43,6 +43,7 @@ from radon.metrics import mi_visit
 import csv
 import json
 from google.cloud import storage
+from pathlib import Path
 
 # 25.39 - 7.33 -> 18.06 dollars
 # 3:23 - 5:14 -> 111 minutes
@@ -102,33 +103,6 @@ def run_all_models():
     Note:
         Terminates early if testing mode is enabled in the commented block.
     """
-    # Initialize GCS client for testing upload
-    '''
-    client = storage.Client()
-    bucket_name = 'model_sample_reasoning_framework_runs'
-    bucket = client.bucket(bucket_name)
-    
-    # Create dummy CSV for testing
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
-        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results']
-        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerow({'id': 1, 'model_name': 'test_model', 'reasoning_level': 'low', 'ml_framework': 'pytorch', 'sample_num': 1, 'test_results': 'PASS'})
-        temp_csv_path = csvfile.name
-    
-    # Upload dummy CSV to GCS
-    blob = bucket.blob('dummy_results.csv')
-    try:
-        blob.upload_from_filename(temp_csv_path)
-        print(f"Dummy CSV uploaded to gs://{bucket_name}/dummy_results.csv for testing")
-    except Exception as e:
-        print(f"Failed to upload dummy CSV to GCS: {e}")
-    finally:
-        os.unlink(temp_csv_path)
-    
-    # Terminate early for testing
-    return
-    '''
     # Orchestrator: iterates (model x reasoning_level) then defers to run_model for heavy lifting.
     global result_id
     df = initialize_dataframe()
@@ -149,28 +123,50 @@ def run_all_models():
     
     # After all runs, flush accumulated rows to a temp CSV and upload to GCS if non-empty.
     with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as csvfile:
-        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy']
+        fieldnames = ['id', 'model_name', 'reasoning_level', 'ml_framework', 'sample_num', 'test_results', 'original_loc', 'loc_difference', 'num_forward_inputs', 'levenshtein_similarity', 'avg_runtime', 'avg_memory_usage', 'avg_compute_utilization', 'cyclomatic_complexity', 'readability_score', 'duplication_redundancy', 'prompt', 'generated_code', 'api_reasoning_level', 'generation_time', 'prompt_tokens', 'completion_tokens', 'total_tokens']
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         for row in results:
             writer.writerow(row)
         temp_csv_path = csvfile.name
     
-    # Upload to GCS
+    # Upload to GCS with local fallback
     # if there's at least one row of data
     if results:
-        client = storage.Client()
-        bucket_name = 'model_sample_reasoning_framework_runs'  
-        bucket = client.bucket(bucket_name)
-        csv_name = 'results.csv'
-        blob = bucket.blob(csv_name)
+        csv_name = 'jax_samples_1-10.csv'
+        
+        # Try GCS upload first
         try:
+            client = storage.Client()
+            bucket_name = 'model_sample_reasoning_framework_runs'  
+            bucket = client.bucket(bucket_name)
+            blob = bucket.blob(csv_name)
             blob.upload_from_filename(temp_csv_path)
             print(f"CSV uploaded to gs://{bucket_name}/{csv_name}")
         except Exception as e:
             print(f"Failed to upload CSV to GCS: {e}")
+            print("Saving CSV file locally instead...")
+            
+            # Fallback: save to local directory
+            local_results_dir = Path("./results")
+            local_results_dir.mkdir(exist_ok=True)
+            local_csv_path = local_results_dir / csv_name
+            
+            try:
+                # Copy temp file to local results directory
+                import shutil
+                shutil.copy2(temp_csv_path, local_csv_path)
+                print(f"CSV saved locally at: {local_csv_path.absolute()}")
+            except Exception as local_e:
+                print(f"Failed to save CSV locally: {local_e}")
+                print(f"Temp CSV file remains at: {temp_csv_path}")
+                return  # Don't delete temp file if local save fails
         finally:
-            os.unlink(temp_csv_path)
+            # Clean up temp file only if we successfully saved it elsewhere
+            try:
+                os.unlink(temp_csv_path)
+            except Exception:
+                pass
 
 def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
     """
@@ -226,7 +222,7 @@ def run_code(code: str, inputs: List[Any]) -> tuple[Any, float, float, float]:
         tracemalloc.stop()
         return f"Error running code: {str(e)}", execution_time, peak_memory, compute_utilization
 
-def generate_code(model, pytorch_code: str, target_framework: Framework, reasoning_level: str = "low") -> str:
+def generate_code(model, pytorch_code: str, target_framework: Framework, reasoning_level: str = "low") -> tuple[str, dict]:
     """
     Generate equivalent code for a target framework from PyTorch code using the model.
     
@@ -237,12 +233,29 @@ def generate_code(model, pytorch_code: str, target_framework: Framework, reasoni
         reasoning_level (str, optional): The reasoning level for generation (default: "low").
     
     Returns:
-        str: The generated code string for the target framework.
+        tuple[str, dict]: The generated code string and API call metadata.
     """
     # Prompt instructs model to emit ONLY target framework code defining `Model.forward`.
     # Delimiters (+++) reduce accidental prompt injection by making code boundaries explicit.
     prompt = f"Given this PyTorch code, generate equivalent {target_framework.value} code that defines a class named 'Model' with a 'forward' method, matching the structure and functionality of the PyTorch code. Only generate the {target_framework.value} code and nothing else. The PyTorch code will be delimited by 3 '+' signs to indicate the start and end of the code block. +++{pytorch_code}+++"
-    return model.generate(prompt, reasoning_level=reasoning_level)
+    
+    # Track generation time and capture API metadata
+    start_time = time.time()
+    generated_code = model.generate(prompt, reasoning_level=reasoning_level)
+    generation_time = time.time() - start_time
+    
+    # Collect API call metadata
+    api_metadata = {
+        'prompt': prompt,
+        'generated_code': generated_code,
+        'api_reasoning_level': reasoning_level,
+        'generation_time': generation_time,
+        'prompt_tokens': len(prompt.split()),  # Rough token estimation
+        'completion_tokens': len(generated_code.split()) if isinstance(generated_code, str) else 0,
+        'total_tokens': len(prompt.split()) + (len(generated_code.split()) if isinstance(generated_code, str) else 0)
+    }
+    
+    return generated_code, api_metadata
 
 def categorize_error(error_str: str) -> str:
     """
@@ -431,10 +444,10 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
         
         # Translate and evaluate for every non-PyTorch framework.
         for target_framework in Framework:
-            if target_framework == Framework.PYTORCH:
+            if target_framework != Framework.JAX:
                 continue  # Skip baseline.
             # Generate code for the target framework
-            translated_code = generate_code(model, code, target_framework, reasoning_level)
+            translated_code, api_metadata = generate_code(model, code, target_framework, reasoning_level)
             
             # Compute metrics
             metrics_gen = compute_metrics(translated_code, code)
@@ -534,6 +547,13 @@ def run_model(model_name: str, df: pd.DataFrame, reasoning_level: str = "low"):
                 'cyclomatic_complexity': metrics_gen['cyclomatic_complexity'],
                 'readability_score': metrics_gen['readability_score'],
                 'duplication_redundancy': metrics_gen['duplication_redundancy'],
+                'prompt': api_metadata['prompt'],
+                'generated_code': api_metadata['generated_code'],
+                'api_reasoning_level': api_metadata['api_reasoning_level'],
+                'generation_time': api_metadata['generation_time'],
+                'prompt_tokens': api_metadata['prompt_tokens'],
+                'completion_tokens': api_metadata['completion_tokens'],
+                'total_tokens': api_metadata['total_tokens'],
             })
     
     return total_matches, total_tests  # Placeholder values (not updated inside loop).
