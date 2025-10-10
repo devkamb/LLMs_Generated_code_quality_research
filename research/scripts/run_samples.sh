@@ -11,4 +11,4 @@ echo "Establishing connection with GCS..."
 export GOOGLE_APPLICATION_CREDENTIALS="$(dirname "$0")/../google-cloud-key.json"
 
 echo "Running application..."
-python -m backend.src.core.main
+python -m research.src.core.main

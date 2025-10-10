@@ -1,4 +1,4 @@
-# backend/src/providers/base.py
+# research/src/providers/base.py
 from typing import List, Dict, Protocol
 
 class ChatProvider(Protocol):

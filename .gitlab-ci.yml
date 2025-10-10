@@ -20,18 +20,18 @@ before_script:
   - source "$VENV_DIR/bin/activate"
   - pip install --upgrade pip wheel
 
-run_backend:
+run_research:
   stage: run
   rules:
     - changes:
-        - backend/src/**/*
-        - backend/scripts/**/*
+        - research/src/**/*
+        - research/scripts/**/*
       when: on_success
     - when: never
   script:
     - source "$VENV_DIR/bin/activate"
-    - pip install -r backend/requirements.txt
-    - bash backend/scripts/run_samples.sh
+    - pip install -r research/requirements.txt
+    - bash research/scripts/run_samples.sh
   artifacts:
     paths:
       - build/*
@@ -41,8 +41,8 @@ test:
   stage: test
   script:
     - source "$VENV_DIR/bin/activate"
-    - pip install -r backend/requirements.txt
-    - cd backend
+    - pip install -r research/requirements.txt
+    - cd research
     - python -m pytest tests/ -v --no-cov || true
 
 gen_docs:
@@ -50,7 +50,7 @@ gen_docs:
   script:
     - echo "Generating documentation..."
     - source "$VENV_DIR/bin/activate"
-    - bash backend/scripts/gen_docs.sh
+    - bash research/scripts/gen_docs.sh
   artifacts:
     paths:
       - docs/_build/html

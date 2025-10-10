@@ -5,6 +5,7 @@ Benchmarking and evaluating LLM-generated translations of PyTorch kernel-style c
 ## 1. Objective
 
 Automate:
+
 - Translation of reference PyTorch snippets to other frameworks.
 - Execution-based correctness validation vs canonical PyTorch outputs.
 - Collection of runtime, memory, and compute utilization deltas.
@@ -18,7 +19,7 @@ Automate:
 - Deterministic test suites per framework.
 - Error categorization (syntax vs runtime).
 - Metrics-rich CSV output (code + performance + quality dimensions).
-- Pluggable test factories via sample_tests_* modules.
+- Pluggable test factories via sample*tests*\* modules.
 - Levenshtein-based similarity + Radon code analysis.
 
 ## 3. High-Level Architecture
@@ -32,7 +33,7 @@ Automate:
 7. Export: Flush to temp CSV and upload to GCS bucket.
 
 ```
-backend/
+research/
   src/core/
     run_models.py        # Orchestrator + metrics + execution
     ai_models.py         # MODEL_REGISTRY + get_model (not shown here)
@@ -74,26 +75,27 @@ write + upload CSV
 
 ## 6. Metrics Captured (per (model, reasoning, framework, sample))
 
-| Field | Description |
-|-------|-------------|
-| id | Sequential row id |
-| model_name | Registry key |
-| reasoning_level | Prompt reasoning depth |
-| ml_framework | Target framework (non-PyTorch) |
-| sample_num | Kernel/problem id |
-| test_results | JSON {PASS: int, FAIL: {category: count}} |
-| original_loc | Baseline LOC |
-| loc_difference | Generated LOC - baseline LOC |
-| num_forward_inputs | Expected forward() args (# of matrices / params) |
-| levenshtein_similarity | Normalized similarity to baseline |
-| avg_runtime | (gen_avg_time - baseline_avg_time) seconds |
-| avg_memory_usage | (gen_avg_peak - baseline_avg_peak) MB |
-| avg_compute_utilization | CPU delta (%) |
-| cyclomatic_complexity | Mean complexity from Radon |
-| readability_score | Radon MI (first element) |
-| duplication_redundancy | 1 - unique_line_count / total_lines |
+| Field                   | Description                                      |
+| ----------------------- | ------------------------------------------------ |
+| id                      | Sequential row id                                |
+| model_name              | Registry key                                     |
+| reasoning_level         | Prompt reasoning depth                           |
+| ml_framework            | Target framework (non-PyTorch)                   |
+| sample_num              | Kernel/problem id                                |
+| test_results            | JSON {PASS: int, FAIL: {category: count}}        |
+| original_loc            | Baseline LOC                                     |
+| loc_difference          | Generated LOC - baseline LOC                     |
+| num_forward_inputs      | Expected forward() args (# of matrices / params) |
+| levenshtein_similarity  | Normalized similarity to baseline                |
+| avg_runtime             | (gen_avg_time - baseline_avg_time) seconds       |
+| avg_memory_usage        | (gen_avg_peak - baseline_avg_peak) MB            |
+| avg_compute_utilization | CPU delta (%)                                    |
+| cyclomatic_complexity   | Mean complexity from Radon                       |
+| readability_score       | Radon MI (first element)                         |
+| duplication_redundancy  | 1 - unique_line_count / total_lines              |
 
 Error categories (categorize_error):
+
 - Compilation Error (SyntaxError / IndentationError)
 - Runtime Error: TypeError
 - Runtime Error: ValueError
@@ -102,17 +104,20 @@ Error categories (categorize_error):
 - Runtime Error: Other <raw message>
 
 Comparison rules:
+
 - Shape equality
 - Numerical equality: jnp.allclose(atol=1e-6)
 
 ## 7. Installation
 
 ### Prerequisites
+
 - Python 3.10+
 - Valid GCP credentials (if uploading)
 - Sufficient isolation (dynamic code execution is not sandboxed)
 
 ### Suggested Setup
+
 ```
 python -m venv .venv
 source .venv/bin/activate
@@ -121,6 +126,7 @@ pip install -r requirements.txt   # create this file (see dependencies list)
 ```
 
 ### Core Python Dependencies (inferred)
+
 ```
 pandas
 jax
@@ -133,6 +139,7 @@ google-cloud-storage
 ```
 
 Optional:
+
 ```
 pyarrow
 ```
@@ -147,18 +154,20 @@ GCS_BUCKET=model_sample_reasoning_framework_runs  # if parameterizing
 ## 9. Running
 
 Minimal:
+
 ```
-python backend/src/core/run_models.py
+python research/src/core/run_models.py
 ```
 
 Common adjustments inside run_models.py:
+
 - Expand code_samples slice (currently df.iloc[:0,...]) to real range.
 - Parameterize reasoning_levels.
 - Toggle GCS upload block.
 
 ## 10. Adding a New Model
 
-1. Edit backend/src/core/ai_models.py:
+1. Edit research/src/core/ai_models.py:
    - Implement class with generate(prompt, reasoning_level=...) -> str
    - Register in MODEL_REGISTRY.
 2. Confirm model key appears in run_all_models iteration.
@@ -167,20 +176,22 @@ Common adjustments inside run_models.py:
 ## 11. Adding a New Framework
 
 1. Add new Framework enum member.
-2. Provide sample_tests_<framework>.py with:
-   - get_standard_<framework>_tests_<pattern>()
+2. Provide sample*tests*<framework>.py with:
+   - get*standard*<framework>_tests_<pattern>()
 3. Map in FRAMEWORK_FUNCTIONS.
 4. Ensure translation prompt supports target framework semantics.
 
 ## 12. Adding / Modifying Test Patterns
 
 Patterns inferred:
+
 - 1_matrix
 - 2_matrices
 - 3_matrices
 - matrix_with_float
 
 Each factory returns:
+
 ```
 [
   {"inputs": [arg1, arg2, ...]},
@@ -219,13 +230,13 @@ Baseline PyTorch factories must align index-wise with target framework factories
 
 ## 17. Troubleshooting
 
-| Issue | Cause | Action |
-|-------|-------|--------|
-| Empty results.csv | code_samples slice zero-length | Adjust df.iloc slice |
-| All tests FAIL (Compilation Error) | Model emitted wrapper text | Strengthen prompt / post-filter |
-| Radon exceptions | Malformed code | Catch already handled; review generated snippet |
-| GCS upload fail | Credentials / bucket missing | Verify GOOGLE_APPLICATION_CREDENTIALS & bucket name |
-| Negative CPU utilization | Sampling artifact | Treat as noise; optionally smooth |
+| Issue                              | Cause                          | Action                                              |
+| ---------------------------------- | ------------------------------ | --------------------------------------------------- |
+| Empty results.csv                  | code_samples slice zero-length | Adjust df.iloc slice                                |
+| All tests FAIL (Compilation Error) | Model emitted wrapper text     | Strengthen prompt / post-filter                     |
+| Radon exceptions                   | Malformed code                 | Catch already handled; review generated snippet     |
+| GCS upload fail                    | Credentials / bucket missing   | Verify GOOGLE_APPLICATION_CREDENTIALS & bucket name |
+| Negative CPU utilization           | Sampling artifact              | Treat as noise; optionally smooth                   |
 
 ## 18. Roadmap (Suggested)
 
@@ -249,6 +260,7 @@ Baseline PyTorch factories must align index-wise with target framework factories
 ## 20. Testing
 
 Add lightweight unit tests (suggested, not yet present):
+
 - Deterministic metrics for known small snippet
 - compare_outputs edge cases
 - categorize_error mapping
@@ -282,7 +294,7 @@ Add LICENSE file (MIT / Apache-2.0 recommended).
 code_samples = df.iloc[:3, 0].tolist()
 problem_ids = df.iloc[:3]['problem_id'].tolist()
 
-python backend/src/core/run_models.py
+python research/src/core/run_models.py
 # Inspect printed metrics + uploaded CSV
 ```
 

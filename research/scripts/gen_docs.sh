@@ -2,7 +2,7 @@
 
 pip install sphinx sphinx-autobuild sphinx-rtd-theme
 cd sphinx
-sphinx-apidoc -o . ../backend/src
+sphinx-apidoc -o . ../research/src
 make html
 cd ..
 

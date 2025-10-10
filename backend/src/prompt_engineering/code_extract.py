@@ -1,4 +1,4 @@
-# backend/src/code_extract.py
+# research/src/code_extract.py
 import re
 
 def extract_python_block(text: str) -> str:

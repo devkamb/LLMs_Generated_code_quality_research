@@ -8,7 +8,7 @@
 
 import os
 import sys
-sys.path.insert(0, os.path.abspath("../backend/src"))  
+sys.path.insert(0, os.path.abspath("../research/src"))  
 
 project = 'Fall 2025 Iowa State University Team 12 COMS 4020 Project Documentation'
 copyright = '2025, Eitan Tuchin, Liban Ahmed, Vennela Reddy Singireddy, Prashanth Kambalapally, Tirmidi Mohamed'

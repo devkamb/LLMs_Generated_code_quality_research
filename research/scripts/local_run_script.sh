@@ -6,7 +6,7 @@ virtualenv -p python3.12 venv
 source venv/bin/activate
 
 echo "Installing backend dependencies..."
-pip3 install -r backend/requirements.txt
+pip3 install -r research/requirements.txt
 
 echo "Logging in to HuggingFace Hub..."
 git config --global credential.helper store
@@ -16,7 +16,7 @@ echo "Authenticating with OpenAI..."
 export OPENAI_API_KEY="***REMOVED_SECRET***"
 
 echo "Establishing connection with GCS..."
-export GOOGLE_APPLICATION_CREDENTIALS="backend/google-cloud-key.json"
+export GOOGLE_APPLICATION_CREDENTIALS="research/google-cloud-key.json"
 
 echo "Running application..."
 python -m backend.src.core.main
