@@ -15,7 +15,7 @@ export interface TranslateResponse {
   duration_ms: number;
 }
 
-export const translateCode = async (req: TranslateRequest): Promise<TranslateResponse> => {
+export const mockTranslateCode = async (req: TranslateRequest): Promise<TranslateResponse> => {
   console.log("Simulating API call with:", req);
 
   // Simulate network latency
@@ -40,4 +40,28 @@ export const translateCode = async (req: TranslateRequest): Promise<TranslateRes
   }
 
   return mockResponse;
+};
+
+export const realTranslateCode = async (req: TranslateRequest): Promise<TranslateResponse> => {
+  const response = await fetch("http://localhost:8000/api/translate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(req),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.detail || "An unknown error occurred");
+  }
+
+  return response.json();
+};
+
+export const translateCode = async (req: TranslateRequest, mode: "Live" | "Mock"): Promise<TranslateResponse> => {
+  if (mode === "Live") {
+    return realTranslateCode(req);
+  }
+  return mockTranslateCode(req);
 };

@@ -14,9 +14,11 @@ export default function Home() {
     detectedLang,
     isLoading,
     error,
+    mode,
     setSourceCode,
     setTargetLang,
     setDetectedLang,
+    setMode,
     handleTranslate,
   } = useAppStore();
 
@@ -97,6 +99,16 @@ export default function Home() {
                   {lang}
                 </option>
               ))}
+            </select>
+            <label htmlFor="mode">Mode</label>
+            <select
+              id="mode"
+              className="bg-gray-700 border border-gray-600 rounded-md p-2"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as "Live" | "Mock")}
+            >
+              <option value="Mock">Mock</option>
+              <option value="Live">Live</option>
             </select>
             <button
               className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md disabled:bg-gray-500 flex items-center"
