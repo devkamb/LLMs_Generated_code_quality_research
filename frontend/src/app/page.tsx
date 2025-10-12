@@ -14,6 +14,7 @@ export default function Home() {
     detectedLang,
     isLoading,
     error,
+    translationResult,
     mode,
     setSourceCode,
     setTargetLang,
@@ -46,7 +47,6 @@ export default function Home() {
 
   const onTranslate = async () => {
     await handleTranslate();
-    router.push("/results");
   };
 
   return (
@@ -111,7 +111,7 @@ export default function Home() {
               <option value="Live">Live</option>
             </select>
             <button
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md disabled:bg-gray-500 flex items-center"
+              className="bg-primary hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg text-lg disabled:bg-gray-500 flex items-center"
               onClick={onTranslate}
               disabled={!sourceCode || isLoading}
             >
@@ -123,16 +123,20 @@ export default function Home() {
               )}
               {isLoading ? "Translating..." : "Translate →"}
             </button>
+            {translationResult && (
+              <button
+                onClick={() => router.push("/results")}
+                className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md ml-4"
+              >
+                View Results
+              </button>
+            )}
           </div>
           {error && <div className="text-red-500 mt-2">Error: {error}</div>}
         </div>
       </main>
 
-      <footer className="text-center py-4">
-        <button onClick={() => router.push("/results")} className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md">
-          Model & Run Details
-        </button>
-      </footer>
+
     </div>
   );
 }
