@@ -10,6 +10,11 @@ dist/
 build/
 *.manifest
 *.spec
+*.env
+backend/.env
+backend/terraform/terraform.tfvars
+backend/terraform/*.tfstate
+backend/terraform/*.tfstate.backup
 
 # Jupyter Notebook
 .ipynb_checkpoints

@@ -1,0 +1,116 @@
+from sqlalchemy import create_engine, Column, String, DateTime, Text, JSON, ForeignKey, Boolean, Integer, text
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, relationship
+import uuid
+from datetime import datetime
+import os
+from typing import Generator
+from ..core.config import settings
+
+Base = declarative_base()
+
+class User(Base):
+    """User model for authentication and tracking translations."""
+    __tablename__ = "users"
+    
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    api_key_hash = Column(String(255), nullable=False)
+    is_active = Column(Boolean, default=True)
+    last_login = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationship to translations
+    translations = relationship("Translation", back_populates="user", cascade="all, delete-orphan")
+
+class Translation(Base):
+    """Translation model for storing code translation requests and results."""
+    __tablename__ = "translations"
+    
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False)
+    
+    # Translation data
+    source_code = Column(Text, nullable=False)
+    source_lang = Column(String(100))
+    target_lang = Column(String(100), nullable=False)
+    translated_code = Column(Text)
+    
+    # Model details
+    model_used = Column(String(100))
+    reasoning_level = Column(String(50))
+    prompt_template = Column(String(100))
+    run_id = Column(String(100))
+    duration_ms = Column(Integer)
+    
+    # metadata
+    params = Column(JSON, nullable=True)
+    status = Column(String(50), default="completed")
+    error_message = Column(Text, nullable=True)
+    
+    # Possible Metrics
+    loc_difference = Column(Integer, nullable=True)
+    levenshtein_similarity = Column(String(50), nullable=True)
+    cyclomatic_complexity = Column(Integer, nullable=True)
+    readability_score = Column(String(50), nullable=True)
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # Relationship to user
+    user = relationship("User", back_populates="translations")
+
+
+def create_database_engine():
+    """Create SQLAlchemy engine with connection pooling.
+    
+    Returns:
+        SQLAlchemy Engine: Configured database engine
+    """
+    database_url = settings.database_url_computed
+    
+    engine = create_engine(
+        database_url,
+        echo=settings.sql_debug,
+        pool_size=5,
+        max_overflow=10,
+        pool_pre_ping=True,
+        pool_recycle=3600,
+    )
+    
+    return engine
+
+def get_session_maker():
+    """Get SQLAlchemy session maker"""
+    engine = create_database_engine()
+    return sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+def get_db() -> Generator:
+    """FastAPI dependency for database sessions.
+    
+    Yields:
+        Session: SQLAlchemy database session
+    """
+    SessionLocal = get_session_maker()
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+def create_tables():
+    """Initialize database tables if they don't exist."""
+    try:
+        engine = create_database_engine()
+        
+        # Test connection first
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        
+        # Create tables
+        Base.metadata.create_all(bind=engine)
+        print("Database tables created successfully")
+        
+    except Exception as e:
+        print(f"Database error: {e}")
+        raise
