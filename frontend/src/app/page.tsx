@@ -49,8 +49,11 @@ export default function Home() {
 
   return (
     <div className="bg-gray-900 text-white min-h-screen flex flex-col p-4">
-      <header className="text-center text-2xl font-bold py-4">
+      <header className="flex items-center justify-between text-2xl font-bold py-4">
         <h1>Code Translator</h1>
+        <button onClick={() => router.push("/login")} className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md text-sm">
+          Login
+        </button>
       </header>
 
       <main className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4">
