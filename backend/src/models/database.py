@@ -23,7 +23,6 @@ class User(Base):
     
     # Relationship to translations
     translations = relationship("Translation", back_populates="user", cascade="all, delete-orphan")
-    
 
 class Translation(Base):
     """Translation model for storing code translation requests and results."""
