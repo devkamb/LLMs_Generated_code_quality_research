@@ -23,6 +23,8 @@ before_script:
 run_backend:
   stage: run
   rules:
+    - if: $CI_COMMIT_BRANCH == "Tirmidi"
+      when: never
     - changes:
         - backend/src/**/*
         - backend/scripts/**/*
