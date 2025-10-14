@@ -1,3 +1,5 @@
+const API_BASE_URL = "http://localhost:8000/api/v1";
+
 export interface TranslateRequest {
   source: string;
   source_lang: string | null;
@@ -15,29 +17,90 @@ export interface TranslateResponse {
   duration_ms: number;
 }
 
-export const translateCode = async (req: TranslateRequest): Promise<TranslateResponse> => {
-  console.log("Simulating API call with:", req);
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
 
-  // Simulate network latency
-  await new Promise(resolve => setTimeout(resolve, 1500));
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  full_name?: string;
+}
 
-  // Mocked response based on the prompt's contract
-  const mockResponse: TranslateResponse = {
-    translated: `// This is a mocked translation to ${req.target_lang}\n// Original code was in ${req.source_lang}\n\nfunction translatedExample() {
-  console.log("Hello from the translated code!");\n}`,
-    detected_lang: req.source_lang || "Python (PyTorch)",
-    target_lang: req.target_lang,
-    model: "mock-gpt-5-large",
-    prompt: "Translate the following code...",
-    params: { temperature: 0.2, top_p: 0.95 },
-    run_id: crypto.randomUUID(),
-    duration_ms: 1450,
-  };
+export interface Token {
+  access_token: string;
+  token_type: string;
+}
 
-  // Simulate a chance of error
-  if (req.source.includes("error")) {
-    throw new Error("Mock API Error: The model failed to generate a translation.");
+export interface User {
+  id: string;
+  email: string;
+  full_name: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export const translateCode = async (req: TranslateRequest, token: string): Promise<TranslateResponse> => {
+  const response = await fetch(`${API_BASE_URL}/translate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(req),
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to translate code");
   }
+  return response.json();
+};
 
-  return mockResponse;
+export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
+  const response = await fetch(`${API_BASE_URL}/auth/login`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams(credentials),
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to login");
+  }
+  return response.json();
+};
+
+export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
+  const response = await fetch(`${API_BASE_URL}/users/register`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(userInfo),
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to register");
+  }
+  return response.json();
+};
+
+export const getUserProfile = async (token: string): Promise<User> => {
+  const response = await fetch(`${API_BASE_URL}/users/me`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch user profile");
+  }
+  return response.json();
 };

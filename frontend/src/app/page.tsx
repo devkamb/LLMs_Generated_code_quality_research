@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -7,6 +7,14 @@ import { detectLanguage } from "@/lib/language-detection";
 
 export default function Home() {
   const router = useRouter();
+  const { isAuthenticated } = useAppStore();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isAuthenticated, router]);
+
   const {
     sourceCode,
     translatedCode,
@@ -46,6 +54,14 @@ export default function Home() {
     await handleTranslate();
     router.push("/results");
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p>Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gray-900 text-white min-h-screen flex flex-col p-4">
