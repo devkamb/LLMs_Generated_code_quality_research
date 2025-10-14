@@ -3,25 +3,31 @@ from typing import Optional, Dict, Any, List
 from datetime import datetime
 from uuid import UUID
 
-# User schemas for CLI authentication
+# User schemas for web authentication
 class UserBase(BaseModel):
     email: EmailStr
 
 class UserCreate(UserBase):
-    api_key: str = Field(..., description="OpenAI API key for CLI authentication")
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    api_key: str = Field(..., description="OpenAI API key for authentication")
+    full_name: Optional[str] = None
+    password: str = Field(..., min_length=8)
 
 class UserResponse(UserBase):
     id: UUID
+    full_name: Optional[str] = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
     
     class Config:
         from_attributes = True
+
+# Token schemas for authentication
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    email: Optional[str] = None
 
 class TranslationCreate(BaseModel):
     source_code: str = Field(..., description="Source code to translate")

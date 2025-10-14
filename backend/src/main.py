@@ -1,11 +1,8 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
-from sqlalchemy import text
-from .models.database import get_db
-from .models.migrations import run_migrations
-from .models.schemas import HealthResponse, DatabaseStatusResponse
-from .core.config import settings
+
+from .models.schemas import HealthResponse
+from .api.api import api_router
 
 app = FastAPI(title="Code Translation API", version="1.0.0")
 
@@ -17,39 +14,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-async def startup_event():
-    """Run database migrations on startup"""
-    try:
-        run_migrations()
-    except Exception as e:
-        print(f"Failed to run migrations: {e}")
-
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     return {"status": "healthy", "service": "code-translation-api"}
 
-@app.get("/ready", response_model=HealthResponse)
-async def readiness_check():
-    return {"status": "ready", "service": "code-translation-api"}
-
-@app.get("/db-status", response_model=DatabaseStatusResponse)
-async def database_status(db: Session = Depends(get_db)):
-    """Check database connectivity"""
-    try:
-        db.execute(text("SELECT 1"))
-        
-        version_result = db.execute(text("SELECT VERSION()"))
-        mysql_version = version_result.scalar_one()
-        
-        return {
-            "status": "connected", 
-            "database": "mysql",
-            "host": settings.db_host,
-            "version": mysql_version
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
+app.include_router(api_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn
