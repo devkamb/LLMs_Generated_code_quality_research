@@ -1,0 +1,13 @@
+project_name: code-assistant
+base_model: gpt-4.1-mini
+epochs: 3
+batch_size: auto
+lr_mult: 1.0
+temperature: 0.2
+
+paths:
+  raw_dir: data/raw
+  curated_dir: data/curated
+  dpo_dir: data/dpo
+  rft_dir: data/rft
+  eval_dir: data/eval
