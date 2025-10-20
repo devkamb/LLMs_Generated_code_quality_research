@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { translateCode, TranslateRequest, TranslateResponse } from '@/lib/api';
+import { persist } from 'zustand/middleware';
+import { translateCode, TranslateRequest, TranslateResponse, loginUser, registerUser, LoginRequest, RegisterRequest, getUserProfile, User } from '@/lib/api';
 
 interface AppState {
   sourceCode: string;
@@ -9,46 +10,91 @@ interface AppState {
   translationResult: TranslateResponse | null;
   isLoading: boolean;
   error: string | null;
+  user: User | null;
+  token: string | null;
+  isAuthenticated: boolean;
   setSourceCode: (code: string) => void;
   setTargetLang: (lang: string) => void;
   setDetectedLang: (lang: string) => void;
   handleTranslate: () => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<void>;
+  logout: () => void;
+  register: (userInfo: RegisterRequest) => Promise<void>;
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
-  sourceCode: '',
-  translatedCode: '',
-  targetLang: 'Python (JAX)',
-  detectedLang: '—',
-  translationResult: null,
-  isLoading: false,
-  error: null,
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      sourceCode: '',
+      translatedCode: '',
+      targetLang: 'Python (JAX)',
+      detectedLang: '—',
+      translationResult: null,
+      isLoading: false,
+      error: null,
+      user: null,
+      token: null,
+      isAuthenticated: false,
 
-  setSourceCode: (code: string) => set({ sourceCode: code }),
-  setTargetLang: (lang: string) => set({ targetLang: lang }),
-  setDetectedLang: (lang: string) => set({ detectedLang: lang }),
+      setSourceCode: (code: string) => set({ sourceCode: code }),
+      setTargetLang: (lang: string) => set({ targetLang: lang }),
+      setDetectedLang: (lang: string) => set({ detectedLang: lang }),
 
-  handleTranslate: async () => {
-    const { sourceCode, detectedLang, targetLang } = get();
-    if (!sourceCode) return;
+      handleTranslate: async () => {
+        const { sourceCode, detectedLang, targetLang, token } = get();
+        if (!sourceCode || !token) return;
 
-    set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null });
 
-    try {
-      const req: TranslateRequest = {
-        source: sourceCode,
-        source_lang: detectedLang === '—' ? null : detectedLang,
-        target_lang: targetLang,
-      };
-      const result = await translateCode(req);
-      set({
-        translationResult: result,
-        translatedCode: result.translated,
-        isLoading: false,
-      });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-      set({ error: errorMessage, isLoading: false });
+        try {
+          const req: TranslateRequest = {
+            source: sourceCode,
+            source_lang: detectedLang === '—' ? null : detectedLang,
+            target_lang: targetLang,
+          };
+          const result = await translateCode(req, token);
+          set({
+            translationResult: result,
+            translatedCode: result.translated,
+            isLoading: false,
+          });
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          set({ error: errorMessage, isLoading: false });
+        }
+      },
+
+      login: async (credentials) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await loginUser(credentials);
+          const userProfile = await getUserProfile(response.access_token);
+          set({ token: response.access_token, user: userProfile, isAuthenticated: true, isLoading: false });
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          set({ error: errorMessage, isLoading: false });
+        }
+      },
+
+      logout: () => {
+        set({ user: null, token: null, isAuthenticated: false });
+      },
+
+      register: async (userInfo) => {
+        set({ isLoading: true, error: null });
+        try {
+          await registerUser(userInfo);
+          // You could automatically log the user in here or redirect to the login page
+          set({ isLoading: false });
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          set({ error: errorMessage, isLoading: false });
+        }
+      },
+    }),
+    {
+      name: 'auth-storage', // name of the item in the storage (must be unique)
+      partialize: (state) => ({ token: state.token, isAuthenticated: state.isAuthenticated, user: state.user }),
     }
-  },
-}));
+  )
+);

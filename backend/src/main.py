@@ -1,26 +1,8 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
-from sqlalchemy import text
-from typing import List
-import uuid
-import time
-from passlib.hash import bcrypt
 
-from .models.database import get_db, User, Translation
-from .models.migrations import run_migrations
-from .models.schemas import (
-    HealthResponse, 
-    DatabaseStatusResponse, 
-    TranslateRequest, 
-    TranslateResponse, 
-    UserCreate, 
-    UserLogin, 
-    AuthResponse,
-    TranslationResponse,
-    TranslationListResponse
-)
-from .core.config import settings
+from .models.schemas import HealthResponse
+from .api.api import api_router
 
 app = FastAPI(
     title="Code Translation API",
@@ -36,44 +18,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-async def startup_event():
-    """Run database migrations on startup"""
-    try:
-        from .models.database import create_database_engine
-        engine = create_database_engine()
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        print("Database connection verified")
-        # run_migrations()
-    except Exception as e:
-        print(f"Failed to run migrations: {e}")
-
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     return {"status": "healthy", "service": "code-translation-api"}
 
-@app.get("/ready", response_model=HealthResponse)
-async def readiness_check():
-    return {"status": "ready", "service": "code-translation-api"}
-
-@app.get("/db-status", response_model=DatabaseStatusResponse)
-async def database_status(db: Session = Depends(get_db)):
-    """Check database connectivity"""
-    try:
-        db.execute(text("SELECT 1"))
-        
-        version_result = db.execute(text("SELECT VERSION()"))
-        mysql_version = version_result.scalar_one()
-        
-        return {
-            "status": "connected", 
-            "database": "mysql",
-            "host": settings.db_host,
-            "version": mysql_version
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
+app.include_router(api_router, prefix="/api/v1")
 
 @app.post("/api/translate", response_model=TranslateResponse)
 async def translate_code(request: TranslateRequest, db: Session = Depends(get_db)):
