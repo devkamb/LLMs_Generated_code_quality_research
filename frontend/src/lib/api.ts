@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://code-translation-api-283805296028.us-central1.run.app/api/v1";
+const API_BASE_URL = "https://code-translation-api-283805296028.us-central1.run.app/api/v1"
 
 export interface TranslateRequest {
   source: string;
@@ -102,6 +102,7 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
     // Attempt to extract FastAPI validation error details
     try {
       const errBody = await response.json();
+      console.error('Registration error response:', errBody); // Add logging
       if (errBody?.detail) {
         if (Array.isArray(errBody.detail)) {
           // Pydantic validation errors array
@@ -114,9 +115,14 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
           throw new Error(errBody.detail);
         }
       }
-      throw new Error("Failed to register");
+      // If no detail field, throw with status info
+      throw new Error(`Registration failed: ${response.status} ${response.statusText}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Failed to register';
+      if (e instanceof Error && e.message.startsWith('Registration failed:')) {
+        throw e; // Re-throw our formatted error
+      }
+      // If JSON parsing failed, create error with status info
+      const msg = `Registration failed: ${response.status} ${response.statusText}`;
       throw new Error(msg);
     }
   }

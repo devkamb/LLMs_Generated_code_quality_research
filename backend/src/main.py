@@ -10,6 +10,7 @@ app = FastAPI(
     description="FastAPI backend for translating code between frameworks"
 )
 
+# add deployed frontend url
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://localhost:5173"],
