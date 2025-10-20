@@ -23,3 +23,8 @@ def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
 @router.get("/me", response_model=schemas.UserResponse)
 def read_users_me(current_user: models.database.User = Depends(get_current_user)):
     return current_user
+
+@router.get("/users", response_model=list[schemas.UserResponse])
+def get_all_users(db: Session = Depends(get_db)):
+    users = db.query(User).all()
+    return users
