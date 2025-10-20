@@ -33,8 +33,8 @@ class Settings(BaseSettings):
         # Fallback 
         if self.db_host and self.db_user:
             return (
-                f"mysql+pymysql://{self.db_user}:{self.db_password or ''}"
-                f"@{self.db_host}:3306/{self.db_name}"
+                f"mysql+pymysql://{self.db_user.strip()}:{self.db_password.strip() or ''}"
+                f"@{self.db_host.strip()}:3306/{self.db_name.strip()}"
             )
     
         return "mysql+pymysql://root:password@localhost:3306/code_translator"
