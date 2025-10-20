@@ -24,17 +24,11 @@ async def health_check():
 
 app.include_router(api_router, prefix="/api/v1")
 
+"""
 @app.post("/api/translate", response_model=TranslateResponse)
 async def translate_code(request: TranslateRequest, db: Session = Depends(get_db)):
     start_time = time.time()
-    
-    translated_code = f"""import jax
-import jax.numpy as jnp
-
-def forward(x, params):
-    return jnp.relu(x @ params['W'])
-"""
-    
+   
     duration_ms = int((time.time() - start_time) * 1000)
     run_id = str(uuid.uuid4())
     
@@ -111,3 +105,4 @@ async def get_translations(
         page=skip // limit + 1,
         per_page=limit
     )
+"""
