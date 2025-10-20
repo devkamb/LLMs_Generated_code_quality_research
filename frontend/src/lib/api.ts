@@ -12,7 +12,7 @@ export interface TranslateResponse {
   target_lang: string;
   model: string;
   prompt: string;
-  params: { [key: string]: any };
+  params: Record<string, unknown>;
   run_id: string;
   duration_ms: number;
 }
@@ -88,7 +88,7 @@ export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
   return response.json();
 };
 
-export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
+export const registerUser = async (userInfo: RegisterRequest): Promise<unknown> => {
   const response = await fetch(`${API_BASE_URL}/users/register`,
     {
       method: "POST",
@@ -106,7 +106,7 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
       if (errBody?.detail) {
         if (Array.isArray(errBody.detail)) {
           // Pydantic validation errors array
-            const messages = errBody.detail.map((d: any) => {
+            const messages = errBody.detail.map((d: Record<string, unknown>) => {
               const loc = Array.isArray(d.loc) ? d.loc.join('.') : d.loc;
               return `${loc}: ${d.msg}`;
             }).join('\n');
