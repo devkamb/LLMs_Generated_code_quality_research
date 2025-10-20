@@ -80,7 +80,7 @@ export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
       if (body?.detail) {
         throw new Error(typeof body.detail === 'string' ? body.detail : 'Login failed');
       }
-    } catch (_) {
+    } catch {
       /* ignore parsing failure */
     }
     throw new Error("Failed to login");

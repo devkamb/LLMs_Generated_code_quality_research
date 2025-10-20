@@ -2,7 +2,7 @@
 FROM node:18-alpine
 
 # Set environment variables
-ENV NODE_ENV=development
+ENV NODE_ENV=production
 ENV PORT=8080
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -20,6 +20,9 @@ COPY . .
 
 # Build the Next.js application
 RUN npm run build
+
+# Remove dev dependencies to reduce image size
+RUN npm prune --production
 
 # Expose port for Cloud Run
 EXPOSE 8080
