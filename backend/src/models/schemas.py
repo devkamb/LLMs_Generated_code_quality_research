@@ -78,6 +78,9 @@ class TranslateAPIResponse(BaseModel):
     run_id: str
     duration_ms: int
 
+TranslateRequest = TranslateAPIRequest
+TranslateResponse = TranslateAPIResponse
+
 # Auth response for CLI
 class AuthResponse(BaseModel):
     success: bool
