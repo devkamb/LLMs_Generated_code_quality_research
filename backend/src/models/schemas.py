@@ -3,8 +3,12 @@ from typing import Optional, Dict, Any, List
 from datetime import datetime
 from uuid import UUID
 
+class AppBaseModel(BaseModel):
+    class Config:
+        protected_namespaces = ()
+
 # User schemas for web authentication
-class UserBase(BaseModel):
+class UserBase(AppBaseModel):
     email: EmailStr
 
 class UserCreate(UserBase):
@@ -29,7 +33,7 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Optional[str] = None
 
-class TranslationCreate(BaseModel):
+class TranslationCreate(AppBaseModel):
     source_code: str = Field(..., description="Source code to translate")
     source_lang: Optional[str] = Field(None, description="Source language/framework")
     target_lang: str = Field(..., description="Target language/framework")
@@ -37,7 +41,9 @@ class TranslationCreate(BaseModel):
     reasoning_level: Optional[str] = Field("low", description="Reasoning level")
     prompt_template: Optional[str] = Field("base", description="Prompt template")
 
-class TranslationResponse(BaseModel):
+    pass
+
+class TranslationResponse(AppBaseModel):
     id: UUID
     source_code: str
     source_lang: Optional[str]
@@ -63,18 +69,22 @@ class TranslationResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class TranslationListResponse(BaseModel):
+class TranslationListResponse(AppBaseModel):
     translations: List[TranslationResponse]
     total: int
     page: int
     per_page: int
 
-class TranslateAPIRequest(BaseModel):
+    pass
+
+class TranslateAPIRequest(AppBaseModel):
     source: str
     source_lang: Optional[str] = None
     target_lang: str
 
-class TranslateAPIResponse(BaseModel):
+    pass
+
+class TranslateAPIResponse(AppBaseModel):
     translated: str
     detected_lang: str  
     target_lang: str
@@ -84,19 +94,27 @@ class TranslateAPIResponse(BaseModel):
     run_id: str
     duration_ms: int
 
+    pass
+
 # Auth response for CLI
-class AuthResponse(BaseModel):
+class AuthResponse(AppBaseModel):
     success: bool
     message: str
     user_id: Optional[UUID] = None
 
+    pass
 
-class HealthResponse(BaseModel):
+
+class HealthResponse(AppBaseModel):
     status: str
     service: str
 
-class DatabaseStatusResponse(BaseModel):
+    pass
+
+class DatabaseStatusResponse(AppBaseModel):
     status: str
     database: str
     host: Optional[str] = None
     version: Optional[str] = None
+
+    pass

@@ -60,16 +60,29 @@ export const translateCode = async (req: TranslateRequest, token: string): Promi
 };
 
 export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
+  const formData = new URLSearchParams({
+    username: credentials.username,
+    password: credentials.password,
+  });
   const response = await fetch(`${API_BASE_URL}/auth/login`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams(credentials),
+      body: formData,
     }
   );
   if (!response.ok) {
+    // try to extract backend error
+    try {
+      const body = await response.json();
+      if (body?.detail) {
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Login failed');
+      }
+    } catch (_) {
+      /* ignore parsing failure */
+    }
     throw new Error("Failed to login");
   }
   return response.json();
@@ -86,7 +99,26 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
     }
   );
   if (!response.ok) {
-    throw new Error("Failed to register");
+    // Attempt to extract FastAPI validation error details
+    try {
+      const errBody = await response.json();
+      if (errBody?.detail) {
+        if (Array.isArray(errBody.detail)) {
+          // Pydantic validation errors array
+            const messages = errBody.detail.map((d: any) => {
+              const loc = Array.isArray(d.loc) ? d.loc.join('.') : d.loc;
+              return `${loc}: ${d.msg}`;
+            }).join('\n');
+            throw new Error(messages);
+        } else if (typeof errBody.detail === 'string') {
+          throw new Error(errBody.detail);
+        }
+      }
+      throw new Error("Failed to register");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Failed to register';
+      throw new Error(msg);
+    }
   }
   return response.json();
 };

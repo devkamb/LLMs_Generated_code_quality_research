@@ -10,19 +10,24 @@ from ..core.config import settings
 Base = declarative_base()
 
 class User(Base):
-    """User model for authentication and tracking translations."""
+    """User model for authentication and tracking translations.
+
+    Note: The original migration created a column named `cli_api_key_hash`, but the live
+    database (Cloud SQL) uses `api_key_hash`. We expose it directly as `api_key_hash` now.
+    """
     __tablename__ = "users"
-    
+
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     full_name = Column(String(255), nullable=True)
     email = Column(String(255), unique=True, nullable=False, index=True)
     hashed_password = Column(String(255), nullable=False)
-    cli_api_key_hash = Column(String(255), nullable=True)
+    # Column is NOT NULL in live DB; provide both Python and server defaults so inserts always supply a value.
+    api_key_hash = Column("api_key_hash", String(255), nullable=False, default="", server_default="")
     is_active = Column(Boolean, default=True)
     last_login = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationship to translations
     translations = relationship("Translation", back_populates="user", cascade="all, delete-orphan")
 

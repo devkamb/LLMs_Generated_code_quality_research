@@ -303,3 +303,29 @@ python research/src/core/run_models.py
 Some sections inferred from available code; update as repository evolves.
 
 ---
+
+## 26. Auth API (Added)
+
+Basic user authentication (FastAPI backend):
+
+Endpoints:
+
+1. `POST /api/v1/users/register` JSON `{email, password, full_name?}` -> 200 creates user.
+2. `POST /api/v1/auth/login` Form data (`username`, `password`) -> JWT `{access_token, token_type}`.
+3. `GET /api/v1/users/me` Header `Authorization: Bearer <token>` -> authenticated user profile.
+
+Password hashing uses `pbkdf2_sha256` (portable, no bcrypt 72-byte limit). Token expiry configurable via `access_token_expire_minutes` in `.env`.
+
+Environment variables (excerpt):
+
+```env
+SECRET_KEY=your-secret
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
+
+In code they are accessed as `secret_key`, `algorithm`, `access_token_expire_minutes` (snake_case).
+
+Minimal test (see `backend/tests/test_auth_flow.py`) covers register → login → me.
+
+---

@@ -16,7 +16,10 @@ def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        # Resolve settings attributes (snake_case in Settings) with fallbacks
+        secret_key = getattr(settings, "secret_key", "dev-secret-key-change-in-production")
+        algorithm = getattr(settings, "algorithm", "HS256")
+        payload = jwt.decode(token, secret_key, algorithms=[algorithm])
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception

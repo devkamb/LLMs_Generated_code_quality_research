@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,8 +17,16 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await register({ email, password, full_name: fullName });
-    router.push("/login");
+    try {
+      await register({ email, password, full_name: fullName });
+      // After store action completes, check if error was set
+      const state = useAppStore.getState();
+      if (!state.error) {
+        router.push("/login");
+      }
+    } catch (_) {
+      // Error already captured in store
+    }
   };
 
   return (
@@ -91,7 +99,7 @@ export default function RegisterPage() {
             </div>
 
             {error && (
-              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm">
+              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm whitespace-pre-line">
                 <strong>Error:</strong> {error}
               </div>
             )}
