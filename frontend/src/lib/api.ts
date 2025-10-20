@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8000/api/v1";
+const API_BASE_URL = "https://code-translation-api-283805296028.us-central1.run.app/api/v1";
 
 export interface TranslateRequest {
   source: string;
