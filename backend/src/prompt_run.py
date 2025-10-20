@@ -1,6 +1,6 @@
 # backend/src/prompt_run.py
 import os, sys, json, argparse, csv, random
-from pathlib import Path
+from pathlib import Path  # ← add this
 
 # allow `from src.*` when executed as a script
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -10,7 +10,6 @@ from src.code_extract import extract_python_block  # noqa: E402
 from src.output_validator import validate_generated_code  # noqa: E402
 from src.providers.factory import get_provider  # noqa: E402
 from src.cache_utils import get_cached, set_cache  # ✅ new import for caching
-
 # registry for quick reference
 REGISTRY = {
     "base": "backend/prompts/pytorch_to_jax_base.yaml",
@@ -43,7 +42,7 @@ def evaluate_output(code_output: str) -> float:
     return score
 
 
-def run_prompt(provider, prompt_file: str, code_str: str, name: str):
+def run_prompt(provider, prompt_file: str, code_str: str, name: str, no_cache: bool = False):
     """
     Runs a single prompt template through the provider (LLM),
     with caching to avoid duplicate API calls.
@@ -57,16 +56,23 @@ def run_prompt(provider, prompt_file: str, code_str: str, name: str):
         print(f"[Lint Warning] {prompt_file} failed lint; skipping.")
         return None, 0.0, True
 
-    cached_output = get_cached(prompt_file, code_str)
-    if cached_output:
-        print(f"[Cache] Using cached output for {prompt_file}")
-        content = cached_output
-        cost_saved = 1
-    else:
+    content = None
+    cost_saved = 0
+
+    # >>> cache bypass when --no-cache is used
+    if not no_cache:
+        cached_output = get_cached(prompt_file, code_str)
+        if cached_output:
+            print(f"[Cache] Using cached output for {prompt_file}")
+            content = cached_output
+            cost_saved = 1
+
+    if content is None:
         try:
             content = provider.generate(messages)
-            set_cache(prompt_file, code_str, content)
-            cost_saved = 0
+            # only store if caching is enabled
+            if not no_cache:
+                set_cache(prompt_file, code_str, content)
         except Exception as e:
             print(f"[Provider Error] {e}")
             return None, 0.0, False
@@ -83,14 +89,15 @@ def main():
     ap.add_argument("--snippet", default="examples/snippets/pt_linear_relu.py")
     ap.add_argument("--name", default="pt_linear_relu")
     ap.add_argument("--mode", default="mock", choices=["mock", "live"])
+    ap.add_argument("--no-cache", action="store_true", help="Disable cached completions and force new API calls")  # ← add this
     args = ap.parse_args()
 
     provider = get_provider(args.mode)
+    print(f"[INFO] Mode: {args.mode} — {'LIVE OpenRouter' if args.mode=='live' else 'MOCK'} | Cache: {'OFF' if args.no_cache else 'ON'}")
 
     # load the main snippet
     code_str = Path(args.snippet).read_text()
 
-    # random subset placeholder — extend later if you add dataset iteration
     subset = [code_str]
 
     results_path = RESULTS_DIR / "prompt_eval.csv"
@@ -104,7 +111,9 @@ def main():
 
             for prompt_file in PROMPT_FILES:
                 print(f"\n=== Running {prompt_file} on sample {i} ===")
-                code, score, cost_saved = run_prompt(provider, prompt_file, sample_code, args.name)
+                code, score, cost_saved = run_prompt(
+                    provider, prompt_file, sample_code, args.name, no_cache=args.no_cache  # ← pass it here
+                )
 
                 if code is None:
                     continue
