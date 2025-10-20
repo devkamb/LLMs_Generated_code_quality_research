@@ -62,3 +62,25 @@ deploy:
   stage: deploy
   script: echo "Define your deployment script!"
   environment: production
+
+# .gitlab-ci.yml (append)
+stages: [validate]
+
+validate-jsonl:
+  stage: validate
+  script:
+    - echo "Checking CSV headers..."
+    - python3 - <<'PY'
+      import csv; r=csv.DictReader(open('fine-tuning/data/jax_samples_vennela_v3.csv', newline='', encoding='utf-8'))
+      assert {'prompt','generated_code'}.issubset(r.fieldnames or []), f"Missing columns: {r.fieldnames}"
+      print("CSV headers OK")
+      PY
+    - echo "Validating JSONL lines..."
+    - python3 - <<'PY'
+      import json,sys
+      for p in ['fine-tuning/jsonl/training_data_jax_vennela.jsonl','fine-tuning/jsonl/validation_data_jax_vennela.jsonl']:
+          with open(p,'r',encoding='utf-8') as f:
+              [json.loads(l) for l in f]
+          print(p, "OK")
+      PY
+  tags: ["macos"]  # remove if your runner runs untagged

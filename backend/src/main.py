@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .models.schemas import HealthResponse
 from .api.api import api_router
+from backend.src.api.routes import eval_preview, model_summary, code_quality_feedback
 
 app = FastAPI(
     title="Code Translation API",
@@ -18,6 +19,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(eval_preview.router, prefix="/api", tags=["evaluation"])
+app.include_router(model_summary.router, prefix="/api", tags=["Model Summary"])
+app.include_router(code_quality_feedback.router, prefix="/api", tags=["Code Quality"])
+
 
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
