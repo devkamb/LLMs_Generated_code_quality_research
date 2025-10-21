@@ -10,7 +10,7 @@ import { Code2, User, Mail, Lock, ArrowRight } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, isLoading, error } = useAppStore();
+  const { register, isLoading } = useAppStore();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,12 +97,6 @@ export default function RegisterPage() {
                 />
               </div>
             </div>
-
-            {error && (
-              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm whitespace-pre-line">
-                <strong>Error:</strong> {error}
-              </div>
-            )}
 
             <Button
               type="submit"
