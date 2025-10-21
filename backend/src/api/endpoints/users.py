@@ -48,7 +48,7 @@ def update_user_profile(
     db.refresh(current_user)
     return current_user
 
-@router.get("/users", response_model=list[schemas.UserResponse])
+@router.get("/", response_model=list[schemas.UserResponse])
 def get_all_users(db: Session = Depends(get_db)):
     users = db.query(User).all()
     return users
