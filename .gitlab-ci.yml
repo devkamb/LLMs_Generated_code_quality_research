@@ -1,69 +1,9 @@
+---
 image: python:3.12
 
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - .cache/pip/
-
-variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  VENV_DIR: ".venv"
-
 stages:
-  - run
-  - test
-  - deploy
+  - validate
 
-before_script:
-  - python3 --version ; pip3 --version
-  - python3 -m venv "$VENV_DIR"
-  - source "$VENV_DIR/bin/activate"
-  - pip install --upgrade pip wheel
-
-run_research:
-  stage: run
-  rules:
-    - changes:
-        - research/src/**/*
-        - research/scripts/**/*
-      when: on_success
-    - when: never
-  script:
-    - source "$VENV_DIR/bin/activate"
-    - pip install -r research/requirements.txt
-    - bash research/scripts/run_samples.sh
-  artifacts:
-    paths:
-      - build/*
-  timeout: 3h
-
-test:
-  stage: test
-  script:
-    - source "$VENV_DIR/bin/activate"
-    - pip install -r research/requirements.txt
-    - cd research
-    - python -m pytest tests/ -v --no-cov || true
-
-gen_docs:
-  stage: deploy
-  script:
-    - echo "Generating documentation..."
-    - source "$VENV_DIR/bin/activate"
-    - bash research/scripts/gen_docs.sh
-  artifacts:
-    paths:
-      - docs/_build/html
-    expire_in: 1 week
-  environment:
-    name: documentation
-
-deploy:
-  stage: deploy
-  script: echo "Define your deployment script!"
-  environment: production
-
-# .gitlab-ci.yml (append)
 validate-jsonl:
   stage: validate
   script:
@@ -72,21 +12,25 @@ validate-jsonl:
 import csv
 with open('fine-tuning/data/jax_samples_vennela_v3.csv', newline='', encoding='utf-8') as f:
     r = csv.DictReader(f)
-    assert {'prompt','generated_code'}.issubset(set(r.fieldnames or [])), f"Missing columns: {r.fieldnames}"
+    required = {'prompt','generated_code'}
+    assert required.issubset(set(r.fieldnames or [])), f"Missing columns: {r.fieldnames}"
 print("CSV headers OK")
 PY
 
     - echo "Validating JSONL lines..."
     - python3 - <<'PY'
-import json
-for p in [
+import json, sys, pathlib
+paths = [
     'fine-tuning/jsonl/training_data_jax_vennela.jsonl',
-    'fine-tuning/jsonl/validation_data_jax_vennela.jsonl'
-]:
-    with open(p, 'r', encoding='utf-8') as f:
-        for line in f:
-            json.loads(line)
+    'fine-tuning/jsonl/validation_data_jax_vennela.jsonl',
+]
+for p in paths:
+    pth = pathlib.Path(p)
+    if not pth.exists():
+        print(f"ERROR: {p} not found", file=sys.stderr); sys.exit(1)
+    with pth.open('r', encoding='utf-8') as f:
+        for i, line in enumerate(f, 1):
+            try: json.loads(line)
+            except Exception as e: raise SystemExit(f"{p}:{i}: invalid JSONL -> {e}")
     print(p, "OK")
 PY
-  tags:
-    - macos  # remove if your runner is untagged
