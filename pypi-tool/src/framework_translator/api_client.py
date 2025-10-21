@@ -18,17 +18,36 @@ class APIClient:
             password (str): User's password
             
         Returns:
-            dict: Login response
+            dict: Login response containing token
             
         Raises:
             requests.RequestException: If login fails
         """
+        # Send form data to match backend expectations
+        form_data = {
+            "username": username,
+            "password": password
+        }
+        
         response = self.session.post(
             f"{self.base_url}/auth/login",
-            json={"username": username, "password": password},
+            data=form_data,  # Use data instead of json
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
             timeout=30
         )
-        response.raise_for_status()
+        
+        if not response.ok:
+            # Try to extract backend error message
+            try:
+                error_body = response.json()
+                if error_body and "detail" in error_body:
+                    detail = error_body["detail"]
+                    error_msg = detail if isinstance(detail, str) else "Login failed"
+                    raise requests.RequestException(error_msg)
+            except (ValueError, KeyError):
+                pass
+            raise requests.RequestException("Failed to login")
+        
         return response.json()
     
     def translate_code(
