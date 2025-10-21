@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
-import { getTranslationHistory, type Translation } from "@/lib/api";
+import { getTranslationHistory, deleteTranslation, deleteAllTranslations, type Translation } from "@/lib/api";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowLeft, Calendar, Clock, CheckCircle2, XCircle, Loader2, Search, Filter } from "lucide-react";
+import { Code2, ArrowLeft, Calendar, Clock, CheckCircle2, XCircle, Loader2, Search, Filter, Trash2, AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import { getLLMInfo } from "@/lib/llm-info";
 
 export default function HistoryPage() {
   const router = useRouter();
@@ -19,6 +21,10 @@ export default function HistoryPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteAllConfirmOpen, setDeleteAllConfirmOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -56,12 +62,9 @@ export default function HistoryPage() {
   });
 
   const handleViewDetails = (translation: Translation) => {
-    // Store the translation in the store for viewing
-    useAppStore.setState({
+    // Store the translation data in localStorage for the results page
+    const viewData = {
       sourceCode: translation.source_code,
-      translatedCode: translation.translated_code || "",
-      targetLang: translation.target_lang,
-      detectedLang: translation.source_lang || "—",
       translationResult: {
         translated: translation.translated_code || "",
         detected_lang: translation.source_lang || "Unknown",
@@ -72,8 +75,54 @@ export default function HistoryPage() {
         run_id: translation.run_id || "",
         duration_ms: translation.duration_ms || 0,
       }
-    });
+    };
+    localStorage.setItem("viewTranslation", JSON.stringify(viewData));
     router.push("/results");
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent, translationId: string) => {
+    e.stopPropagation(); // Prevent navigation to details
+    setDeletingId(translationId);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!token || !deletingId) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteTranslation(token, deletingId);
+      toast.success("Translation deleted successfully");
+      setDeleteConfirmOpen(false);
+      setDeletingId(null);
+      // Reload the current page
+      await loadHistory();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete translation");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleClearAllClick = () => {
+    setDeleteAllConfirmOpen(true);
+  };
+
+  const handleClearAllConfirm = async () => {
+    if (!token) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteAllTranslations(token);
+      toast.success("All translations cleared successfully");
+      setDeleteAllConfirmOpen(false);
+      // Reload history
+      await loadHistory();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to clear translations");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (!isAuthenticated) {
@@ -106,6 +155,19 @@ export default function HistoryPage() {
 
       {/* Main Content */}
       <main className="flex-grow container mx-auto px-4 py-8">
+        {/* Actions Bar */}
+        {translations.length > 0 && (
+          <div className="flex justify-end mb-4">
+            <button
+              onClick={handleClearAllClick}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-300 rounded-lg transition-all"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear All History
+            </button>
+          </div>
+        )}
+
         {/* Filters */}
         <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 mb-6">
           <div className="flex flex-col md:flex-row gap-4">
@@ -130,8 +192,8 @@ export default function HistoryPage() {
                 className="pl-10 pr-8 py-3 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 appearance-none cursor-pointer"
               >
                 <option value="all" className="bg-slate-800">All Status</option>
-                <option value="success" className="bg-slate-800">Success</option>
-                <option value="failed" className="bg-slate-800">Failed</option>
+                <option value="completed" className="bg-slate-800">Completed</option>
+                <option value="error" className="bg-slate-800">Error</option>
                 <option value="pending" className="bg-slate-800">Pending</option>
               </select>
             </div>
@@ -164,21 +226,33 @@ export default function HistoryPage() {
             {filteredTranslations.map((translation) => (
               <div 
                 key={translation.id}
-                onClick={() => handleViewDetails(translation)}
-                className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all cursor-pointer"
+                className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all relative group"
               >
-                <div className="flex items-start justify-between mb-4">
+                {/* Delete Button */}
+                <button
+                  onClick={(e) => handleDeleteClick(e, translation.id)}
+                  className="absolute top-4 right-4 p-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-300 rounded-lg opacity-0 group-hover:opacity-100 transition-all z-10"
+                  title="Delete translation"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+
+                <div 
+                  onClick={() => handleViewDetails(translation)}
+                  className="cursor-pointer"
+                >
+                <div className="flex items-start justify-between mb-4 pr-12">
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-lg ${
-                      translation.status === 'success' 
+                      translation.status === 'completed' 
                         ? 'bg-green-500/20' 
-                        : translation.status === 'failed'
+                        : translation.status === 'error'
                         ? 'bg-red-500/20'
                         : 'bg-yellow-500/20'
                     }`}>
-                      {translation.status === 'success' ? (
+                      {translation.status === 'completed' ? (
                         <CheckCircle2 className="w-5 h-5 text-green-400" />
-                      ) : translation.status === 'failed' ? (
+                      ) : translation.status === 'error' ? (
                         <XCircle className="w-5 h-5 text-red-400" />
                       ) : (
                         <Loader2 className="w-5 h-5 text-yellow-400" />
@@ -217,6 +291,7 @@ export default function HistoryPage() {
                     {translation.source_code}
                   </pre>
                 </div>
+                </div>
               </div>
             ))}
           </div>
@@ -249,9 +324,38 @@ export default function HistoryPage() {
       {/* Footer */}
       <footer className="backdrop-blur-sm bg-white/5 border-t border-white/10 py-4 mt-8">
         <div className="container mx-auto px-4 text-center text-sm text-white/60">
-          <p>Powered by OpenAI GPT Models • Iowa State University COMS 4020</p>
+          <p>Powered by {getLLMInfo().name} • Iowa State University COMS 4020</p>
         </div>
       </footer>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={() => {
+          setDeleteConfirmOpen(false);
+          setDeletingId(null);
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Translation"
+        message="Are you sure you want to delete this translation? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDestructive={true}
+        isLoading={isDeleting}
+      />
+
+      {/* Clear All Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteAllConfirmOpen}
+        onClose={() => setDeleteAllConfirmOpen(false)}
+        onConfirm={handleClearAllConfirm}
+        title="Clear All History"
+        message="Are you sure you want to delete ALL translations? This will permanently remove all your translation history and cannot be undone."
+        confirmText="Clear All"
+        cancelText="Cancel"
+        isDestructive={true}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

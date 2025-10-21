@@ -1,14 +1,36 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { ArrowLeft, Code2, Copy, CheckCircle2, XCircle, Clock, Zap, FileCode, AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getLLMInfo } from "@/lib/llm-info";
 
 export default function ResultsPage() {
-  const { translationResult, sourceCode } = useAppStore();
+  const router = useRouter();
+  const { isAuthenticated } = useAppStore();
+  const [translationResult, setTranslationResult] = useState<any>(null);
+  const [sourceCode, setSourceCode] = useState<string>("");
   const [copiedTranslated, setCopiedTranslated] = useState(false);
   const [copiedOriginal, setCopiedOriginal] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    // Try to get translation data from localStorage (set by history page)
+    const storedData = localStorage.getItem("viewTranslation");
+    if (storedData) {
+      const data = JSON.parse(storedData);
+      setTranslationResult(data.translationResult);
+      setSourceCode(data.sourceCode);
+      // Clear after reading
+      localStorage.removeItem("viewTranslation");
+    }
+  }, [isAuthenticated, router]);
 
   const handleCopy = (code: string, type: 'translated' | 'original') => {
     navigator.clipboard.writeText(code);
@@ -205,7 +227,7 @@ export default function ResultsPage() {
       {/* Footer */}
       <footer className="backdrop-blur-sm bg-white/5 border-t border-white/10 py-4 mt-8">
         <div className="container mx-auto px-4 text-center text-sm text-white/60">
-          <p>Powered by OpenAI GPT Models • Iowa State University COMS 4020</p>
+          <p>Powered by {getLLMInfo().name} • Iowa State University COMS 4020</p>
         </div>
       </footer>
     </div>

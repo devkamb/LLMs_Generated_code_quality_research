@@ -1,0 +1,335 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAppStore } from "@/store/store";
+import { useToast } from "@/components/Toast";
+import { getUserProfile, updateUserProfile, getTranslationStats, type TranslationStats } from "@/lib/api";
+import { Code2, ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X } from "lucide-react";
+import Link from "next/link";
+import { getLLMInfo } from "@/lib/llm-info";
+
+export default function ProfilePage() {
+  const router = useRouter();
+  const { isAuthenticated, token, user, logout } = useAppStore();
+  const toast = useToast();
+  
+  const [isEditing, setIsEditing] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [stats, setStats] = useState<TranslationStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    if (user) {
+      setFullName(user.full_name || "");
+    }
+
+    loadStats();
+  }, [isAuthenticated, router, user]);
+
+  const loadStats = async () => {
+    if (!token) return;
+    
+    setStatsLoading(true);
+    try {
+      const data = await getTranslationStats(token);
+      setStats(data);
+    } catch (error) {
+      console.error("Failed to load stats:", error);
+      // Non-critical, don't show error toast
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!token) return;
+
+    setIsLoading(true);
+    try {
+      const updatedUser = await updateUserProfile(token, { full_name: fullName });
+      useAppStore.setState({ user: updatedUser });
+      toast.success("Profile updated successfully!");
+      setIsEditing(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update profile");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setFullName(user?.full_name || "");
+    setIsEditing(false);
+  };
+
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen flex flex-col">
+      {/* Header */}
+      <header className="backdrop-blur-sm bg-white/5 border-b border-white/10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link 
+              href="/" 
+              className="flex items-center gap-2 px-4 py-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Back to Editor
+            </Link>
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg">
+                <User className="w-5 h-5 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold text-white">My Profile</h1>
+            </div>
+            <div className="w-[140px]" /> {/* Spacer for centering */}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Profile Info */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Profile Card */}
+            <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-white">Profile Information</h2>
+                {!isEditing ? (
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  >
+                    <Edit2 className="w-4 h-4 text-purple-300" />
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="space-y-4">
+                {/* Avatar */}
+                <div className="flex justify-center mb-6">
+                  <div className="w-24 h-24 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                    <User className="w-12 h-12 text-white" />
+                  </div>
+                </div>
+
+                {/* Full Name */}
+                <div>
+                  <label className="text-sm text-white/60 mb-1 block">Full Name</label>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      placeholder="Enter your name"
+                    />
+                  ) : (
+                    <p className="text-white font-medium">{user.full_name || "Not set"}</p>
+                  )}
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="text-sm text-white/60 mb-1 block flex items-center gap-2">
+                    <Mail className="w-4 h-4" />
+                    Email
+                  </label>
+                  <p className="text-white font-medium">{user.email}</p>
+                </div>
+
+                {/* Member Since */}
+                <div>
+                  <label className="text-sm text-white/60 mb-1 block flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    Member Since
+                  </label>
+                  <p className="text-white font-medium">
+                    {new Date(user.created_at).toLocaleDateString('en-US', { 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric' 
+                    })}
+                  </p>
+                </div>
+
+                {/* Edit Actions */}
+                {isEditing && (
+                  <div className="flex gap-2 pt-4">
+                    <button
+                      onClick={handleSave}
+                      disabled={isLoading}
+                      className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-2 px-4 rounded-lg disabled:opacity-50 transition-all"
+                    >
+                      <Save className="w-4 h-4" />
+                      {isLoading ? "Saving..." : "Save"}
+                    </button>
+                    <button
+                      onClick={handleCancel}
+                      disabled={isLoading}
+                      className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+              <h3 className="text-lg font-bold text-white mb-4">Quick Actions</h3>
+              <div className="space-y-2">
+                <Link
+                  href="/history"
+                  className="flex items-center gap-3 p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-all"
+                >
+                  <Activity className="w-5 h-5 text-purple-300" />
+                  <span className="text-white">View History</span>
+                </Link>
+                <button
+                  onClick={() => {
+                    logout();
+                    toast.info("Logged out successfully");
+                    router.push("/login");
+                  }}
+                  className="w-full flex items-center gap-3 p-3 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all text-left"
+                >
+                  <ArrowLeft className="w-5 h-5 text-red-300" />
+                  <span className="text-white">Logout</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Statistics */}
+          <div className="lg:col-span-2 space-y-6">
+            <h2 className="text-2xl font-bold text-white">Translation Statistics</h2>
+
+            {statsLoading ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+              </div>
+            ) : stats ? (
+              <>
+                {/* Stats Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Total Translations */}
+                  <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-white/60 text-sm font-medium">Total Translations</h3>
+                      <Activity className="w-5 h-5 text-purple-400" />
+                    </div>
+                    <p className="text-3xl font-bold text-white">{stats.total_translations}</p>
+                  </div>
+
+                  {/* Success Rate */}
+                  <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-white/60 text-sm font-medium">Success Rate</h3>
+                      <TrendingUp className="w-5 h-5 text-green-400" />
+                    </div>
+                    <p className="text-3xl font-bold text-white">{stats.success_rate.toFixed(1)}%</p>
+                    <p className="text-sm text-white/60 mt-1">
+                      {stats.completed} completed, {stats.failed} failed
+                    </p>
+                  </div>
+
+                  {/* Average Duration */}
+                  <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-white/60 text-sm font-medium">Avg. Duration</h3>
+                      <Clock className="w-5 h-5 text-yellow-400" />
+                    </div>
+                    <p className="text-3xl font-bold text-white">
+                      {stats.avg_duration_ms ? `${Math.round(stats.avg_duration_ms)}ms` : 'N/A'}
+                    </p>
+                  </div>
+
+                  {/* Total Processing Time */}
+                  <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-white/60 text-sm font-medium">Total Time</h3>
+                      <Clock className="w-5 h-5 text-pink-400" />
+                    </div>
+                    <p className="text-3xl font-bold text-white">
+                      {(stats.total_duration_ms / 1000).toFixed(1)}s
+                    </p>
+                  </div>
+                </div>
+
+                {/* Visual Stats */}
+                <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                  <h3 className="text-lg font-bold text-white mb-4">Translation Breakdown</h3>
+                  <div className="space-y-4">
+                    {/* Success Bar */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-white/80">Completed</span>
+                        <span className="text-sm font-semibold text-green-400">{stats.completed}</span>
+                      </div>
+                      <div className="w-full bg-white/10 rounded-full h-3 overflow-hidden">
+                        <div 
+                          className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full transition-all duration-500"
+                          style={{ width: `${stats.total_translations > 0 ? (stats.completed / stats.total_translations) * 100 : 0}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Failed Bar */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-white/80">Failed</span>
+                        <span className="text-sm font-semibold text-red-400">{stats.failed}</span>
+                      </div>
+                      <div className="w-full bg-white/10 rounded-full h-3 overflow-hidden">
+                        <div 
+                          className="bg-gradient-to-r from-red-500 to-red-400 h-full rounded-full transition-all duration-500"
+                          style={{ width: `${stats.total_translations > 0 ? (stats.failed / stats.total_translations) * 100 : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-12 text-center">
+                <Activity className="w-16 h-16 text-white/40 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-white mb-2">No Statistics Yet</h3>
+                <p className="text-white/60 mb-6">Start translating code to see your statistics here</p>
+                <Link
+                  href="/"
+                  className="inline-block px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold rounded-lg transition-all duration-200"
+                >
+                  Translate Code
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="backdrop-blur-sm bg-white/5 border-t border-white/10 py-4 mt-8">
+        <div className="container mx-auto px-4 text-center text-sm text-white/60">
+          <p>Powered by {getLLMInfo().name} • Iowa State University COMS 4020</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

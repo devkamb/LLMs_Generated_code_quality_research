@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
 import { detectLanguage } from "@/lib/language-detection";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History } from "lucide-react";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User } from "lucide-react";
 import Link from "next/link";
 import { translateCode, type TranslateResponse } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
+import { getLLMInfo } from "@/lib/llm-info";
 
 export default function Home() {
   const router = useRouter();
@@ -118,6 +119,13 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <User className="w-4 h-4" />
+                Profile
+              </Link>
               <Link
                 href="/history"
                 className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
@@ -250,7 +258,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="backdrop-blur-sm bg-white/5 border-t border-white/10 py-4 mt-8">
         <div className="container mx-auto px-4 text-center text-sm text-white/60">
-          <p>Powered by Llama 3.2 via OpenRouter • Iowa State University COMS 4020</p>
+          <p>Powered by {getLLMInfo().name} • Iowa State University COMS 4020</p>
         </div>
       </footer>
     </div>
