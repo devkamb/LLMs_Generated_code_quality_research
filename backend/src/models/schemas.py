@@ -52,17 +52,17 @@ class TranslationResponse(AppBaseModel):
     model_used: Optional[str]
     reasoning_level: Optional[str]
     run_id: Optional[str]
-    duration_ms: Optional[str]
+    duration_ms: Optional[int]  # Changed from str to int to match database
     params: Optional[Dict[str, Any]]
     status: str
     error_message: Optional[str]
     
-    # Metrics from research system
-    loc_difference: Optional[str]
+    # Metrics from research system (match database types)
+    loc_difference: Optional[int]  # Changed from str to int
     levenshtein_similarity: Optional[str]
-    cyclomatic_complexity: Optional[str]
+    cyclomatic_complexity: Optional[int]  # Changed from str to int
     readability_score: Optional[str]
-    duplication_redundancy: Optional[str]
+    # duplication_redundancy removed - not in database model
     
     created_at: datetime
     

@@ -44,7 +44,7 @@ export interface User {
 }
 
 export const translateCode = async (req: TranslateRequest, token: string): Promise<TranslateResponse> => {
-  const response = await fetch(`${API_BASE_URL}/translate`,
+  const response = await fetch(`${API_BASE_URL}/translate/`,
     {
       method: "POST",
       headers: {
@@ -55,7 +55,8 @@ export const translateCode = async (req: TranslateRequest, token: string): Promi
     }
   );
   if (!response.ok) {
-    throw new Error("Failed to translate code");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to translate code");
   }
   return response.json();
 };
@@ -159,7 +160,7 @@ export interface TranslationHistoryResponse {
 }
 
 export const getTranslationHistory = async (token: string, page: number = 1, per_page: number = 10): Promise<TranslationHistoryResponse> => {
-  const response = await fetch(`${API_BASE_URL}/translations?page=${page}&per_page=${per_page}`,
+  const response = await fetch(`${API_BASE_URL}/translations/?page=${page}&per_page=${per_page}`,
     {
       headers: {
         "Authorization": `Bearer ${token}`,

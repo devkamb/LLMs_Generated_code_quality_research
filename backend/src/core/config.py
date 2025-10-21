@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     
     openai_api_key: Optional[str] = None
     
+    # LLM Provider Configuration
+    llm_provider: str = "groq"
+    groq_api_key: Optional[str] = None
+    groq_model_name: str = "llama-3.1-8b-instant"
+    
     class Config:
         env_file = ".env"
         case_sensitive = False

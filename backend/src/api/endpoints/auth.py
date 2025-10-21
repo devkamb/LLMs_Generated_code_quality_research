@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from datetime import datetime
 from ...models import schemas
 from ...models.database import get_db
 from ...core.security import create_access_token, verify_password
@@ -21,6 +22,12 @@ def login_for_access_token(db: Session = Depends(get_db), form_data: OAuth2Passw
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
+    # Update last_login timestamp
+    user.last_login = datetime.utcnow()
+    db.commit()
+    db.refresh(user)
+    
     access_token = create_access_token(
         data={"sub": user.email}
     )
