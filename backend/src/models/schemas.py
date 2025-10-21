@@ -33,14 +33,6 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Optional[str] = None
 
-class TranslationCreate(AppBaseModel):
-    source_code: str = Field(..., description="Source code to translate")
-    source_lang: Optional[str] = Field(None, description="Source language/framework")
-    target_lang: str = Field(..., description="Target language/framework")
-    model_used: Optional[str] = Field("gpt-4", description="AI model to use")
-    reasoning_level: Optional[str] = Field("low", description="Reasoning level")
-    prompt_template: Optional[str] = Field("base", description="Prompt template")
-
     pass
 
 class TranslationResponse(AppBaseModel):
@@ -77,24 +69,17 @@ class TranslationListResponse(AppBaseModel):
 
     pass
 
-class TranslateAPIRequest(AppBaseModel):
-    source: str
-    source_lang: Optional[str] = None
-    target_lang: str
+class GenerationRequest(BaseModel):
+    code: str
+    target_framework: str
+    source_framework: Optional[str] = None
+    encrypted_api_key: str
+    encryption_key: str
 
-    pass
-
-class TranslateAPIResponse(AppBaseModel):
-    translated: str
-    detected_lang: str  
-    target_lang: str
-    model: str
-    prompt: str
-    params: Dict[str, Any]
-    run_id: str
-    duration_ms: int
-
-    pass
+class GenerationResponse(BaseModel):
+    generated_code: str
+    target_framework: str
+    source_framework: Optional[str] = None
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
