@@ -8,7 +8,7 @@ import stat
 
 APP_NAME = "framework_translator"
 APP_AUTHOR = "strasta"
-BACKEND_URL = "https://code-translation-backend-283805296028.us-central1.run.app"
+BACKEND_URL = "https://code-translation-api-283805296028.us-central1.run.app/api/v1"
 
 # Session state (in-memory, resets on CLI restart)
 _session_logged_in = False
