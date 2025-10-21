@@ -13,7 +13,7 @@ export interface TranslateResponse {
   target_lang: string;
   model: string;
   prompt: string;
-  params: { [key: string]: any };
+  params: Record<string, unknown>;
   run_id: string;
   duration_ms: number;
 }
@@ -82,7 +82,7 @@ export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
       if (body?.detail) {
         throw new Error(typeof body.detail === 'string' ? body.detail : 'Login failed');
       }
-    } catch (_) {
+    } catch {
       /* ignore parsing failure */
     }
     throw new Error("Failed to login");
@@ -90,7 +90,7 @@ export const loginUser = async (credentials: LoginRequest): Promise<Token> => {
   return response.json();
 };
 
-export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
+export const registerUser = async (userInfo: RegisterRequest): Promise<unknown> => {
   const response = await fetch(`${API_BASE_URL}/users/register`,
     {
       method: "POST",
@@ -104,10 +104,11 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
     // Attempt to extract FastAPI validation error details
     try {
       const errBody = await response.json();
+      console.error('Registration error response:', errBody); // Add logging
       if (errBody?.detail) {
         if (Array.isArray(errBody.detail)) {
           // Pydantic validation errors array
-            const messages = errBody.detail.map((d: any) => {
+            const messages = errBody.detail.map((d: Record<string, unknown>) => {
               const loc = Array.isArray(d.loc) ? d.loc.join('.') : d.loc;
               return `${loc}: ${d.msg}`;
             }).join('\n');
@@ -116,9 +117,14 @@ export const registerUser = async (userInfo: RegisterRequest): Promise<any> => {
           throw new Error(errBody.detail);
         }
       }
-      throw new Error("Failed to register");
+      // If no detail field, throw with status info
+      throw new Error(`Registration failed: ${response.status} ${response.statusText}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Failed to register';
+      if (e instanceof Error && e.message.startsWith('Registration failed:')) {
+        throw e; // Re-throw our formatted error
+      }
+      // If JSON parsing failed, create error with status info
+      const msg = `Registration failed: ${response.status} ${response.statusText}`;
       throw new Error(msg);
     }
   }
