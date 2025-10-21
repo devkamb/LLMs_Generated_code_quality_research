@@ -15,6 +15,11 @@ class UserCreate(UserBase):
     full_name: Optional[str] = None
     password: str = Field(..., min_length=8)
 
+class UserUpdate(AppBaseModel):
+    """Schema for updating user profile"""
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = None
+
 class UserResponse(UserBase):
     id: UUID
     full_name: Optional[str] = None
@@ -122,3 +127,32 @@ class DatabaseStatusResponse(AppBaseModel):
     version: Optional[str] = None
 
     pass
+
+
+# Password Reset schemas
+class PasswordResetRequest(AppBaseModel):
+    """Request to send password reset PIN"""
+    email: EmailStr
+
+
+class VerifyPinRequest(AppBaseModel):
+    """Verify the 6-digit PIN code"""
+    email: EmailStr
+    pin: str = Field(..., min_length=6, max_length=6, description="6-digit PIN code")
+
+
+class ResetPasswordRequest(AppBaseModel):
+    """Reset password with verified token"""
+    reset_token: str = Field(..., description="Reset token from PIN verification")
+    new_password: str = Field(..., min_length=8, description="New password (min 8 characters)")
+
+
+# Translation Statistics schema
+class TranslationStats(AppBaseModel):
+    """Statistics about user's translations"""
+    total_translations: int
+    completed: int
+    failed: int
+    success_rate: float
+    total_duration_ms: int
+    avg_duration_ms: float

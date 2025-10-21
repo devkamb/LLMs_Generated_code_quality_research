@@ -31,6 +31,23 @@ class User(Base):
     # Relationship to translations
     translations = relationship("Translation", back_populates="user", cascade="all, delete-orphan")
 
+
+class PasswordReset(Base):
+    """Password reset tokens with 6-digit PIN codes."""
+    __tablename__ = "password_resets"
+    
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False)
+    email = Column(String(255), nullable=False, index=True)
+    pin_code = Column(String(6), nullable=False)  # 6-digit PIN
+    used = Column(Boolean, default=False)  # Changed from is_used to used
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # Relationship to user
+    user = relationship("User")
+
+
 class Translation(Base):
     """Translation model for storing code translation requests and results."""
     __tablename__ = "translations"

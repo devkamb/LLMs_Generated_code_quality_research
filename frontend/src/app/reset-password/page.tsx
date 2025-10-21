@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      await resetPassword({ token, new_password: newPassword });
+      await resetPassword({ reset_token: token, new_password: newPassword });
       setResetSuccess(true);
       toast.success("Password reset successfully!");
     } catch (error) {

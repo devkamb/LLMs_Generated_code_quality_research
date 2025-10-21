@@ -243,8 +243,25 @@ export const requestPasswordReset = async (email: string): Promise<{ message: st
   return response.json();
 };
 
+export const verifyResetPin = async (email: string, pin: string): Promise<{ reset_token: string; message: string }> => {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-reset-pin`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, pin }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Invalid or expired PIN");
+  }
+  return response.json();
+};
+
 export interface ResetPasswordRequest {
-  token: string;
+  reset_token: string;
   new_password: string;
 }
 

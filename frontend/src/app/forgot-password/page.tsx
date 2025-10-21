@@ -27,51 +27,17 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
     try {
       await requestPasswordReset(email);
-      setEmailSent(true);
-      toast.success("Password reset email sent!");
+      toast.success("PIN code sent! Check your terminal/console");
+      // Navigate to verify PIN page
+      router.push(`/verify-pin?email=${encodeURIComponent(email)}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to send reset email");
+      toast.error(error instanceof Error ? error.message : "Failed to send reset code");
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (emailSent) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
-        <div className="w-full max-w-md">
-          {/* Success State */}
-          <div className="backdrop-blur-sm bg-white/10 border border-white/20 rounded-2xl p-8 shadow-2xl text-center">
-            <div className="inline-flex items-center justify-center p-4 bg-green-500/20 rounded-full mb-6">
-              <CheckCircle2 className="w-12 h-12 text-green-400" />
-            </div>
-            <h1 className="text-3xl font-bold text-white mb-3">Check Your Email</h1>
-            <p className="text-purple-200 mb-6">
-              We've sent a password reset link to <span className="font-semibold text-white">{email}</span>
-            </p>
-            <p className="text-sm text-white/60 mb-8">
-              If you don't see the email, check your spam folder or try again.
-            </p>
-            <div className="space-y-3">
-              <Link
-                href="/login"
-                className="block w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 shadow-lg shadow-purple-500/25"
-              >
-                Back to Login
-              </Link>
-              <button
-                onClick={() => setEmailSent(false)}
-                className="w-full text-sm text-purple-300 hover:text-purple-200 transition-colors"
-              >
-                Send another email
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // Remove the success state UI since we redirect immediately
   return (
     <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
       <div className="w-full max-w-md">
