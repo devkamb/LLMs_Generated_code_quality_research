@@ -1,36 +1,38 @@
----
 image: python:3.12
 
-stages:
-  - validate
+stages: [validate]
 
 validate-jsonl:
   stage: validate
   script:
     - echo "Checking CSV headers..."
-    - python3 - <<'PY'
-import csv
-with open('fine-tuning/data/jax_samples_vennela_v3.csv', newline='', encoding='utf-8') as f:
-    r = csv.DictReader(f)
-    required = {'prompt','generated_code'}
-    assert required.issubset(set(r.fieldnames or [])), f"Missing columns: {r.fieldnames}"
-print("CSV headers OK")
-PY
+    - |
+      python3 - <<'PY'
+      import csv
+      with open('fine-tuning/data/jax_samples_vennela_v3.csv', newline='', encoding='utf-8') as f:
+          r = csv.DictReader(f)
+          required = {'prompt','generated_code'}
+          assert required.issubset(set(r.fieldnames or [])), f"Missing columns: {r.fieldnames}"
+      print("CSV headers OK")
+      PY
 
     - echo "Validating JSONL lines..."
-    - python3 - <<'PY'
-import json, sys, pathlib
-paths = [
-    'fine-tuning/jsonl/training_data_jax_vennela.jsonl',
-    'fine-tuning/jsonl/validation_data_jax_vennela.jsonl',
-]
-for p in paths:
-    pth = pathlib.Path(p)
-    if not pth.exists():
-        print(f"ERROR: {p} not found", file=sys.stderr); sys.exit(1)
-    with pth.open('r', encoding='utf-8') as f:
-        for i, line in enumerate(f, 1):
-            try: json.loads(line)
-            except Exception as e: raise SystemExit(f"{p}:{i}: invalid JSONL -> {e}")
-    print(p, "OK")
-PY
+    - |
+      python3 - <<'PY'
+      import json, sys, pathlib
+      paths = [
+          'fine-tuning/jsonl/training_data_jax_vennela.jsonl',
+          'fine-tuning/jsonl/validation_data_jax_vennela.jsonl',
+      ]
+      for p in paths:
+          pth = pathlib.Path(p)
+          if not pth.exists():
+              print(f"ERROR: {p} not found", file=sys.stderr); sys.exit(1)
+          with pth.open('r', encoding='utf-8') as f:
+              for i, line in enumerate(f, 1):
+                  try:
+                      json.loads(line)
+                  except Exception as e:
+                      raise SystemExit(f"{p}:{i}: invalid JSONL -> {e}")
+          print(p, "OK")
+      PY
