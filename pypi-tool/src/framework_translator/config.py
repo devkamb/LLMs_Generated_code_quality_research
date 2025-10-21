@@ -8,6 +8,10 @@ import stat
 
 APP_NAME = "framework_translator"
 APP_AUTHOR = "strasta"
+BACKEND_URL = "https://code-translation-backend-283805296028.us-central1.run.app"
+
+# Session state (in-memory, resets on CLI restart)
+_session_logged_in = False
 
 def _config_path() -> Path:
     cfg_dir = Path(user_config_dir(APP_NAME, APP_AUTHOR))
@@ -73,3 +77,16 @@ def check_first_run() -> None:
         print("Use `ft help` to see available commands.")
         cfg["first_run"] = False
         save_config(cfg)
+
+def is_logged_in_session() -> bool:
+    """Check if user is logged in for this session"""
+    return _session_logged_in
+
+def set_session_logged_in(status: bool) -> None:
+    """Set session login status"""
+    global _session_logged_in
+    _session_logged_in = status
+
+def get_backend_url() -> str:
+    """Get the backend API URL"""
+    return BACKEND_URL

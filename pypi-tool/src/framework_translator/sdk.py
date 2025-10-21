@@ -9,9 +9,11 @@ Set your OpenAI API key as an environment variable:
 """
 
 from typing import Optional
-from .config import get_api_key
+from .config import get_api_key, is_logged_in_session, set_session_logged_in
 from .model import translate_code
 from .framework import registry, Framework
+from .api_client import api_client
+import requests
 
 
 def is_authenticated() -> bool:
@@ -22,6 +24,57 @@ def is_authenticated() -> bool:
         bool: True if API key is configured, False otherwise
     """
     return get_api_key() is not None
+
+
+def is_logged_in() -> bool:
+    """
+    Check if user is logged into the backend service for this session.
+    
+    Returns:
+        bool: True if logged in, False otherwise
+    """
+    return is_logged_in_session()
+
+
+def login() -> bool:
+    """
+    Login to the backend service using stored API key.
+    
+    Returns:
+        bool: True if login successful, False otherwise
+        
+    Raises:
+        RuntimeError: If API key is not configured
+    """
+    if not is_authenticated():
+        raise RuntimeError("OpenAI API key not configured. Set OPENAI_API_KEY environment variable or run 'ft init' first.")
+    
+    try:
+        api_key = get_api_key()
+        api_client.login(api_key)
+        set_session_logged_in(True)
+        return True
+    except requests.RequestException:
+        return False
+
+
+def login(username: str, password: str) -> bool:
+    """
+    Login to the backend service using username and password.
+    
+    Args:
+        username (str): User's username/email
+        password (str): User's password
+    
+    Returns:
+        bool: True if login successful, False otherwise
+    """
+    try:
+        api_client.login(username, password)
+        set_session_logged_in(True)
+        return True
+    except requests.RequestException:
+        return False
 
 
 def translate(
@@ -41,22 +94,26 @@ def translate(
         str: The translated code
         
     Raises:
-        RuntimeError: If API key is not configured
+        RuntimeError: If API key is not configured or user is not logged in
         ValueError: If target framework is not supported
         Exception: If translation fails
     """
     if not is_authenticated():
         raise RuntimeError("OpenAI API key not configured. Set OPENAI_API_KEY environment variable or run 'ft init' first.")
     
-    # Get framework instance
+    if not is_logged_in():
+        raise RuntimeError("Not logged in. Run 'ft login' or call login() first.")
+    
+    # Get framework instance to validate
     target_framework_obj = registry.get_framework_by_name(target_framework)
     if not target_framework_obj:
-        supported = registry.get_supported_frameworks("ml")  # Assuming ml group for now
+        supported = registry.get_supported_frameworks("ml")
         raise ValueError(f"Unsupported target framework: {target_framework}. Supported: {supported}")
     
-    return translate_code(
-        framework_code=code,
-        target_framework=target_framework_obj,
+    # Use backend API instead of direct translation
+    return api_client.translate_code(
+        code=code,
+        target_framework=target_framework,
         source_framework=source_framework
     )
 
