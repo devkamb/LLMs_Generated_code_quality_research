@@ -2,6 +2,29 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Prerequisites
+
+- Node.js 18+ 
+- npm, yarn, pnpm, or bun
+
+### Environment Setup
+
+1. **Copy the environment template:**
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. **Configure your local environment:**
+   Edit `.env.local` and update the values as needed:
+   ```bash
+   # Update this to point to your backend server
+   NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+   ```
+
+   > **Note:** `.env.local` is git-ignored and should never be committed. Use `.env.example` as a template.
+
+### Running the Development Server
+
 First, run the development server:
 
 ```bash

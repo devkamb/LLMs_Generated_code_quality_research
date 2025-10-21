@@ -1,4 +1,5 @@
-const API_BASE_URL = "https://code-translation-api-283805296028.us-central1.run.app/api/v1"
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || "30000", 10);
 
 export interface TranslateRequest {
   source: string;
@@ -43,7 +44,7 @@ export interface User {
 }
 
 export const translateCode = async (req: TranslateRequest, token: string): Promise<TranslateResponse> => {
-  const response = await fetch(`${API_BASE_URL}/translate`,
+  const response = await fetch(`${API_BASE_URL}/translate/`,
     {
       method: "POST",
       headers: {
@@ -54,7 +55,8 @@ export const translateCode = async (req: TranslateRequest, token: string): Promi
     }
   );
   if (!response.ok) {
-    throw new Error("Failed to translate code");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to translate code");
   }
   return response.json();
 };
@@ -139,6 +141,172 @@ export const getUserProfile = async (token: string): Promise<User> => {
   );
   if (!response.ok) {
     throw new Error("Failed to fetch user profile");
+  }
+  return response.json();
+};
+
+export interface Translation {
+  id: string;
+  source_code: string;
+  source_lang: string | null;
+  target_lang: string;
+  translated_code: string | null;
+  model_used: string | null;
+  status: string;
+  created_at: string;
+  run_id: string | null;
+  duration_ms: number | null;
+}
+
+export interface TranslationHistoryResponse {
+  translations: Translation[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
+export const getTranslationHistory = async (token: string, page: number = 1, per_page: number = 10): Promise<TranslationHistoryResponse> => {
+  const response = await fetch(`${API_BASE_URL}/translations/?page=${page}&per_page=${per_page}`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch translation history");
+  }
+  return response.json();
+};
+
+export const deleteTranslation = async (token: string, translationId: string): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/translations/${translationId}`,
+    {
+      method: "DELETE",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete translation");
+  }
+};
+
+export const deleteAllTranslations = async (token: string): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/translations/`,
+    {
+      method: "DELETE",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete all translations");
+  }
+};
+
+export interface UpdateUserRequest {
+  full_name?: string;
+  email?: string;
+}
+
+export const updateUserProfile = async (token: string, updates: UpdateUserRequest): Promise<User> => {
+  const response = await fetch(`${API_BASE_URL}/users/me`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(updates),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update profile");
+  }
+  return response.json();
+};
+
+export const requestPasswordReset = async (email: string): Promise<{ message: string }> => {
+  const response = await fetch(`${API_BASE_URL}/auth/request-password-reset`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to request password reset");
+  }
+  return response.json();
+};
+
+export const verifyResetPin = async (email: string, pin: string): Promise<{ reset_token: string; message: string }> => {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-reset-pin`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, pin }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Invalid or expired PIN");
+  }
+  return response.json();
+};
+
+export interface ResetPasswordRequest {
+  reset_token: string;
+  new_password: string;
+}
+
+export const resetPassword = async (data: ResetPasswordRequest): Promise<{ message: string }> => {
+  const response = await fetch(`${API_BASE_URL}/auth/reset-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to reset password");
+  }
+  return response.json();
+};
+
+export interface TranslationStats {
+  total_translations: number;
+  completed: number;
+  failed: number;
+  success_rate: number;
+  total_duration_ms: number;
+  avg_duration_ms: number;
+}
+
+export const getTranslationStats = async (token: string): Promise<TranslationStats> => {
+  const response = await fetch(`${API_BASE_URL}/translations/stats`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch translation statistics");
   }
   return response.json();
 };

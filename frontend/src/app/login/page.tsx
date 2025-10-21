@@ -1,29 +1,48 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useAppStore } from "@/store/store";
+import { useToast } from "@/components/Toast";
+import { loginSchema, type LoginFormData } from "@/lib/validations";
 import { Code2, Mail, Lock, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, isAuthenticated } = useAppStore();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const toast = useToast();
+  
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await login({ username: email, password });
+  const onSubmit = async (data: LoginFormData) => {
+    await login({ username: data.email, password: data.password });
   };
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/");
+      toast.success("Login successful! Redirecting...");
+      setTimeout(() => router.push("/"), 500);
     }
-  }, [isAuthenticated, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
@@ -39,7 +58,7 @@ export default function LoginPage() {
 
         {/* Login Form */}
         <div className="backdrop-blur-sm bg-white/10 border border-white/20 rounded-2xl p-8 shadow-2xl">
-          <form className="space-y-6" onSubmit={handleSubmit}>
+          <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium text-white">
                 Email Address
@@ -50,12 +69,13 @@ export default function LoginPage() {
                   id="email"
                   type="email"
                   placeholder="you@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...register("email")}
                   className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
                 />
               </div>
+              {errors.email && (
+                <p className="text-red-400 text-sm mt-1">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -63,7 +83,7 @@ export default function LoginPage() {
                 <label htmlFor="password" className="text-sm font-medium text-white">
                   Password
                 </label>
-                <Link href="#" className="text-sm text-purple-300 hover:text-purple-200 transition-colors">
+                <Link href="/forgot-password" className="text-sm text-purple-300 hover:text-purple-200 transition-colors">
                   Forgot password?
                 </Link>
               </div>
@@ -73,19 +93,14 @@ export default function LoginPage() {
                   id="password"
                   type="password"
                   placeholder="••••••••"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register("password")}
                   className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
                 />
               </div>
+              {errors.password && (
+                <p className="text-red-400 text-sm mt-1">{errors.password.message}</p>
+              )}
             </div>
-
-            {error && (
-              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm">
-                <strong>Error:</strong> {error}
-              </div>
-            )}
 
             <Button
               type="submit"
