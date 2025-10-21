@@ -25,6 +25,16 @@ def get_llm_config():
             "temperature": 0,
             "max_tokens": 1200
         }
+    elif settings.llm_provider == "openai":
+        return {
+            "provider": "openai",
+            "api_key": settings.openai_api_key,
+            "base_url": "https://api.openai.com/v1",
+            "model": settings.openai_model_name,
+            "timeout": 60,
+            "temperature": 0,
+            "max_tokens": 2000
+        }
     else:  # openrouter
         config_path = Path(__file__).parent.parent.parent.parent.parent / "secrets" / "openrouter.json"
         if not config_path.exists():
