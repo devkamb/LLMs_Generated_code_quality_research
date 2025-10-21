@@ -1,4 +1,5 @@
 import requests
+import hashlib
 from typing import Optional, Dict, Any
 from .config import get_backend_url, get_api_key
 
@@ -8,6 +9,12 @@ class APIClient:
     def __init__(self):
         self.base_url = get_backend_url()
         self.session = requests.Session()
+    
+    def _hash_password(self, password: str, username: str) -> str:
+        """Optional: Hash password client-side (if backend supports this)"""
+        # This is only useful if your backend expects pre-hashed passwords
+        salt = username.lower()  # Simple salt using username
+        return hashlib.sha256(f"{password}{salt}".encode()).hexdigest()
     
     def login(self, username: str, password: str) -> Dict[str, Any]:
         """
@@ -26,7 +33,8 @@ class APIClient:
         # Send form data to match backend expectations
         form_data = {
             "username": username,
-            "password": password
+            "password": password  # Keep as plain text since backend expects it
+            # "password": self._hash_password(password, username)  # Only if backend supports hashed passwords
         }
         
         response = self.session.post(

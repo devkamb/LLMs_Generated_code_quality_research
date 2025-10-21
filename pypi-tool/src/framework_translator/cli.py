@@ -74,6 +74,13 @@ def cmd_init(args: argparse.Namespace) -> int:
 def cmd_login(args: argparse.Namespace) -> int:
     print(colored("Login: Framework Translator", "green"))
     
+    # Check if already logged in
+    if is_logged_in_session():
+        print(colored("You are already logged in!", "yellow"))
+        choice = input(colored("Do you want to login with different credentials? (y/N): ", "cyan")).strip().lower()
+        if choice not in ['y', 'yes']:
+            return 0
+    
     print(colored("Don't have an account? Register at:", "yellow"))
     print(colored("https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
     print()
@@ -102,8 +109,14 @@ def cmd_login(args: argparse.Namespace) -> int:
         print(colored("https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
         return 1
 
+def cmd_logout(args: argparse.Namespace) -> int:
+    print(colored("Logout: Framework Translator", "green"))
+    set_session_logged_in(False)
+    print(colored("You have been logged out successfully.", "green"))
+    return 0
+
 def cmd_translate(args: argparse.Namespace) -> int:
-    # Check if user is logged in for this session
+    # Check if user is logged in
     if not is_logged_in_session():
         print(colored("You must login before using the translate feature.", "red"))
         print(colored("Run 'ft login' to authenticate with the backend.", "yellow"))
@@ -189,6 +202,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_login = sub.add_parser("login", help="Login to the backend service.")
     p_login.set_defaults(func=cmd_login)
 
+    p_logout = sub.add_parser("logout", help="Logout from the backend service.")
+    p_logout.set_defaults(func=cmd_logout)
+
     p_tx = sub.add_parser("translate", help="Translate source code to a target framework.")
     p_tx.set_defaults(func=cmd_translate)
 
@@ -200,12 +216,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             p_tx.print_help()
         elif getattr(args, "topic", None) == "login":
             p_login.print_help()
+        elif getattr(args, "topic", None) == "logout":
+            p_logout.print_help()
         else:
             parser.print_help()
         return 0
 
     p_help = sub.add_parser("help", help="Show general help or help for a specific subcommand.")
-    p_help.add_argument("topic", nargs="?", choices=["translate", "login"], help="Subcommand to show help for.")
+    p_help.add_argument("topic", nargs="?", choices=["translate", "login", "logout"], help="Subcommand to show help for.")
     p_help.set_defaults(func=_cmd_help)
 
     args = parser.parse_args(argv)

@@ -36,28 +36,6 @@ def is_logged_in() -> bool:
     return is_logged_in_session()
 
 
-def login() -> bool:
-    """
-    Login to the backend service using stored API key.
-    
-    Returns:
-        bool: True if login successful, False otherwise
-        
-    Raises:
-        RuntimeError: If API key is not configured
-    """
-    if not is_authenticated():
-        raise RuntimeError("OpenAI API key not configured. Set OPENAI_API_KEY environment variable or run 'ft init' first.")
-    
-    try:
-        api_key = get_api_key()
-        api_client.login(api_key)
-        set_session_logged_in(True)
-        return True
-    except requests.RequestException:
-        return False
-
-
 def login(username: str, password: str) -> bool:
     """
     Login to the backend service using username and password.

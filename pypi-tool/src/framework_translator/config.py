@@ -79,13 +79,15 @@ def check_first_run() -> None:
         save_config(cfg)
 
 def is_logged_in_session() -> bool:
-    """Check if user is logged in for this session"""
-    return _session_logged_in
+    """Check if user is logged in (now persistent across sessions)"""
+    cfg = load_config()
+    return cfg.get("logged_in", False)
 
 def set_session_logged_in(status: bool) -> None:
-    """Set session login status"""
-    global _session_logged_in
-    _session_logged_in = status
+    """Set login status (now persistent across sessions)"""
+    cfg = load_config()
+    cfg["logged_in"] = status
+    save_config(cfg)
 
 def get_backend_url() -> str:
     """Get the backend API URL"""
