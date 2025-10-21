@@ -81,18 +81,15 @@ def generate_code_with_openai(
         
         # Make the OpenAI API call
         model = target_config["model"]
-        
-        response = openai_client.chat.completions.create(
+        openai_client = OpenAI()
+        reasoning_level = target_config["reasoning_level"]
+        response = openai_client.responses.create(
             model=model,
-            messages=[
-                {"role": "system", "content": SYSTEM_MSG},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.1,
-            max_tokens=4000
+            reasoning={"effort": reasoning_level},
+            input=prompt,
+            instructions=SYSTEM_MSG,
         )
-        
-        return response.choices[0].message.content.strip()
+        return response.output_text
         
     except Exception as e:
         raise HTTPException(
