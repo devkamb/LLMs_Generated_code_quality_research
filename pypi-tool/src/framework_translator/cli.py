@@ -111,6 +111,7 @@ def cmd_login(args: argparse.Namespace) -> int:
 
 def cmd_logout(args: argparse.Namespace) -> int:
     print(colored("Logout: Framework Translator", "green"))
+    api_client.logout()  # Clear the stored token
     set_session_logged_in(False)
     print(colored("You have been logged out successfully.", "green"))
     return 0

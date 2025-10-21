@@ -1,7 +1,7 @@
 import requests
 import hashlib
 from typing import Optional, Dict, Any
-from .config import get_backend_url, get_api_key
+from .config import get_backend_url, get_api_key, load_config, save_config
 
 class APIClient:
     """Client for communicating with the backend API"""
@@ -9,6 +9,28 @@ class APIClient:
     def __init__(self):
         self.base_url = get_backend_url()
         self.session = requests.Session()
+        self._load_token()
+    
+    def _load_token(self) -> None:
+        """Load stored access token"""
+        cfg = load_config()
+        token = cfg.get("access_token")
+        if token:
+            self.session.headers.update({"Authorization": f"Bearer {token}"})
+    
+    def _save_token(self, token: str) -> None:
+        """Save access token to config"""
+        cfg = load_config()
+        cfg["access_token"] = token
+        save_config(cfg)
+        self.session.headers.update({"Authorization": f"Bearer {token}"})
+    
+    def _clear_token(self) -> None:
+        """Clear stored access token"""
+        cfg = load_config()
+        cfg.pop("access_token", None)
+        save_config(cfg)
+        self.session.headers.pop("Authorization", None)
     
     def _hash_password(self, password: str, username: str) -> str:
         """Optional: Hash password client-side (if backend supports this)"""
@@ -33,13 +55,12 @@ class APIClient:
         # Send form data to match backend expectations
         form_data = {
             "username": username,
-            "password": password  # Keep as plain text since backend expects it
-            # "password": self._hash_password(password, username)  # Only if backend supports hashed passwords
+            "password": password
         }
         
         response = self.session.post(
             f"{self.base_url}/auth/login",
-            data=form_data,  # Use data instead of json
+            data=form_data,
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             timeout=30
         )
@@ -56,7 +77,17 @@ class APIClient:
                 pass
             raise requests.RequestException("Failed to login")
         
-        return response.json()
+        # Extract and save the access token
+        token_data = response.json()
+        access_token = token_data.get("access_token")
+        if access_token:
+            self._save_token(access_token)
+        
+        return token_data
+    
+    def logout(self) -> None:
+        """Clear stored authentication token"""
+        self._clear_token()
     
     def translate_code(
         self,
