@@ -12,7 +12,6 @@ from .config import (
     set_session_logged_in,
     get_api_key,
 )
-from .model import translate_code
 from .framework import registry
 from .api_client import api_client
 from termcolor import colored

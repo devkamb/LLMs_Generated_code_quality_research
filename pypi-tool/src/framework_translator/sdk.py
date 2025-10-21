@@ -10,7 +10,6 @@ Set your OpenAI API key as an environment variable:
 
 from typing import Optional
 from .config import get_api_key, is_logged_in_session, set_session_logged_in
-from .model import translate_code
 from .framework import registry, Framework
 from .api_client import api_client
 import requests
