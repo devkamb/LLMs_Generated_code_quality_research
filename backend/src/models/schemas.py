@@ -96,6 +96,10 @@ class TranslateAPIResponse(AppBaseModel):
 
     pass
 
+# Backwards-compatibility aliases expected by existing endpoints
+TranslateRequest = TranslateAPIRequest
+TranslateResponse = TranslateAPIResponse
+
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
     success: bool

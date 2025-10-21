@@ -137,3 +137,37 @@ export const getUserProfile = async (token: string): Promise<User> => {
   }
   return response.json();
 };
+
+export interface Translation {
+  id: string;
+  source_code: string;
+  source_lang: string | null;
+  target_lang: string;
+  translated_code: string | null;
+  model_used: string | null;
+  status: string;
+  created_at: string;
+  run_id: string | null;
+  duration_ms: number | null;
+}
+
+export interface TranslationHistoryResponse {
+  translations: Translation[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
+export const getTranslationHistory = async (token: string, page: number = 1, per_page: number = 10): Promise<TranslationHistoryResponse> => {
+  const response = await fetch(`${API_BASE_URL}/translations?page=${page}&per_page=${per_page}`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch translation history");
+  }
+  return response.json();
+};

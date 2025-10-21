@@ -1,0 +1,257 @@
+'use client';
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAppStore } from "@/store/store";
+import { getTranslationHistory, type Translation } from "@/lib/api";
+import { useToast } from "@/components/Toast";
+import { Code2, ArrowLeft, Calendar, Clock, CheckCircle2, XCircle, Loader2, Search, Filter } from "lucide-react";
+import Link from "next/link";
+
+export default function HistoryPage() {
+  const router = useRouter();
+  const { isAuthenticated, token } = useAppStore();
+  const toast = useToast();
+  
+  const [translations, setTranslations] = useState<Translation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    loadHistory();
+  }, [isAuthenticated, router, currentPage]);
+
+  const loadHistory = async () => {
+    if (!token) return;
+    
+    setIsLoading(true);
+    try {
+      const data = await getTranslationHistory(token, currentPage, 10);
+      setTranslations(data.translations);
+      setTotalPages(Math.ceil(data.total / data.per_page));
+    } catch (error) {
+      toast.error("Failed to load translation history");
+      console.error(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const filteredTranslations = translations.filter((translation) => {
+    const matchesSearch = searchQuery === "" || 
+      translation.source_lang?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      translation.target_lang.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || translation.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleViewDetails = (translation: Translation) => {
+    // Store the translation in the store for viewing
+    useAppStore.setState({
+      sourceCode: translation.source_code,
+      translatedCode: translation.translated_code || "",
+      targetLang: translation.target_lang,
+      detectedLang: translation.source_lang || "—",
+      translationResult: {
+        translated: translation.translated_code || "",
+        detected_lang: translation.source_lang || "Unknown",
+        target_lang: translation.target_lang,
+        model: translation.model_used || "Unknown",
+        prompt: "",
+        params: {},
+        run_id: translation.run_id || "",
+        duration_ms: translation.duration_ms || 0,
+      }
+    });
+    router.push("/results");
+  };
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return (
+    <div className="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen flex flex-col">
+      {/* Header */}
+      <header className="backdrop-blur-sm bg-white/5 border-b border-white/10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link 
+              href="/" 
+              className="flex items-center gap-2 px-4 py-2 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Back to Editor
+            </Link>
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg">
+                <Code2 className="w-5 h-5 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold text-white">Translation History</h1>
+            </div>
+            <div className="w-[140px]" /> {/* Spacer for centering */}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow container mx-auto px-4 py-8">
+        {/* Filters */}
+        <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 mb-6">
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Search */}
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-white/40" />
+              <input
+                type="text"
+                placeholder="Search by language..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 text-white placeholder:text-white/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+
+            {/* Status Filter */}
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-white/40" />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="pl-10 pr-8 py-3 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 appearance-none cursor-pointer"
+              >
+                <option value="all" className="bg-slate-800">All Status</option>
+                <option value="success" className="bg-slate-800">Success</option>
+                <option value="failed" className="bg-slate-800">Failed</option>
+                <option value="pending" className="bg-slate-800">Pending</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Translations List */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-12 h-12 text-purple-400 animate-spin" />
+          </div>
+        ) : filteredTranslations.length === 0 ? (
+          <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-12 text-center">
+            <Code2 className="w-16 h-16 text-white/40 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-white mb-2">No Translations Found</h2>
+            <p className="text-white/60 mb-6">
+              {searchQuery || statusFilter !== "all" 
+                ? "Try adjusting your filters" 
+                : "Start translating code to see your history here"}
+            </p>
+            <Link
+              href="/"
+              className="inline-block px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold rounded-lg transition-all duration-200"
+            >
+              Translate Code
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredTranslations.map((translation) => (
+              <div 
+                key={translation.id}
+                onClick={() => handleViewDetails(translation)}
+                className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all cursor-pointer"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg ${
+                      translation.status === 'success' 
+                        ? 'bg-green-500/20' 
+                        : translation.status === 'failed'
+                        ? 'bg-red-500/20'
+                        : 'bg-yellow-500/20'
+                    }`}>
+                      {translation.status === 'success' ? (
+                        <CheckCircle2 className="w-5 h-5 text-green-400" />
+                      ) : translation.status === 'failed' ? (
+                        <XCircle className="w-5 h-5 text-red-400" />
+                      ) : (
+                        <Loader2 className="w-5 h-5 text-yellow-400" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-sm font-medium">
+                          {translation.source_lang || "Unknown"}
+                        </span>
+                        <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
+                        <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
+                          {translation.target_lang}
+                        </span>
+                      </div>
+                      <p className="text-white/60 text-sm">
+                        {translation.model_used || "Unknown Model"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="flex items-center gap-2 text-white/60 text-sm mb-1">
+                      <Calendar className="w-4 h-4" />
+                      {new Date(translation.created_at).toLocaleDateString()}
+                    </div>
+                    {translation.duration_ms && (
+                      <div className="flex items-center gap-2 text-white/60 text-sm">
+                        <Clock className="w-4 h-4" />
+                        {translation.duration_ms}ms
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="bg-black/20 rounded-lg p-4 overflow-hidden">
+                  <pre className="text-white/80 text-sm font-mono line-clamp-3 whitespace-pre-wrap">
+                    {translation.source_code}
+                  </pre>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mt-8">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-4 py-2 bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-all"
+            >
+              Previous
+            </button>
+            <span className="px-4 py-2 text-white">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-4 py-2 bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-all"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="backdrop-blur-sm bg-white/5 border-t border-white/10 py-4 mt-8">
+        <div className="container mx-auto px-4 text-center text-sm text-white/60">
+          <p>Powered by OpenAI GPT Models • Iowa State University COMS 4020</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

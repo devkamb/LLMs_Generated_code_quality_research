@@ -3,12 +3,15 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
+import { useToast } from "@/components/Toast";
 import { detectLanguage } from "@/lib/language-detection";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut } from "lucide-react";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History } from "lucide-react";
+import Link from "next/link";
 
 export default function Home() {
   const router = useRouter();
   const { isAuthenticated, logout } = useAppStore();
+  const toast = useToast();
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -53,13 +56,25 @@ export default function Home() {
 
   const onTranslate = async () => {
     await handleTranslate();
-    router.push("/results");
+    const state = useAppStore.getState();
+    if (!state.error) {
+      toast.success("Translation completed successfully!");
+      router.push("/results");
+    }
   };
 
   const handleLogout = () => {
     logout();
+    toast.info("Logged out successfully");
     router.push("/login");
   };
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   if (!isAuthenticated) {
     return (
@@ -84,13 +99,22 @@ export default function Home() {
                 <p className="text-sm text-purple-300">AI-Powered Framework Translation</p>
               </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              Logout
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/history"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <History className="w-4 h-4" />
+                History
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Logout
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -185,12 +209,6 @@ export default function Home() {
               )}
             </button>
           </div>
-          
-          {error && (
-            <div className="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm">
-              <strong>Error:</strong> {error}
-            </div>
-          )}
         </div>
 
         {/* View Results Button */}

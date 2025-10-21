@@ -1,33 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useAppStore } from "@/store/store";
+import { useToast } from "@/components/Toast";
+import { registerSchema, type RegisterFormData } from "@/lib/validations";
 import { Code2, User, Mail, Lock, ArrowRight } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, isLoading, error } = useAppStore();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { register: registerUser, isLoading, error } = useAppStore();
+  const toast = useToast();
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await register({ email, password, full_name: fullName });
-      // After store action completes, check if error was set
-      const state = useAppStore.getState();
-      if (!state.error) {
-        router.push("/login");
-      }
-    } catch (_) {
-      // Error already captured in store
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+  });
+
+  const onSubmit = async (data: RegisterFormData) => {
+    await registerUser({ 
+      email: data.email, 
+      password: data.password, 
+      full_name: data.fullName 
+    });
+    
+    // Check if registration was successful
+    const state = useAppStore.getState();
+    if (!state.error) {
+      setRegistrationSuccess(true);
     }
   };
+
+  useEffect(() => {
+    if (registrationSuccess) {
+      toast.success("Account created successfully! Redirecting to login...");
+      setTimeout(() => router.push("/login"), 2000);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registrationSuccess]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
@@ -43,7 +69,7 @@ export default function RegisterPage() {
 
         {/* Register Form */}
         <div className="backdrop-blur-sm bg-white/10 border border-white/20 rounded-2xl p-8 shadow-2xl">
-          <form className="space-y-6" onSubmit={handleSubmit}>
+          <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-2">
               <label htmlFor="fullname" className="text-sm font-medium text-white">
                 Full Name
@@ -54,12 +80,13 @@ export default function RegisterPage() {
                   id="fullname"
                   type="text"
                   placeholder="John Doe"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  {...register("fullName")}
                   className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
                 />
               </div>
+              {errors.fullName && (
+                <p className="text-red-400 text-sm mt-1">{errors.fullName.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -72,12 +99,13 @@ export default function RegisterPage() {
                   id="email"
                   type="email"
                   placeholder="you@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...register("email")}
                   className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
                 />
               </div>
+              {errors.email && (
+                <p className="text-red-400 text-sm mt-1">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -90,19 +118,33 @@ export default function RegisterPage() {
                   id="password"
                   type="password"
                   placeholder="••••••••"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register("password")}
                   className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
                 />
               </div>
+              {errors.password && (
+                <p className="text-red-400 text-sm mt-1">{errors.password.message}</p>
+              )}
             </div>
 
-            {error && (
-              <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-sm whitespace-pre-line">
-                <strong>Error:</strong> {error}
+            <div className="space-y-2">
+              <label htmlFor="confirmPassword" className="text-sm font-medium text-white">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-300" />
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  {...register("confirmPassword")}
+                  className="pl-10 bg-white/5 border-white/20 text-white placeholder:text-white/40 focus:border-purple-500 focus:ring-purple-500"
+                />
               </div>
-            )}
+              {errors.confirmPassword && (
+                <p className="text-red-400 text-sm mt-1">{errors.confirmPassword.message}</p>
+              )}
+            </div>
 
             <Button
               type="submit"
