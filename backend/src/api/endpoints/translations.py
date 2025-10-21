@@ -4,7 +4,7 @@ from sqlalchemy import func
 from typing import List
 
 from ...models.schemas import TranslationResponse, TranslationListResponse
-from ...api.dependencies import get_db, get_current_user
+from ..dependencies import get_db, get_current_user
 from ...models.database import User, Translation
 
 router = APIRouter()
