@@ -89,7 +89,7 @@ def translate(
         raise ValueError(f"Unsupported target framework: {target_framework}. Supported: {supported}")
     
     # Use backend API instead of direct translation
-    return api_client.translate_code(
+    return api_client.generate_code(
         code=code,
         target_framework=target_framework,
         source_framework=source_framework

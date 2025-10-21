@@ -167,8 +167,8 @@ def cmd_translate(args: argparse.Namespace) -> int:
     print(colored(f"Translating code to {target_framework}...", "yellow"))
 
     try:
-        # Use backend API instead of direct OpenAI call
-        output = api_client.translate_code(
+        # Use backend API for generation
+        output = api_client.generate_code(
             code=code,
             target_framework=target_framework,
             source_framework=source_framework

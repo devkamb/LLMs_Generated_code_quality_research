@@ -1,7 +1,7 @@
 import requests
 import hashlib
 from typing import Optional, Dict, Any
-from .config import get_backend_url, get_api_key, load_config, save_config
+from .config import get_backend_url, get_api_key, load_config, save_config, encrypt, get_encryption_key
 
 class APIClient:
     """Client for communicating with the backend API"""
@@ -89,14 +89,14 @@ class APIClient:
         """Clear stored authentication token"""
         self._clear_token()
     
-    def translate_code(
+    def generate_code(
         self,
         code: str,
         target_framework: str,
         source_framework: Optional[str] = None
     ) -> str:
         """
-        Translate code using the backend API
+        Generate code using the backend API
         
         Args:
             code (str): Source code to translate
@@ -104,25 +104,35 @@ class APIClient:
             source_framework (Optional[str]): Source framework name
             
         Returns:
-            str: Translated code
+            str: Generated code
             
         Raises:
-            requests.RequestException: If translation fails
+            requests.RequestException: If generation fails
         """
+        # Get and encrypt the API key for backend
+        api_key = get_api_key()
+        if not api_key:
+            raise requests.RequestException("No API key configured. Run 'ft init' first.")
+        
+        # Encrypt API key for secure transmission
+        encryption_key = get_encryption_key().decode()
+        encrypted_key = encrypt(api_key)
+        
         payload = {
             "code": code,
-            "target_framework": target_framework
+            "target_framework": target_framework,
+            "encrypted_api_key": encrypted_key,
+            "encryption_key": encryption_key
         }
         if source_framework:
             payload["source_framework"] = source_framework
             
         response = self.session.post(
-            f"{self.base_url}/translate",
+            f"{self.base_url}/generate",
             json=payload,
-            timeout=120  # Translation might take longer
+            timeout=120  # Generation might take longer
         )
         response.raise_for_status()
-        return response.json()["translated_code"]
-
+        return response.json()["generated_code"]
 # Global client instance
 api_client = APIClient()
