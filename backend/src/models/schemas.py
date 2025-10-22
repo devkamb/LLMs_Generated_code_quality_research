@@ -78,17 +78,11 @@ class GenerationRequest(BaseModel):
     code: str
     target_framework: str
     source_framework: Optional[str] = None
-    encrypted_api_key: str
-    encryption_key: str
 
 class GenerationResponse(BaseModel):
     generated_code: str
     target_framework: str
     source_framework: Optional[str] = None
-
-# Backwards-compatibility aliases expected by existing endpoints
-TranslateRequest = TranslateAPIRequest
-TranslateResponse = TranslateAPIResponse
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):

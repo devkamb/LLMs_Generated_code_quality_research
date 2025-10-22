@@ -1,7 +1,7 @@
 import requests
 import hashlib
 from typing import Optional, Dict, Any
-from .config import get_backend_url, get_api_key, load_config, save_config, encrypt, get_encryption_key
+from .config import get_backend_url, load_config, save_config
 
 class APIClient:
     """Client for communicating with the backend API"""
@@ -123,20 +123,9 @@ class APIClient:
         if not token:
             raise requests.RequestException("No access token found. Please login first.")
 
-        # Get and encrypt the API key for backend
-        api_key = get_api_key()
-        if not api_key:
-            raise requests.RequestException("No API key configured. Run 'ft init' first.")
-        
-        # Encrypt API key for secure transmission
-        encryption_key = get_encryption_key().decode()
-        encrypted_key = encrypt(api_key)
-        
         payload = {
             "code": code,
             "target_framework": target_framework,
-            "encrypted_api_key": encrypted_key,
-            "encryption_key": encryption_key
         }
         if source_framework:
             payload["source_framework"] = source_framework
@@ -150,6 +139,17 @@ class APIClient:
             json=payload,
             timeout=120
         )
+        
+        # Verbose response logging for debugging
+        print(f"DEBUG: Response Status Code: {response.status_code}")
+        print(f"DEBUG: Response Headers: {dict(response.headers)}")
+        print(f"DEBUG: Response URL: {response.url}")
+        
+        try:
+            response_json = response.json()
+            print(f"DEBUG: Response JSON: {response_json}")
+        except ValueError:
+            print(f"DEBUG: Response Text: {response.text}")
         
         # Handle authentication errors specifically
         if response.status_code == 401:

@@ -6,11 +6,9 @@ import tomllib
 from pathlib import Path
 from .config import (
     load_config,
-    set_api_key,
     check_first_run,
     is_logged_in_session,
     set_session_logged_in,
-    get_api_key,
 )
 from .framework import registry
 from .api_client import api_client
@@ -54,21 +52,37 @@ def _read_code_from_prompt() -> str:
         lines.append(line)
     return "\n".join(lines)
 
-def cmd_init(args: argparse.Namespace) -> int:
-    print(colored("Setup: Framework Translator", "green"))
-    key = getpass(colored("OpenAI API key: ", "cyan"))
-    if not key:
-        print(colored("No API key provided.", "red"), file=sys.stderr)
-        return 1
+def _prompt_with_validation(prompt: str, valid_options: list[str], default: Optional[str] = None) -> str:
+    """Prompt user with validation until a valid option is selected"""
+    while True:
+        response = input(colored(prompt, "cyan")).strip().lower()
+        
+        # Handle default case
+        if not response and default:
+            return default
+        
+        # Check if response is in valid options
+        if response in [opt.lower() for opt in valid_options]:
+            return response
+        
+        print(colored(f"Invalid option '{response}'. Please choose from: {', '.join(valid_options)}", "red"))
 
-    set_api_key(key)
-    _ = load_config() 
-    print(colored("API key saved locally (encrypted and secured).", "green"))
-    print(colored("Next steps:", "yellow"))
-    print(colored("1. Register an account at: https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
-    print(colored("2. Run 'ft login' to authenticate with the backend", "cyan"))
-    print(colored("3. Use 'ft translate' to translate code across frameworks", "cyan"))
-    return 0
+def _prompt_target_framework(group: str) -> str:
+    """Prompt for target framework with validation"""
+    frameworks = get_supported_frameworks(group)
+    while True:
+        target_framework = input(colored(f"Choose a target framework -> Target frameworks supported for group {group} [{', '.join(frameworks)}]: ", "cyan")).strip()
+        
+        if not target_framework:
+            print(colored("Target framework is required.", "red"))
+            continue
+        
+        # Check if framework is valid
+        target_framework_obj = registry.get_framework_by_name(target_framework)
+        if target_framework_obj:
+            return target_framework
+        
+        print(colored(f"Invalid framework '{target_framework}'. Please choose from: {', '.join(frameworks)}", "red"))
 
 def cmd_login(args: argparse.Namespace) -> int:
     print(colored("Login: Framework Translator", "green"))
@@ -123,35 +137,42 @@ def cmd_translate(args: argparse.Namespace) -> int:
         return 1
     
     print(colored("Translate: Framework Translator", "green"))
-    print(colored("Ensure you have run `ft init` to configure your OpenAI API key.", "yellow"))
-    print(colored("WARNING: This operation may incur costs on your OpenAI account based on usage.", "red"))
-    language = input(colored(f"Choose a language -> Languages supported [{', '.join(get_supported_languages())}]: ", "cyan")).strip().lower()
-    if not language:
-        language = "python"
+    
+    # Get language with validation
+    supported_languages = get_supported_languages()
+    language = _prompt_with_validation(
+        f"Choose a language -> Languages supported [{', '.join(supported_languages)}]: ",
+        supported_languages,
+        default="python"
+    )
 
+    # Get source framework (optional, no validation needed)
     source_framework = input(colored("Give us your framework: (Enter to let the model infer): ", "cyan")).strip()
     source_framework = source_framework or None
     
-    group = input(colored(f"Choose a framework group -> Framework groups supported for language {language} [{', '.join(get_supported_groups(language))}]: ", "cyan")).strip().lower()
-    if not group:
-        group = "ml"
+    # Get framework group with validation
+    supported_groups = get_supported_groups(language)
+    group = _prompt_with_validation(
+        f"Choose a framework group -> Framework groups supported for language {language} [{', '.join(supported_groups)}]: ",
+        supported_groups,
+        default="ml"
+    )
 
-    target_framework = input(colored(f"Choose a target framework -> Target frameworks supported for group {group} [{', '.join(get_supported_frameworks(group))}]: ", "cyan")).strip()
-    if not target_framework:
-        print(colored("Target framework is required.", "red"), file=sys.stderr)
-        return 1
-
-    # Get framework instance to validate
-    target_framework_obj = registry.get_framework_by_name(target_framework)
-    if not target_framework_obj:
-        print(colored(f"Unsupported target framework: {target_framework}", "red"), file=sys.stderr)
-        return 1
+    # Get target framework with validation
+    target_framework = _prompt_target_framework(group)
 
     code: str
     print(colored("Provide source code via one of the options:", "yellow"))
     print(colored("1) Paste (end with 'END' on its own line)", "cyan"))
     print(colored("2) File path", "cyan"))
-    choice = input(colored("Select [1/2]: ", "yellow")).strip()
+    
+    # Validate choice input
+    while True:
+        choice = input(colored("Select [1/2]: ", "yellow")).strip()
+        if choice in ["1", "2"]:
+            break
+        print(colored("Invalid choice. Please enter '1' or '2'.", "red"))
+    
     if choice == "2":
         path = input(colored("Enter file path: ", "cyan")).strip()
         try:
@@ -195,9 +216,6 @@ def main(argv: Optional[list[str]] = None) -> int:
     check_first_run()
     parser = argparse.ArgumentParser(prog="ft", description="Translate code across frameworks using an OpenAI fine-tuned model.")
     sub = parser.add_subparsers(dest="command", required=True)
-
-    p_init = sub.add_parser("init", help="Store your OpenAI API key locally (encrypted).")
-    p_init.set_defaults(func=cmd_init)
 
     p_login = sub.add_parser("login", help="Login to the backend service.")
     p_login.set_defaults(func=cmd_login)

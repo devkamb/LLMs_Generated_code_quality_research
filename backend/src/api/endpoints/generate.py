@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from openai import OpenAI
 import os
-from cryptography.fernet import Fernet
 
 from ...models import schemas
 from ...models.database import get_db
@@ -26,19 +25,6 @@ FRAMEWORK_CONFIG = {
     "scikit-learn": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "low"},
 }
 
-def decrypt_api_key(encrypted_key: str, encryption_key: str) -> str:
-    """Decrypt the API key sent from the frontend"""
-    try:
-        key_bytes = encryption_key.encode()
-        fernet = Fernet(key_bytes)
-        decrypted = fernet.decrypt(encrypted_key.encode())
-        return decrypted.decode()
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to decrypt API key: {str(e)}"
-        )
-
 def get_framework_config(framework_name: str) -> dict:
     """Get framework configuration by name"""
     config = FRAMEWORK_CONFIG.get(framework_name.lower())
@@ -53,12 +39,17 @@ def get_framework_config(framework_name: str) -> dict:
 def generate_code_with_openai(
     framework_code: str,
     target_framework: str,
-    source_framework: Optional[str],
-    api_key: str
+    source_framework: Optional[str]
 ) -> str:
     """Generate code using OpenAI API"""
     try:
-        os.environ["OPENAI_API_KEY"] = api_key        
+        # Use environment variable for API key
+        if not os.environ.get("OPENAI_API_KEY"):
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="OpenAI API key not configured on server"
+            )
+        
         # Get target framework configuration
         target_config = get_framework_config(target_framework)
         
@@ -104,9 +95,6 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
-        # Decrypt the API key
-        decrypted_key = decrypt_api_key(request.encrypted_api_key, request.encryption_key)
-        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -125,8 +113,7 @@ def generate_code(
         generated_code = generate_code_with_openai(
             framework_code=request.code,
             target_framework=request.target_framework,
-            source_framework=request.source_framework,
-            api_key=decrypted_key
+            source_framework=request.source_framework
         )
         
         return schemas.GenerationResponse(
