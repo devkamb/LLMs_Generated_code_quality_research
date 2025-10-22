@@ -67,3 +67,4 @@ terraform
 gcs-key.json
 
 testsdk.py
+.pyc
