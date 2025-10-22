@@ -41,6 +41,16 @@ def login(username: str, password: str) -> bool:
         return False
 
 
+def logout() -> None:
+    """
+    Logout from the backend service.
+    
+    Clears the stored authentication token and session state.
+    """
+    api_client.logout()
+    set_session_logged_in(False)
+
+
 def translate(
     code: str,
     target_framework: str,
