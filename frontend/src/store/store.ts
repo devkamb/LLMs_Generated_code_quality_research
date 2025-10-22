@@ -42,7 +42,10 @@ export const useAppStore = create<AppState>()(
 
       handleTranslate: async () => {
         const { sourceCode, detectedLang, targetLang, token } = get();
-        if (!sourceCode || !token) return;
+        if (!sourceCode || !token) {
+          set({ error: 'Please provide source code and ensure you are logged in' });
+          return;
+        }
 
         set({ isLoading: true, error: null });
 
@@ -57,9 +60,10 @@ export const useAppStore = create<AppState>()(
             translationResult: result,
             translatedCode: result.translated,
             isLoading: false,
+            error: null,
           });
         } catch (err) {
-          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          const errorMessage = err instanceof Error ? err.message : 'Failed to translate code. Please try again.';
           set({ error: errorMessage, isLoading: false });
         }
       },
@@ -69,9 +73,9 @@ export const useAppStore = create<AppState>()(
         try {
           const response = await loginUser(credentials);
           const userProfile = await getUserProfile(response.access_token);
-          set({ token: response.access_token, user: userProfile, isAuthenticated: true, isLoading: false });
+          set({ token: response.access_token, user: userProfile, isAuthenticated: true, isLoading: false, error: null });
         } catch (err) {
-          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          const errorMessage = err instanceof Error ? err.message : 'Login failed. Please check your credentials.';
           set({ error: errorMessage, isLoading: false });
         }
       },
@@ -84,10 +88,9 @@ export const useAppStore = create<AppState>()(
         set({ isLoading: true, error: null });
         try {
           await registerUser(userInfo);
-          // You could automatically log the user in here or redirect to the login page
-          set({ isLoading: false });
+          set({ isLoading: false, error: null });
         } catch (err) {
-          const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+          const errorMessage = err instanceof Error ? err.message : 'Registration failed. Please try again.';
           set({ error: errorMessage, isLoading: false });
         }
       },

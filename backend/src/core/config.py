@@ -20,6 +20,16 @@ class Settings(BaseSettings):
     
     openai_api_key: Optional[str] = None
     
+    # LLM Provider Configuration
+    llm_provider: str = "groq"  # Options: "groq", "openai", "openrouter"
+    
+    # Groq Configuration
+    groq_api_key: Optional[str] = None
+    groq_model_name: str = "llama-3.1-8b-instant"
+    
+    # OpenAI Configuration
+    openai_model_name: str = "gpt-4o-mini"
+    
     class Config:
         env_file = ".env"
         case_sensitive = False

@@ -15,6 +15,11 @@ class UserCreate(UserBase):
     full_name: Optional[str] = None
     password: str = Field(..., min_length=8)
 
+class UserUpdate(AppBaseModel):
+    """Schema for updating user profile"""
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = None
+
 class UserResponse(UserBase):
     id: UUID
     full_name: Optional[str] = None
@@ -44,17 +49,17 @@ class TranslationResponse(AppBaseModel):
     model_used: Optional[str]
     reasoning_level: Optional[str]
     run_id: Optional[str]
-    duration_ms: Optional[str]
+    duration_ms: Optional[int]  # Changed from str to int to match database
     params: Optional[Dict[str, Any]]
     status: str
     error_message: Optional[str]
     
-    # Metrics from research system
-    loc_difference: Optional[str]
+    # Metrics from research system (match database types)
+    loc_difference: Optional[int]  # Changed from str to int
     levenshtein_similarity: Optional[str]
-    cyclomatic_complexity: Optional[str]
+    cyclomatic_complexity: Optional[int]  # Changed from str to int
     readability_score: Optional[str]
-    duplication_redundancy: Optional[str]
+    # duplication_redundancy removed - not in database model
     
     created_at: datetime
     
@@ -81,6 +86,10 @@ class GenerationResponse(BaseModel):
     target_framework: str
     source_framework: Optional[str] = None
 
+# Backwards-compatibility aliases expected by existing endpoints
+TranslateRequest = TranslateAPIRequest
+TranslateResponse = TranslateAPIResponse
+
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
     success: bool
@@ -103,3 +112,32 @@ class DatabaseStatusResponse(AppBaseModel):
     version: Optional[str] = None
 
     pass
+
+
+# Password Reset schemas
+class PasswordResetRequest(AppBaseModel):
+    """Request to send password reset PIN"""
+    email: EmailStr
+
+
+class VerifyPinRequest(AppBaseModel):
+    """Verify the 6-digit PIN code"""
+    email: EmailStr
+    pin: str = Field(..., min_length=6, max_length=6, description="6-digit PIN code")
+
+
+class ResetPasswordRequest(AppBaseModel):
+    """Reset password with verified token"""
+    reset_token: str = Field(..., description="Reset token from PIN verification")
+    new_password: str = Field(..., min_length=8, description="New password (min 8 characters)")
+
+
+# Translation Statistics schema
+class TranslationStats(AppBaseModel):
+    """Statistics about user's translations"""
+    total_translations: int
+    completed: int
+    failed: int
+    success_rate: float
+    total_duration_ms: int
+    avg_duration_ms: float
