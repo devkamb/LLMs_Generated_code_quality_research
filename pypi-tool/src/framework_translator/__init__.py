@@ -9,7 +9,6 @@ For SDK usage, set your OpenAI API key as an environment variable:
 """
 
 from .sdk import (
-    is_authenticated,
     translate,
     get_supported_frameworks,
     get_supported_groups,
@@ -20,7 +19,6 @@ from .sdk import (
 __version__ = "1.0.1"
 
 __all__ = [
-    "is_authenticated", 
     "translate",
     "get_supported_frameworks",
     "get_supported_groups",
