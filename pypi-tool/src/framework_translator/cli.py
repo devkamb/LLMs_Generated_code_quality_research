@@ -7,11 +7,15 @@ from pathlib import Path
 from .config import (
     load_config,
     set_api_key,
-    check_first_run,  # added
+    check_first_run,
+    is_logged_in_session,
+    set_session_logged_in,
+    get_api_key,
 )
-from .model import translate_code
 from .framework import registry
+from .api_client import api_client
 from termcolor import colored
+import requests
 
 def get_version() -> str:
     """Get version from pyproject.toml"""
@@ -60,10 +64,64 @@ def cmd_init(args: argparse.Namespace) -> int:
     set_api_key(key)
     _ = load_config() 
     print(colored("API key saved locally (encrypted and secured).", "green"))
-    print(colored("You are all set! You can now use the `ft translate` command to translate code across frameworks.", "green"))
+    print(colored("Next steps:", "yellow"))
+    print(colored("1. Register an account at: https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
+    print(colored("2. Run 'ft login' to authenticate with the backend", "cyan"))
+    print(colored("3. Use 'ft translate' to translate code across frameworks", "cyan"))
+    return 0
+
+def cmd_login(args: argparse.Namespace) -> int:
+    print(colored("Login: Framework Translator", "green"))
+    
+    # Check if already logged in
+    if is_logged_in_session():
+        print(colored("You are already logged in!", "yellow"))
+        choice = input(colored("Do you want to login with different credentials? (y/N): ", "cyan")).strip().lower()
+        if choice not in ['y', 'yes']:
+            return 0
+    
+    print(colored("Don't have an account? Register at:", "yellow"))
+    print(colored("https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
+    print()
+    
+    username = input(colored("Username/Email: ", "cyan")).strip()
+    if not username:
+        print(colored("Username is required.", "red"), file=sys.stderr)
+        return 1
+    
+    password = getpass(colored("Password: ", "cyan"))
+    if not password:
+        print(colored("Password is required.", "red"), file=sys.stderr)
+        return 1
+    
+    print(colored("Logging in...", "yellow"))
+    
+    try:
+        response = api_client.login(username, password)
+        set_session_logged_in(True)
+        print(colored("Login successful!", "green"))
+        print(colored("You can now use 'ft translate' to translate code.", "green"))
+        return 0
+    except requests.RequestException as e:
+        print(colored(f"Login failed: {e}", "red"), file=sys.stderr)
+        print(colored("Please check your credentials and ensure you have registered at:", "yellow"))
+        print(colored("https://code-translation-frontend-283805296028.us-central1.run.app/register", "cyan"))
+        return 1
+
+def cmd_logout(args: argparse.Namespace) -> int:
+    print(colored("Logout: Framework Translator", "green"))
+    api_client.logout()  # Clear the stored token
+    set_session_logged_in(False)
+    print(colored("You have been logged out successfully.", "green"))
     return 0
 
 def cmd_translate(args: argparse.Namespace) -> int:
+    # Check if user is logged in
+    if not is_logged_in_session():
+        print(colored("You must login before using the translate feature.", "red"))
+        print(colored("Run 'ft login' to authenticate with the backend.", "yellow"))
+        return 1
+    
     print(colored("Translate: Framework Translator", "green"))
     print(colored("Ensure you have run `ft init` to configure your OpenAI API key.", "yellow"))
     print(colored("WARNING: This operation may incur costs on your OpenAI account based on usage.", "red"))
@@ -83,7 +141,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(colored("Target framework is required.", "red"), file=sys.stderr)
         return 1
 
-    # Get framework instance
+    # Get framework instance to validate
     target_framework_obj = registry.get_framework_by_name(target_framework)
     if not target_framework_obj:
         print(colored(f"Unsupported target framework: {target_framework}", "red"), file=sys.stderr)
@@ -108,10 +166,11 @@ def cmd_translate(args: argparse.Namespace) -> int:
     print(colored(f"Translating code to {target_framework}...", "yellow"))
 
     try:
-        output = translate_code(
-            framework_code=code,
-            target_framework=target_framework_obj,
-            source_framework=source_framework,
+        # Use backend API for generation
+        output = api_client.generate_code(
+            code=code,
+            target_framework=target_framework,
+            source_framework=source_framework
         )
         print(colored("--------------------------------------", "green"))
         print(colored("----------Translation Result----------", "green"))
@@ -120,6 +179,10 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(colored("--------------------------------------", "green"))
         print(colored("Translation completed successfully.", "green"))
         return 0
+    except requests.RequestException as e:
+        print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
+        print(colored("Please check your internet connection and try again.", "yellow"))
+        return 2
     except Exception as e:
         print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
         return 2
@@ -129,12 +192,18 @@ def cmd_version(args: argparse.Namespace) -> int:
     return 0
 
 def main(argv: Optional[list[str]] = None) -> int:
-    check_first_run()  # print welcome only on first run
+    check_first_run()
     parser = argparse.ArgumentParser(prog="ft", description="Translate code across frameworks using an OpenAI fine-tuned model.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_init = sub.add_parser("init", help="Store your OpenAI API key locally (encrypted).")
     p_init.set_defaults(func=cmd_init)
+
+    p_login = sub.add_parser("login", help="Login to the backend service.")
+    p_login.set_defaults(func=cmd_login)
+
+    p_logout = sub.add_parser("logout", help="Logout from the backend service.")
+    p_logout.set_defaults(func=cmd_logout)
 
     p_tx = sub.add_parser("translate", help="Translate source code to a target framework.")
     p_tx.set_defaults(func=cmd_translate)
@@ -145,12 +214,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     def _cmd_help(args: argparse.Namespace) -> int:
         if getattr(args, "topic", None) == "translate":
             p_tx.print_help()
+        elif getattr(args, "topic", None) == "login":
+            p_login.print_help()
+        elif getattr(args, "topic", None) == "logout":
+            p_logout.print_help()
         else:
             parser.print_help()
         return 0
 
     p_help = sub.add_parser("help", help="Show general help or help for a specific subcommand.")
-    p_help.add_argument("topic", nargs="?", choices=["translate"], help="Subcommand to show help for (e.g., 'translate').")
+    p_help.add_argument("topic", nargs="?", choices=["translate", "login", "logout"], help="Subcommand to show help for.")
     p_help.set_defaults(func=_cmd_help)
 
     args = parser.parse_args(argv)
