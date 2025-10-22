@@ -122,7 +122,7 @@ class APIClient:
         token = cfg.get("access_token")
         if not token:
             raise requests.RequestException("No access token found. Please login first.")
-        
+
         # Get and encrypt the API key for backend
         api_key = get_api_key()
         if not api_key:
@@ -154,10 +154,9 @@ class APIClient:
         # Handle authentication errors specifically
         if response.status_code == 401:
             self._clear_token()
-            raise requests.RequestException("Authentication failed. Please login again.")
+            raise requests.RequestException("Authentication failed.")
         
         response.raise_for_status()
         return response.json()["generated_code"]
 
-# Global client instance
 api_client = APIClient()

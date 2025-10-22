@@ -58,10 +58,7 @@ def generate_code_with_openai(
 ) -> str:
     """Generate code using OpenAI API"""
     try:
-        # Set up OpenAI client with provided API key
-        os.environ["OPENAI_API_KEY"] = api_key
-        openai_client = OpenAI(api_key=api_key)
-        
+        os.environ["OPENAI_API_KEY"] = api_key        
         # Get target framework configuration
         target_config = get_framework_config(target_framework)
         
