@@ -17,8 +17,13 @@ REGISTRY = {
 }
 
 # list of prompt templates to test
-PROMPT_FILES = ["pytorch_to_jax_base.yaml", "pytorch_to_jax_strict.yaml"]
-
+PROMPT_FILES = [
+    "pytorch_to_jax_base.yaml",
+    "pytorch_to_jax_strict.yaml",
+    "pytorch_to_jax_erroraware.yaml",
+    "pytorch_to_jax_reflect.yaml",
+    "pytorch_to_jax_fewshot.yaml",
+]
 # directory paths
 PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
@@ -53,8 +58,8 @@ def run_prompt(provider, prompt_file: str, code_str: str, name: str, no_cache: b
     # lint check
     lint = lint_rendered(messages)
     if not lint["ok"]:
-        print(f"[Lint Warning] {prompt_file} failed lint; skipping.")
-        return None, 0.0, True
+        print(f"[Lint Warning] {prompt_file} failed lint; counting as score=0.0")
+    return "", 0.0, True   # return empty code but a valid row with score 0
 
     content = None
     cost_saved = 0
@@ -84,6 +89,7 @@ def run_prompt(provider, prompt_file: str, code_str: str, name: str, no_cache: b
 
 
 def main():
+    
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default="strict", help="base|strict or YAML path")
     ap.add_argument("--snippet", default="examples/snippets/pt_linear_relu.py")
@@ -95,10 +101,19 @@ def main():
     provider = get_provider(args.mode)
     print(f"[INFO] Mode: {args.mode} — {'LIVE OpenRouter' if args.mode=='live' else 'MOCK'} | Cache: {'OFF' if args.no_cache else 'ON'}")
 
+
     # load the main snippet
     code_str = Path(args.snippet).read_text()
 
-    subset = [code_str]
+    # optional multi-snippet run
+    snippet_paths = [
+        "examples/snippets/pt_linear_relu.py",
+        "examples/snippets/pt_conv_small.py",
+        "examples/snippets/pt_mlp_small.py",
+    ]
+
+    # load whichever exist; fallback to default snippet repeated if missing
+    subset = [Path(p).read_text() for p in snippet_paths if Path(p).exists()] or [code_str]    
 
     results_path = RESULTS_DIR / "prompt_eval.csv"
     with open(results_path, "w", newline="") as f:
