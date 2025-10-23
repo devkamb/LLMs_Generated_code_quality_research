@@ -10,16 +10,18 @@ import Link from "next/link";
 import { translateCode, type TranslateResponse } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
+import CodeEditor from "@/components/CodeEditor";
 
 export default function Home() {
   const router = useRouter();
   const { isAuthenticated, logout, token } = useAppStore();
   const toast = useToast();
   const [sourceCode, setSourceCode] = useState("");
-  const [targetLang, setTargetLang] = useState("Python (JAX)");
-  const [detectedLang, setDetectedLang] = useState("Unknown");
+  const [targetLang, setTargetLang] = useState("jax");
+  const [detectedLang, setDetectedLang] = useState("pytorch");
   const [isLoading, setIsLoading] = useState(false);
   const [translationResult, setTranslationResult] = useState<TranslateResponse | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -28,14 +30,10 @@ export default function Home() {
   }, [isAuthenticated, router]);
 
   const targetLanguages = [
-    "Python (JAX)",
-    "Python (PyTorch)",
-    "TensorFlow",
-    "JavaScript/TypeScript",
-    "C++",
-    "Java",
-    "Go",
-    "Rust",
+    { value: "jax", label: "JAX", icon: "🔷" },
+    { value: "tensorflow", label: "TensorFlow", icon: "🧡" },
+    { value: "pytorch", label: "PyTorch", icon: "🔥" },
+    { value: "scikit-learn", label: "Scikit-Learn", icon: "📊" },
   ];
 
   useEffect(() => {
@@ -63,22 +61,36 @@ export default function Home() {
 
     setIsLoading(true);
     setTranslationResult(null);
+    setLastError(null);
 
     try {
       const result = await translateCode(
         {
-          source: sourceCode,
-          source_lang: detectedLang,
-          target_lang: targetLang,
+          code: sourceCode,
+          source_framework: detectedLang,
+          target_framework: targetLang,
         },
         token
       );
       
       setTranslationResult(result);
+      setLastError(null);
       toast.success("Translation completed successfully!");
     } catch (error) {
       console.error("Translation error:", error);
-      toast.error(error instanceof Error ? error.message : "Translation failed. Please try again.");
+      const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
+      setLastError(errorMessage);
+      
+      // Provide more helpful error messages
+      if (errorMessage.includes("API key")) {
+        toast.error("API key error. Please contact support.");
+      } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
+        toast.error("Translation timed out. Your code might be too complex. Try simplifying it.");
+      } else if (errorMessage.includes("Unsupported framework")) {
+        toast.error("The selected framework is not supported. Please choose JAX, TensorFlow, PyTorch, or Scikit-Learn.");
+      } else {
+        toast.error(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -167,14 +179,20 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden">
-                  <textarea
-                    className="w-full h-[400px] bg-transparent p-6 resize-none font-mono text-sm text-white placeholder:text-white/30 focus:outline-none"
-                    placeholder="Paste your code here...&#10;&#10;Try pasting PyTorch, TensorFlow, or any ML framework code to translate!"
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[400px]">
+                  <CodeEditor
                     value={sourceCode}
-                    onChange={(e) => setSourceCode(e.target.value)}
+                    onChange={setSourceCode}
+                    placeholder="Paste your code here...&#10;&#10;Try pasting PyTorch, TensorFlow, or any ML framework code to translate!"
                     disabled={isLoading}
-                  ></textarea>
+                    language={detectedLang}
+                    className="h-full"
+                  />
+                  {isLoading && (
+                    <div className="absolute inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center">
+                      <div className="text-white/60 text-sm">Processing...</div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -200,8 +218,8 @@ export default function Home() {
                         disabled={isLoading}
                       >
                         {targetLanguages.map((lang) => (
-                          <option key={lang} value={lang} className="bg-slate-800">
-                            {lang}
+                          <option key={lang.value} value={lang.value} className="bg-slate-800">
+                            {lang.icon} {lang.label}
                           </option>
                         ))}
                       </select>
@@ -209,10 +227,32 @@ export default function Home() {
 
                     <div className="pt-4">
                       <p className="text-sm text-white/60 mb-4">
-                        Using <span className="text-purple-300 font-semibold">Llama 3.2 3B</span> (Free Model)
+                        Using <span className="text-purple-300 font-semibold">GPT-4.1</span> with fine-tuned models for framework translation
                       </p>
                     </div>
                   </div>
+
+                  {isLoading && (
+                    <div className="p-3 bg-purple-500/20 border border-purple-500/30 rounded-lg">
+                      <p className="text-sm text-purple-200 text-center">
+                        🤖 AI is analyzing and translating your code...
+                      </p>
+                    </div>
+                  )}
+
+                  {lastError && !isLoading && (
+                    <div className="p-3 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center justify-between">
+                      <p className="text-sm text-red-200">
+                        ⚠️ {lastError}
+                      </p>
+                      <button
+                        onClick={handleTranslate}
+                        className="ml-2 px-3 py-1 bg-red-500/30 hover:bg-red-500/40 text-red-100 rounded text-sm transition-colors"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
 
                   <button
                     className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 px-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-purple-500/25"

@@ -9,6 +9,7 @@ import { useToast } from "@/components/Toast";
 import { Code2, ArrowLeft, Calendar, Clock, CheckCircle2, XCircle, Loader2, Search, Filter, Trash2, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { getLLMInfo } from "@/lib/llm-info";
+import CodeBlock from "@/components/CodeBlock";
 
 export default function HistoryPage() {
   const router = useRouter();
@@ -286,10 +287,14 @@ export default function HistoryPage() {
                     )}
                   </div>
                 </div>
-                <div className="bg-black/20 rounded-lg p-4 overflow-hidden">
-                  <pre className="text-white/80 text-sm font-mono line-clamp-3 whitespace-pre-wrap">
-                    {translation.source_code}
-                  </pre>
+                <div className="overflow-hidden" style={{ maxHeight: '120px' }}>
+                  <CodeBlock 
+                    code={translation.source_code} 
+                    language={translation.source_lang || "python"}
+                    showLineNumbers={false}
+                    maxHeight="120px"
+                    className="border border-white/10"
+                  />
                 </div>
                 </div>
               </div>

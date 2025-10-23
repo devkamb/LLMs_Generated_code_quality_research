@@ -6,6 +6,7 @@ import { useAppStore } from "@/store/store";
 import { ArrowLeft, Code2, Copy, CheckCircle2, XCircle, Clock, Zap, FileCode, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getLLMInfo } from "@/lib/llm-info";
+import CodeBlock from "@/components/CodeBlock";
 
 export default function ResultsPage() {
   const router = useRouter();
@@ -115,10 +116,14 @@ export default function ResultsPage() {
                   )}
                 </button>
               </div>
-              <div className="bg-black/20 p-6 overflow-auto max-h-[400px]">
-                <pre className="font-mono text-sm text-white/90">
-                  <code>{translationResult.translated}</code>
-                </pre>
+              <div className="overflow-hidden">
+                <CodeBlock 
+                  code={translationResult.translated} 
+                  language={translationResult.target_lang}
+                  showLineNumbers={true}
+                  maxHeight="400px"
+                  className="border-0"
+                />
               </div>
             </div>
 
@@ -146,10 +151,14 @@ export default function ResultsPage() {
                   )}
                 </button>
               </div>
-              <div className="bg-black/20 p-6 overflow-auto max-h-[400px]">
-                <pre className="font-mono text-sm text-white/90">
-                  <code>{sourceCode}</code>
-                </pre>
+              <div className="overflow-hidden">
+                <CodeBlock 
+                  code={sourceCode} 
+                  language={translationResult.detected_lang}
+                  showLineNumbers={true}
+                  maxHeight="400px"
+                  className="border-0"
+                />
               </div>
             </div>
           </div>

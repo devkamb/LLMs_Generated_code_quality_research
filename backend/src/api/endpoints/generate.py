@@ -8,6 +8,7 @@ from ...models import schemas
 from ...models.database import get_db
 from ..dependencies import get_current_user
 from ... import models
+from ...core.config import settings
 
 router = APIRouter()
 
@@ -42,8 +43,8 @@ def generate_code_with_openai(
 ) -> str:
     """Generate code using OpenAI API"""
     try:
-        # Use environment variable for API key
-        if not os.environ.get("OPENAI_API_KEY"):
+        # Use settings for API key
+        if not settings.openai_api_key or settings.openai_api_key == "your-openai-api-key-here":
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="OpenAI API key not configured on server"
@@ -69,14 +70,16 @@ def generate_code_with_openai(
         # Make the OpenAI API call
         model = target_config["model"]
         temperature = target_config["temperature"]
-        openai_client = OpenAI()
-        response = openai_client.responses.create(
+        openai_client = OpenAI(api_key=settings.openai_api_key)
+        response = openai_client.chat.completions.create(
             model=model,
             temperature=temperature,
-            input=prompt,
-            instructions=SYSTEM_MSG,
+            messages=[
+                {"role": "system", "content": SYSTEM_MSG},
+                {"role": "user", "content": prompt}
+            ]
         )
-        return response.output_text
+        return response.choices[0].message.content
         
     except Exception as e:
         raise HTTPException(
@@ -93,6 +96,9 @@ def generate_code(
     """
     Generate code from one framework to another using OpenAI API
     """
+    import time
+    import uuid
+    
     try:
         # Validate framework
         if not request.target_framework:
@@ -108,6 +114,9 @@ def generate_code(
                 detail="Source code is required"
             )
         
+        # Track timing
+        start_time = time.time()
+        
         # Perform generation
         generated_code = generate_code_with_openai(
             framework_code=request.code,
@@ -115,12 +124,35 @@ def generate_code(
             source_framework=request.source_framework
         )
         
+        # Calculate duration
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Get model config
+        target_config = get_framework_config(request.target_framework)
+        
+        # Save to database
+        translation = models.database.Translation(
+            user_id=current_user.id,
+            source_code=request.code,
+            source_lang=request.source_framework,
+            target_lang=request.target_framework,
+            translated_code=generated_code,
+            model_used=target_config["model"],
+            temperature=target_config["temperature"],
+            run_id=str(uuid.uuid4()),
+            duration_ms=duration_ms,
+            status="completed"
+        )
+        db.add(translation)
+        db.commit()
+        db.refresh(translation)
+        
         return schemas.GenerationResponse(
             generated_code=generated_code,
             target_framework=request.target_framework,
             source_framework=request.source_framework,
-            model=get_framework_config(request.target_framework)["model"],
-            temperature=get_framework_config(request.target_framework)["temperature"]
+            model=target_config["model"],
+            temperature=target_config["temperature"]
         )
         
     except HTTPException:
