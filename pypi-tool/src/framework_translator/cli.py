@@ -4,6 +4,8 @@ from getpass import getpass
 from typing import Optional
 import tomllib
 from pathlib import Path
+import json
+from datetime import datetime
 from .config import (
     load_config,
     check_first_run,
@@ -208,6 +210,80 @@ def cmd_translate(args: argparse.Namespace) -> int:
         print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
         return 2
 
+def cmd_history(args: argparse.Namespace) -> int:
+    """Display or download translation history"""
+    # Check if user is logged in
+    if not is_logged_in_session():
+        print(colored("You must login before viewing translation history.", "red"))
+        print(colored("Run 'ft login' to authenticate with the backend.", "yellow"))
+        return 1
+
+    try:
+        # Get all translations (using a large per_page to get most/all)
+        response = api_client.get_translations(page=1, per_page=1000)
+        translations = response.get("translations", [])
+        
+        if args.download:
+            # Download to JSON file
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = f"translation_history_{timestamp}.json"
+            
+            with open(filename, 'w', encoding='utf-8') as f:
+                json.dump(translations, f, indent=2, default=str)
+            
+            print(colored("Downloaded latest translations successfully!", "green"))
+            print(colored(f"Saved to: {filename}", "cyan"))
+            return 0
+        
+        # Display translations in a formatted way
+        if not translations:
+            print(colored("No translation history found.", "yellow"))
+            return 0
+        
+        print(colored(f"Translation History ({len(translations)} total)", "green"))
+        print(colored("=" * 60, "green"))
+        
+        for i, translation in enumerate(translations, 1):
+            print(colored(f"\n[{i}] Translation ID: {translation['id']}", "cyan"))
+            print(f"   Created: {translation['created_at']}")
+            print(f"   Status: {colored(translation['status'], 'green' if translation['status'] == 'completed' else 'red')}")
+            
+            if translation.get('source_lang'):
+                print(f"   Source Framework: {translation['source_lang']}")
+            else:
+                print(f"   Source Framework: {colored('Auto-detected', 'yellow')}")
+                
+            print(f"   Target Framework: {translation['target_lang']}")
+            
+            if translation.get('model_used'):
+                print(f"   Model: {translation['model_used']}")
+            
+            if translation.get('duration_ms'):
+                duration_s = translation['duration_ms'] / 1000
+                print(f"   Duration: {duration_s:.2f}s")
+            
+            # Show code preview (first 100 chars)
+            if translation.get('source_code'):
+                preview = translation['source_code'][:100]
+                if len(translation['source_code']) > 100:
+                    preview += "..."
+                print(f"   Code Preview: {preview}")
+            
+            if translation.get('error_message'):
+                print(f"   Error: {colored(translation['error_message'], 'red')}")
+        
+        print(colored("\n" + "=" * 60, "green"))
+        print(colored(f"Use 'ft history -d' to download history as JSON file.", "cyan"))
+        
+        return 0
+        
+    except requests.RequestException as e:
+        print(colored(f"Failed to fetch translation history: {e}", "red"), file=sys.stderr)
+        return 1
+    except Exception as e:
+        print(colored(f"Error: {e}", "red"), file=sys.stderr)
+        return 1
+
 def cmd_version(args: argparse.Namespace) -> int:
     print(f"Framework Translator v{get_version()}")
     return 0
@@ -226,6 +302,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_tx = sub.add_parser("translate", help="Translate source code to a target framework.")
     p_tx.set_defaults(func=cmd_translate)
 
+    p_history = sub.add_parser("history", help="View or download translation history.")
+    p_history.add_argument("-d", "--download", action="store_true", help="Download history to JSON file instead of displaying")
+    p_history.set_defaults(func=cmd_history)
+
     p_version = sub.add_parser("version", help="Show the current version of the tool.")
     p_version.set_defaults(func=cmd_version)
 
@@ -236,12 +316,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             p_login.print_help()
         elif getattr(args, "topic", None) == "logout":
             p_logout.print_help()
+        elif getattr(args, "topic", None) == "history":
+            p_history.print_help()
         else:
             parser.print_help()
         return 0
 
     p_help = sub.add_parser("help", help="Show general help or help for a specific subcommand.")
-    p_help.add_argument("topic", nargs="?", choices=["translate", "login", "logout"], help="Subcommand to show help for.")
+    p_help.add_argument("topic", nargs="?", choices=["translate", "login", "logout", "history"], help="Subcommand to show help for.")
     p_help.set_defaults(func=_cmd_help)
 
     args = parser.parse_args(argv)

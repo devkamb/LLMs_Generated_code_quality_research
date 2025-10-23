@@ -153,3 +153,25 @@ def get_framework_info(framework_name: str) -> dict:
         "model": framework.get_model(),
         "temperature": framework.get_temperature()
     }
+
+
+def get_history(page: int = 1, per_page: int = 50) -> list[dict]:
+    """
+    Get translation history for the current user.
+    
+    Args:
+        page (int): Page number for pagination (default: 1)
+        per_page (int): Number of translations per page (default: 50)
+        
+    Returns:
+        list[dict]: List of translation records ordered by most recent first
+        
+    Raises:
+        RuntimeError: If user is not logged in
+        Exception: If request fails
+    """
+    if not is_logged_in():
+        raise RuntimeError("Not logged in. Run 'ft login' or call login() first.")
+    
+    response = api_client.get_translations(page=page, per_page=per_page)
+    return response.get("translations", [])

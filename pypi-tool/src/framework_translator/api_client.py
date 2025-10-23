@@ -234,4 +234,50 @@ class APIClient:
         
         return generated_code
 
+    def get_translations(self, page: int = 1, per_page: int = 50) -> Dict[str, Any]:
+        """
+        Get user's translation history
+        
+        Args:
+            page (int): Page number for pagination
+            per_page (int): Number of translations per page
+            
+        Returns:
+            dict: Translation list response with translations, total, page, per_page
+            
+        Raises:
+            requests.RequestException: If request fails
+        """
+        # Check authentication first
+        if not self.is_authenticated():
+            raise requests.RequestException("Not authenticated. Please login first.")
+        
+        # Get stored token
+        cfg = load_config()
+        token = cfg.get("access_token")
+        if not token:
+            raise requests.RequestException("No access token found. Please login first.")
+
+        params = {
+            "page": page,
+            "per_page": per_page
+        }
+            
+        response = requests.get(
+            f"{self.base_url}/translations/",
+            headers={
+                "Authorization": f"Bearer {token}",
+            },
+            params=params,
+            timeout=30,
+        )
+        
+        # Handle authentication errors specifically
+        if response.status_code == 401:
+            self._clear_token()
+            raise requests.RequestException("Authentication failed.")
+        
+        response.raise_for_status()
+        return response.json()
+
 api_client = APIClient()
