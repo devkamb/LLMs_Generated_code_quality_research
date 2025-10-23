@@ -5,7 +5,7 @@ from typing import List
 import uuid
 from datetime import datetime
 
-from ...models.schemas import TranslationResponse, TranslationListResponse
+from ...models.schemas import TranslationResponse, TranslationListResponse, TranslationCreate
 from ..dependencies import get_db, get_current_user
 from ...models.database import User, Translation
 
@@ -120,7 +120,7 @@ async def get_translation_stats(
 
 @router.post("/addTranslation", response_model=TranslationResponse, status_code=status.HTTP_201_CREATED)
 async def create_translation(
-    translation_data: dict,
+    translation_data: TranslationCreate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -131,21 +131,21 @@ async def create_translation(
     translation = Translation(
         id=uuid.uuid4(),
         user_id=current_user.id,
-        source_code=translation_data.get("source_code", ""),
-        source_lang=translation_data.get("source_lang"),
-        target_lang=translation_data.get("target_lang", ""),
-        translated_code=translation_data.get("translated_code"),
-        model_used=translation_data.get("model_used"),
-        temperature=translation_data.get("temperature"),
-        run_id=translation_data.get("run_id"),
-        duration_ms=translation_data.get("duration_ms"),
-        params=translation_data.get("params"),
-        status=translation_data.get("status", "completed"),
-        error_message=translation_data.get("error_message"),
-        loc_difference=translation_data.get("loc_difference"),
-        levenshtein_similarity=translation_data.get("levenshtein_similarity"),
-        cyclomatic_complexity=translation_data.get("cyclomatic_complexity"),
-        readability_score=translation_data.get("readability_score"),
+        source_code=translation_data.source_code,
+        source_lang=translation_data.source_lang,
+        target_lang=translation_data.target_lang,
+        translated_code=translation_data.translated_code,
+        model_used=translation_data.model_used,
+        temperature=translation_data.temperature,
+        run_id=translation_data.run_id,
+        duration_ms=translation_data.duration_ms,
+        params=translation_data.params,
+        status=translation_data.status,
+        error_message=translation_data.error_message,
+        loc_difference=translation_data.loc_difference,
+        levenshtein_similarity=translation_data.levenshtein_similarity,
+        cyclomatic_complexity=translation_data.cyclomatic_complexity,
+        readability_score=translation_data.readability_score,
         created_at=datetime.utcnow()
     )
     
