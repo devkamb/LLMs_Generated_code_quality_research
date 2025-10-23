@@ -202,7 +202,7 @@ def cmd_translate(args: argparse.Namespace) -> int:
         return 0
     except requests.RequestException as e:
         print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)
-        print(colored("Please check your internet connection and try again.", "yellow"))
+        print(colored("Please logout then login again.", "yellow"))
         return 2
     except Exception as e:
         print(colored(f"Translation failed: {e}", "red"), file=sys.stderr)

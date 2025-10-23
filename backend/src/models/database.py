@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, String, DateTime, Text, JSON, ForeignKey, Boolean, Integer, text
+from sqlalchemy import create_engine, Column, String, DateTime, Text, JSON, ForeignKey, Boolean, Integer, text, Float
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 import uuid
@@ -63,7 +63,7 @@ class Translation(Base):
     
     # Model details
     model_used = Column(String(100))
-    reasoning_level = Column(String(50))
+    temperature = Column(Float)
     prompt_template = Column(String(100))
     run_id = Column(String(100))
     duration_ms = Column(Integer)
