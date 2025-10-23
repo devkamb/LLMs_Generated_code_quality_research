@@ -126,6 +126,7 @@ class APIClient:
         payload = {
             "code": code,
             "target_framework": target_framework,
+            "prompt_cache_key": True,
         }
         if source_framework:
             payload["source_framework"] = source_framework
@@ -137,19 +138,8 @@ class APIClient:
                 "Authorization": f"Bearer {token}",
             },
             json=payload,
-            timeout=120
+            timeout=120,
         )
-        
-        # Verbose response logging for debugging
-        print(f"DEBUG: Response Status Code: {response.status_code}")
-        print(f"DEBUG: Response Headers: {dict(response.headers)}")
-        print(f"DEBUG: Response URL: {response.url}")
-        
-        try:
-            response_json = response.json()
-            print(f"DEBUG: Response JSON: {response_json}")
-        except ValueError:
-            print(f"DEBUG: Response Text: {response.text}")
         
         # Handle authentication errors specifically
         if response.status_code == 401:
