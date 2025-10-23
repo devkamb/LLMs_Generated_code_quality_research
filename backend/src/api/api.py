@@ -1,8 +1,7 @@
 from fastapi import APIRouter
 
-from backend.src.api.endpoints import translations
 
-from .endpoints import auth, users, generate
+from .endpoints import auth, users, generate, translations
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
