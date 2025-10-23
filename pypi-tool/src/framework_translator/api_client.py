@@ -1,5 +1,6 @@
 import requests
 import hashlib
+import time
 from typing import Optional, Dict, Any
 from .config import get_backend_url, load_config, save_config
 
@@ -93,6 +94,63 @@ class APIClient:
         """Clear stored authentication token"""
         self._clear_token()
     
+    def create_translation(
+        self,
+        source_code: str,
+        target_framework: str,
+        translated_code: str,
+        source_framework: Optional[str] = None,
+        model_used: Optional[str] = None,
+        temperature: Optional[float] = None,
+        duration_ms: Optional[int] = None
+    ) -> Dict[str, Any]:
+        """
+        Create a translation record in the database
+        
+        Args:
+            source_code (str): Original source code
+            target_framework (str): Target framework name
+            translated_code (str): Generated/translated code
+            source_framework (Optional[str]): Source framework name
+            model_used (Optional[str]): Model used for generation
+            temperature (Optional[float]): Temperature used for generation
+            duration_ms (Optional[int]): Duration of generation in milliseconds
+            
+        Returns:
+            dict: TranslationResponse object
+            
+        Raises:
+            requests.RequestException: If creation fails
+        """
+        cfg = load_config()
+        token = cfg.get("access_token")
+        if not token:
+            raise requests.RequestException("No access token found. Please login first.")
+        
+        payload = {
+            "source_code": source_code,
+            "source_lang": source_framework,
+            "target_lang": target_framework,
+            "translated_code": translated_code,
+            "model_used": model_used,
+            "temperature": temperature,
+            "duration_ms": duration_ms,
+            "status": "completed"
+        }
+        
+        response = requests.post(
+            f"{self.base_url}/translations/",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {token}",
+            },
+            json=payload,
+            timeout=30
+        )
+        
+        response.raise_for_status()
+        return response.json()
+
     def generate_code(
         self,
         code: str,
@@ -123,6 +181,9 @@ class APIClient:
         if not token:
             raise requests.RequestException("No access token found. Please login first.")
 
+        # Track generation time
+        start_time = time.time()
+        
         payload = {
             "code": code,
             "target_framework": target_framework,
@@ -147,6 +208,28 @@ class APIClient:
             raise requests.RequestException("Authentication failed.")
         
         response.raise_for_status()
-        return response.json()["generated_code"]
+        
+        # Calculate generation time
+        end_time = time.time()
+        duration_ms = int((end_time - start_time) * 1000)
+        
+        generated_code = response.json()["generated_code"]
+        
+        # Save translation to database
+        try:
+            self.create_translation(
+                source_code=code,
+                target_framework=target_framework,
+                translated_code=generated_code,
+                source_framework=source_framework,
+                model_used="gpt-4o",  # You might want to get this from the framework config
+                temperature=1.0,
+                duration_ms=duration_ms
+            )
+        except Exception as e:
+            # Don't fail the main operation if logging fails
+            print(f"Warning: Failed to save translation to database: {e}")
+        
+        return generated_code
 
 api_client = APIClient()
