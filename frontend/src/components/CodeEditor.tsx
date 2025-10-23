@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
 import python from 'react-syntax-highlighter/dist/esm/languages/hljs/python';
 import { vs2015 } from 'react-syntax-highlighter/dist/esm/styles/hljs';

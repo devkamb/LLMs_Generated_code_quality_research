@@ -8,10 +8,19 @@ import { useState, useEffect } from "react";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeBlock from "@/components/CodeBlock";
 
+interface TranslationResult {
+  translated: string;
+  detected_lang: string;
+  target_lang: string;
+  model: string;
+  run_id: string;
+  duration_ms: number;
+}
+
 export default function ResultsPage() {
   const router = useRouter();
   const { isAuthenticated } = useAppStore();
-  const [translationResult, setTranslationResult] = useState<any>(null);
+  const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
   const [sourceCode, setSourceCode] = useState<string>("");
   const [copiedTranslated, setCopiedTranslated] = useState(false);
   const [copiedOriginal, setCopiedOriginal] = useState(false);

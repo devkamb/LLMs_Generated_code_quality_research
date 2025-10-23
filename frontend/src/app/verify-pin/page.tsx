@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
 import { verifyResetPin } from "@/lib/api";
-import { Code2, Shield, ArrowLeft } from "lucide-react";
+import { Shield, ArrowLeft } from "lucide-react";
 
 export default function VerifyPinPage() {
   const router = useRouter();
@@ -120,7 +120,7 @@ export default function VerifyPinPage() {
               onClick={() => router.push(`/forgot-password`)}
               className="text-sm text-purple-300 hover:text-purple-200 transition-colors"
             >
-              Didn't receive a code? Send again
+              Didn&apos;t receive a code? Send again
             </button>
             <div>
               <Link href="/login" className="flex items-center justify-center gap-2 text-sm text-purple-300 hover:text-purple-200 font-semibold transition-colors">

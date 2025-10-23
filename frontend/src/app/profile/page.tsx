@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { getUserProfile, updateUserProfile, getTranslationStats, type TranslationStats } from "@/lib/api";
-import { Code2, ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X } from "lucide-react";
+import { updateUserProfile, getTranslationStats, type TranslationStats } from "@/lib/api";
+import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X } from "lucide-react";
 import Link from "next/link";
 import { getLLMInfo } from "@/lib/llm-info";
 
@@ -20,20 +20,7 @@ export default function ProfilePage() {
   const [stats, setStats] = useState<TranslationStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-
-    if (user) {
-      setFullName(user.full_name || "");
-    }
-
-    loadStats();
-  }, [isAuthenticated, router, user]);
-
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     if (!token) return;
     
     setStatsLoading(true);
@@ -46,7 +33,20 @@ export default function ProfilePage() {
     } finally {
       setStatsLoading(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    if (user) {
+      setFullName(user.full_name || "");
+    }
+
+    loadStats();
+  }, [isAuthenticated, router, user, loadStats]);
 
   const handleSave = async () => {
     if (!token) return;
