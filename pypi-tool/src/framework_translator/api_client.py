@@ -126,7 +126,7 @@ class APIClient:
         payload = {
             "code": code,
             "target_framework": target_framework,
-            "prompt_cache_key": True,
+            "prompt_cache_key": "framework_translator_cache_key",
         }
         if source_framework:
             payload["source_framework"] = source_framework
