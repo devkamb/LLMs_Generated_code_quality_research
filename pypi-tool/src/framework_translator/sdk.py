@@ -137,7 +137,7 @@ def get_framework_info(framework_name: str) -> dict:
         framework_name (str): Name of the framework
         
     Returns:
-        dict: Framework information including name, language, group, model, and reasoning level
+        dict: Framework information including name, language, group, model, and temperature
         
     Raises:
         ValueError: If framework is not found
@@ -151,5 +151,5 @@ def get_framework_info(framework_name: str) -> dict:
         "language": framework.language,
         "group": framework.group,
         "model": framework.get_model(),
-        "reasoning_level": framework.get_reasoning_level()
+        "temperature": framework.get_temperature()
     }

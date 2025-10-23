@@ -34,8 +34,8 @@ class MachineLearningFramework(Framework):
         return "ml"
     
     @abstractmethod
-    def get_reasoning_level(self) -> str:
-        """Get the reasoning level for ML frameworks"""
+    def get_temperature(self) -> float:
+        """Get the temperature for ML frameworks"""
         pass
     
     @abstractmethod
@@ -52,8 +52,8 @@ class PythonFramework(MachineLearningFramework):
         return "python"
     
     @abstractmethod
-    def get_reasoning_level(self) -> str:
-        """Get the reasoning level for Python ML frameworks"""
+    def get_temperature(self) -> float:
+        """Get the temperature for Python ML frameworks"""
         pass
     
     @abstractmethod
@@ -67,8 +67,8 @@ class JAXFramework(PythonFramework):
     def name(self) -> str:
         return "jax"
     
-    def get_reasoning_level(self) -> str:
-        return "high"
+    def get_temperature(self) -> float:
+        return 1.0
     
     def get_model(self) -> str:
         return "o1"
@@ -79,8 +79,8 @@ class TensorFlowFramework(PythonFramework):
     def name(self) -> str:
         return "tensorflow"
     
-    def get_reasoning_level(self) -> str:
-        return "high"
+    def get_temperature(self) -> float:
+        return 1.0
     
     def get_model(self) -> str:
         return "o1"
@@ -91,8 +91,8 @@ class PyTorchFramework(PythonFramework):
     def name(self) -> str:
         return "pytorch"
     
-    def get_reasoning_level(self) -> str:
-        return "low"
+    def get_temperature(self) -> float:
+        return 1.0
     
     def get_model(self) -> str:
         return "gpt-5"
@@ -103,8 +103,8 @@ class ScikitLearnFramework(PythonFramework):
     def name(self) -> str:
         return "scikit-learn"
     
-    def get_reasoning_level(self) -> str:
-        return "low"
+    def get_temperature(self) -> float:
+        return 1.0
     
     def get_model(self) -> str:
         return "o1"

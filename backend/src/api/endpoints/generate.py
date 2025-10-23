@@ -17,12 +17,11 @@ SYSTEM_MSG = (
     "Do not include explanations, comments, or markdown—output code only."
 )
 
-# Framework configuration - this could be moved to a separate file later
 FRAMEWORK_CONFIG = {
-    "jax": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "high"},
-    "tensorflow": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "high"},
-    "pytorch": {"language": "python", "group": "ml", "model": "gpt-4", "reasoning_level": "low"},
-    "scikit-learn": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "low"},
+    "jax": {"language": "python", "group": "ml", "model": "ft:gpt-4.1-2025-04-14:team-12-senior-design-fall-2025:jax-samples-1-10:CPgKnlGn", "temperature": 1.0},
+    "tensorflow": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
+    "pytorch": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
+    "scikit-learn": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
 }
 
 def get_framework_config(framework_name: str) -> dict:
@@ -69,11 +68,11 @@ def generate_code_with_openai(
         
         # Make the OpenAI API call
         model = target_config["model"]
+        temperature = target_config["temperature"]
         openai_client = OpenAI()
-        reasoning_level = target_config["reasoning_level"]
         response = openai_client.responses.create(
             model=model,
-            reasoning={"effort": reasoning_level},
+            temperature=temperature,
             input=prompt,
             instructions=SYSTEM_MSG,
         )
