@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from openai import OpenAI
 import os
-from cryptography.fernet import Fernet
 
 from ...models import schemas
 from ...models.database import get_db
@@ -18,26 +17,12 @@ SYSTEM_MSG = (
     "Do not include explanations, comments, or markdown—output code only."
 )
 
-# Framework configuration - this could be moved to a separate file later
 FRAMEWORK_CONFIG = {
-    "jax": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "high"},
-    "tensorflow": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "high"},
-    "pytorch": {"language": "python", "group": "ml", "model": "gpt-4", "reasoning_level": "low"},
-    "scikit-learn": {"language": "python", "group": "ml", "model": "o1", "reasoning_level": "low"},
+    "jax": {"language": "python", "group": "ml", "model": "ft:gpt-4.1-2025-04-14:team-12-senior-design-fall-2025:jax-samples-1-10:CPgKnlGn", "temperature": 1.0},
+    "tensorflow": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
+    "pytorch": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
+    "scikit-learn": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
 }
-
-def decrypt_api_key(encrypted_key: str, encryption_key: str) -> str:
-    """Decrypt the API key sent from the frontend"""
-    try:
-        key_bytes = encryption_key.encode()
-        fernet = Fernet(key_bytes)
-        decrypted = fernet.decrypt(encrypted_key.encode())
-        return decrypted.decode()
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to decrypt API key: {str(e)}"
-        )
 
 def get_framework_config(framework_name: str) -> dict:
     """Get framework configuration by name"""
@@ -53,12 +38,17 @@ def get_framework_config(framework_name: str) -> dict:
 def generate_code_with_openai(
     framework_code: str,
     target_framework: str,
-    source_framework: Optional[str],
-    api_key: str
+    source_framework: Optional[str]
 ) -> str:
     """Generate code using OpenAI API"""
     try:
-        os.environ["OPENAI_API_KEY"] = api_key        
+        # Use environment variable for API key
+        if not os.environ.get("OPENAI_API_KEY"):
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="OpenAI API key not configured on server"
+            )
+        
         # Get target framework configuration
         target_config = get_framework_config(target_framework)
         
@@ -78,11 +68,11 @@ def generate_code_with_openai(
         
         # Make the OpenAI API call
         model = target_config["model"]
+        temperature = target_config["temperature"]
         openai_client = OpenAI()
-        reasoning_level = target_config["reasoning_level"]
         response = openai_client.responses.create(
             model=model,
-            reasoning={"effort": reasoning_level},
+            temperature=temperature,
             input=prompt,
             instructions=SYSTEM_MSG,
         )
@@ -104,9 +94,6 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
-        # Decrypt the API key
-        decrypted_key = decrypt_api_key(request.encrypted_api_key, request.encryption_key)
-        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -125,8 +112,7 @@ def generate_code(
         generated_code = generate_code_with_openai(
             framework_code=request.code,
             target_framework=request.target_framework,
-            source_framework=request.source_framework,
-            api_key=decrypted_key
+            source_framework=request.source_framework
         )
         
         return schemas.GenerationResponse(

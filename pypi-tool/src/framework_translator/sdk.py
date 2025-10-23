@@ -3,26 +3,13 @@ Python SDK for Framework Translator
 
 This module provides programmatic access to the Framework Translator functionality,
 allowing users to integrate translation capabilities directly into their Python code.
-
-Set your OpenAI API key as an environment variable:
-    export OPENAI_API_KEY="your-api-key-here"
 """
 
 from typing import Optional
-from .config import get_api_key, is_logged_in_session, set_session_logged_in
+from .config import is_logged_in_session, set_session_logged_in
 from .framework import registry, Framework
 from .api_client import api_client
 import requests
-
-
-def is_authenticated() -> bool:
-    """
-    Check if an API key is configured via environment variable or config.
-    
-    Returns:
-        bool: True if API key is configured, False otherwise
-    """
-    return get_api_key() is not None
 
 
 def is_logged_in() -> bool:
@@ -54,6 +41,16 @@ def login(username: str, password: str) -> bool:
         return False
 
 
+def logout() -> None:
+    """
+    Logout from the backend service.
+    
+    Clears the stored authentication token and session state.
+    """
+    api_client.logout()
+    set_session_logged_in(False)
+
+
 def translate(
     code: str,
     target_framework: str,
@@ -71,13 +68,10 @@ def translate(
         str: The translated code
         
     Raises:
-        RuntimeError: If API key is not configured or user is not logged in
+        RuntimeError: If user is not logged in
         ValueError: If target framework is not supported
         Exception: If translation fails
     """
-    if not is_authenticated():
-        raise RuntimeError("OpenAI API key not configured. Set OPENAI_API_KEY environment variable or run 'ft init' first.")
-    
     if not is_logged_in():
         raise RuntimeError("Not logged in. Run 'ft login' or call login() first.")
     
@@ -143,7 +137,7 @@ def get_framework_info(framework_name: str) -> dict:
         framework_name (str): Name of the framework
         
     Returns:
-        dict: Framework information including name, language, group, model, and reasoning level
+        dict: Framework information including name, language, group, model, and temperature
         
     Raises:
         ValueError: If framework is not found
@@ -157,5 +151,5 @@ def get_framework_info(framework_name: str) -> dict:
         "language": framework.language,
         "group": framework.group,
         "model": framework.get_model(),
-        "reasoning_level": framework.get_reasoning_level()
+        "temperature": framework.get_temperature()
     }
