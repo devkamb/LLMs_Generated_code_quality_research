@@ -118,7 +118,7 @@ async def get_translation_stats(
         "avg_duration_ms": round(avg_duration, 2) if avg_duration else 0
     }
 
-@router.post("/", response_model=TranslationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/addTranslation", response_model=TranslationResponse, status_code=status.HTTP_201_CREATED)
 async def create_translation(
     translation_data: dict,
     current_user: User = Depends(get_current_user),

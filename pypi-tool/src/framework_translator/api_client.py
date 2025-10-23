@@ -139,7 +139,7 @@ class APIClient:
         }
         
         response = requests.post(
-            f"{self.base_url}/translations/",
+            f"{self.base_url}/translations/addTranslation",
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {token}",
