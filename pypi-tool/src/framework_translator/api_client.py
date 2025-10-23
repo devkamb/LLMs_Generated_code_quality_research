@@ -214,7 +214,9 @@ class APIClient:
         duration_ms = int((end_time - start_time) * 1000)
         
         generated_code = response.json()["generated_code"]
-        
+        model = response.json()["model"]
+        temperature = response.json()["temperature"]
+
         # Save translation to database
         try:
             self.create_translation(
@@ -222,8 +224,8 @@ class APIClient:
                 target_framework=target_framework,
                 translated_code=generated_code,
                 source_framework=source_framework,
-                model_used="gpt-4o",  # You might want to get this from the framework config
-                temperature=1.0,
+                model_used=model,
+                temperature=temperature,
                 duration_ms=duration_ms
             )
         except Exception as e:
