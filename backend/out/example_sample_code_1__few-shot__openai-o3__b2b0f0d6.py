@@ -1,44 +1,57 @@
-```python
-"""
-PyTorch → JAX translation of a toy square-matrix multiplication model.
-
-API swaps:
-1. torch.Tensor                 → jax.numpy.DeviceArray (via jnp.array / jax.random.uniform)
-2. torch.matmul(A, B)           → jnp.matmul(A, B)
-3. torch.rand(shape)            → jax.random.uniform(key, shape)  # explicit PRNG key required
-4. nn.Module / .forward         → pure functional call (no parameters, so an nn-style wrapper is unnecessary)
-
-Pitfalls:
-• JAX RNGs are immutable; you must thread `jax.random.PRNGKey` or use `jax.random.split`.
-• All operations are functional; avoid hidden state that PyTorch’s `nn.Module` might allow.
-"""
-
+import numpy as np
 import jax
 import jax.numpy as jnp
 
-# ----- Model ---------------------------------------------------------------
-def matmul_model(A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
-    """Pure JAX equivalent of torch.matmul(A, B)."""
+N = 2048 * 2  # Matrix dimension
+
+
+def forward(x):
+    """
+    Perform matrix multiplication C = A @ B.
+
+    Args:
+        x (tuple): (A, B) where each is a jax.numpy.ndarray of shape (N, N).
+
+    Returns:
+        jax.numpy.ndarray: Resulting matrix C of shape (N, N).
+    """
+    A, B = x
     return jnp.matmul(A, B)
 
-# ----- Data helpers --------------------------------------------------------
-N = 2048 * 2  # Same dimension as the original code (4096)
+
+def forward_np(x_np):
+    """
+    NumPy wrapper for `forward`.
+
+    Args:
+        x_np (tuple): (A_np, B_np) where each is a numpy.ndarray float32.
+
+    Returns:
+        numpy.ndarray: Output matrix C as float32.
+    """
+    import numpy as np, jax.numpy as jnp, jax
+    key = jax.random.PRNGKey(0)
+    A_np, B_np = x_np
+    A = jnp.asarray(A_np, dtype=jnp.float32)
+    B = jnp.asarray(B_np, dtype=jnp.float32)
+    y = forward((A, B))
+    return np.asarray(y, dtype=np.float32)
+
 
 def get_inputs():
-    """Generate random A, B ∈ ℝ^{N×N} using JAX's explicit RNG."""
-    key = jax.random.PRNGKey(0)
-    key_A, key_B = jax.random.split(key)
-    A = jax.random.uniform(key_A, (N, N), dtype=jnp.float32)
-    B = jax.random.uniform(key_B, (N, N), dtype=jnp.float32)
+    """
+    Generate random input matrices.
+
+    Returns:
+        list: [A, B] each as numpy.ndarray float32 with shape (N, N).
+    """
+    A = np.random.rand(N, N).astype(np.float32)
+    B = np.random.rand(N, N).astype(np.float32)
     return [A, B]
 
-def get_init_inputs():
-    """No special initialization inputs needed (mirrors PyTorch stub)."""
-    return []
 
-# ----- Minimal runnable example -------------------------------------------
-if __name__ == "__main__":
-    A, B = get_inputs()
-    C = matmul_model(A, B)
-    print(f"C shape: {C.shape}, dtype: {C.dtype}")  # (4096, 4096), float32
-```
+def get_init_inputs():
+    """
+    No special initialization inputs needed.
+    """
+    return []

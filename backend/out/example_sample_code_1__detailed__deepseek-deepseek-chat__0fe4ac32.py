@@ -1,39 +1,55 @@
 ```python
-import jax
 import jax.numpy as jnp
-from typing import Tuple
+import jax
+import numpy as np
 
-def model_forward(A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
+class Model:
     """
-    Performs the matrix multiplication.
-    
-    Args:
+    Simple model that performs a single square matrix multiplication (C = A * B)
+    """
+
+    def __init__(self):
+        pass
+
+    def forward(self, A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
+        """
+        Performs the matrix multiplication.
+
+        Args:
         A (jnp.ndarray): Input matrix A of shape (N, N).
         B (jnp.ndarray): Input matrix B of shape (N, N).
-    
-    Returns:
+
+        Returns:
         jnp.ndarray: Output matrix C of shape (N, N).
-    """
-    return jnp.matmul(A, B)
+        """
+        return jnp.matmul(A, B)
 
 N = 2048 * 2
 
-def get_inputs(key: jax.random.PRNGKey) -> Tuple[jnp.ndarray, jnp.ndarray]:
-    key1, key2 = jax.random.split(key)
-    A = jax.random.uniform(key1, (N, N))
-    B = jax.random.uniform(key2, (N, N))
-    return A, B
+def get_inputs():
+    key = jax.random.PRNGKey(0)
+    key_A, key_B = jax.random.split(key)
+    A = jax.random.uniform(key_A, (N, N), dtype=jnp.float32)
+    B = jax.random.uniform(key_B, (N, N), dtype=jnp.float32)
+    return [A, B]
 
 def get_init_inputs():
-    return ()  # No special initialization inputs needed
+    return []  # No special initialization inputs needed
 
-def forward_np(A_np, B_np):
-    """Adapter for numpy inputs"""
-    return model_forward(jnp.array(A_np), jnp.array(B_np))
+def forward_np(A_np: np.ndarray, B_np: np.ndarray) -> np.ndarray:
+    """
+    Wrapper for forward function to accept and return numpy arrays.
 
-# API swaps & pitfalls:
-# 1. torch.matmul -> jnp.matmul
-# 2. torch.rand -> jax.random.uniform with explicit PRNGKey
-# 3. No class needed - just use standalone functions
-# 4. Must handle RNG explicitly in JAX
+    Args:
+    A_np (np.ndarray): Input matrix A of shape (N, N).
+    B_np (np.ndarray): Input matrix B of shape (N, N).
+
+    Returns:
+    np.ndarray: Output matrix C of shape (N, N).
+    """
+    A = jnp.asarray(A_np, dtype=jnp.float32)
+    B = jnp.asarray(B_np, dtype=jnp.float32)
+    model = Model()
+    C = model.forward(A, B)
+    return np.asarray(C, dtype=np.float32)
 ```

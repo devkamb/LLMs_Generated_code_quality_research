@@ -1,38 +1,24 @@
-```python
 import jax
 import jax.numpy as jnp
 
-# API swaps & pitfalls:
-# - torch.matmul       -> jnp.matmul
-# - torch.rand(N, N)    -> jax.random.uniform(key, (N, N))
-# - torch.Tensor        -> jnp.ndarray
-# - JAX uses explicit PRNGKey splitting; arrays are immutable; manage key state manually
+def forward(A, B):
+    return jnp.matmul(A, B)
 
-class Model:
-    """
-    Simple model that performs a single square matrix multiplication (C = A * B)
-    """
-    def __call__(self, A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
-        return jnp.matmul(A, B)
+def forward_np(A_np, B_np):
+    import numpy as np, jax.numpy as jnp
+    A = jnp.asarray(A_np, dtype=jnp.float32)
+    B = jnp.asarray(B_np, dtype=jnp.float32)
+    C = forward(A, B)
+    return np.asarray(C, dtype=np.float32)
 
 N = 2048 * 2
-_key = jax.random.PRNGKey(0)
 
 def get_inputs():
-    global _key
-    # split the key for reproducible randomness
-    _key, k1, k2 = jax.random.split(_key, 3)
-    A = jax.random.uniform(k1, (N, N))
-    B = jax.random.uniform(k2, (N, N))
+    key = jax.random.PRNGKey(0)
+    key1, key2 = jax.random.split(key)
+    A = jax.random.uniform(key1, (N, N), minval=0.0, maxval=1.0, dtype=jnp.float32)
+    B = jax.random.uniform(key2, (N, N), minval=0.0, maxval=1.0, dtype=jnp.float32)
     return [A, B]
 
 def get_init_inputs():
-    return []  # No special initialization inputs needed
-
-if __name__ == "__main__":
-    model = Model()
-    A, B = get_inputs()
-    C = model(A, B)
-    print("Output shape:", C.shape)
-    # Example check: should be (N, N)
-```
+    return []
