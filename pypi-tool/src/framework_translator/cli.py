@@ -264,10 +264,7 @@ def cmd_history(args: argparse.Namespace) -> int:
             
             # Show code preview (first 100 chars)
             if translation.get('source_code'):
-                preview = translation['source_code'][:100]
-                if len(translation['source_code']) > 100:
-                    preview += "..."
-                print(f"   Code Preview: {preview}")
+                print(f"   Translated Code: {translation['source_code']}")
             
             if translation.get('error_message'):
                 print(f"   Error: {colored(translation['error_message'], 'red')}")
