@@ -118,7 +118,9 @@ def generate_code(
         return schemas.GenerationResponse(
             generated_code=generated_code,
             target_framework=request.target_framework,
-            source_framework=request.source_framework
+            source_framework=request.source_framework,
+            model=get_framework_config(request.target_framework)["model"],
+            temperature=get_framework_config(request.target_framework)["temperature"]
         )
         
     except HTTPException:

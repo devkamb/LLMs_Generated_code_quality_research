@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
+import uuid
+from datetime import datetime
 
 from ...models.schemas import TranslationResponse, TranslationListResponse
 from ..dependencies import get_db, get_current_user
@@ -115,3 +117,40 @@ async def get_translation_stats(
         "total_duration_ms": total_duration,
         "avg_duration_ms": round(avg_duration, 2) if avg_duration else 0
     }
+
+@router.post("/", response_model=TranslationResponse, status_code=status.HTTP_201_CREATED)
+async def create_translation(
+    translation_data: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new translation record.
+    """
+    # Create new translation
+    translation = Translation(
+        id=uuid.uuid4(),
+        user_id=current_user.id,
+        source_code=translation_data.get("source_code", ""),
+        source_lang=translation_data.get("source_lang"),
+        target_lang=translation_data.get("target_lang", ""),
+        translated_code=translation_data.get("translated_code"),
+        model_used=translation_data.get("model_used"),
+        temperature=translation_data.get("temperature"),
+        run_id=translation_data.get("run_id"),
+        duration_ms=translation_data.get("duration_ms"),
+        params=translation_data.get("params"),
+        status=translation_data.get("status", "completed"),
+        error_message=translation_data.get("error_message"),
+        loc_difference=translation_data.get("loc_difference"),
+        levenshtein_similarity=translation_data.get("levenshtein_similarity"),
+        cyclomatic_complexity=translation_data.get("cyclomatic_complexity"),
+        readability_score=translation_data.get("readability_score"),
+        created_at=datetime.utcnow()
+    )
+    
+    db.add(translation)
+    db.commit()
+    db.refresh(translation)
+    
+    return translation

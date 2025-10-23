@@ -47,7 +47,7 @@ class TranslationResponse(AppBaseModel):
     target_lang: str
     translated_code: Optional[str]
     model_used: Optional[str]
-    reasoning_level: Optional[str]
+    temperature: Optional[float]
     run_id: Optional[str]
     duration_ms: Optional[int]  # Changed from str to int to match database
     params: Optional[Dict[str, Any]]
@@ -83,6 +83,8 @@ class GenerationResponse(BaseModel):
     generated_code: str
     target_framework: str
     source_framework: Optional[str] = None
+    model: str
+    temperature: float
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
