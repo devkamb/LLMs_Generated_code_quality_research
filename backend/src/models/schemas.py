@@ -47,7 +47,7 @@ class TranslationResponse(AppBaseModel):
     target_lang: str
     translated_code: Optional[str]
     model_used: Optional[str]
-    reasoning_level: Optional[str]
+    temperature: Optional[float]
     run_id: Optional[str]
     duration_ms: Optional[int]  # Changed from str to int to match database
     params: Optional[Dict[str, Any]]
@@ -74,6 +74,24 @@ class TranslationListResponse(AppBaseModel):
 
     pass
 
+class TranslationCreate(AppBaseModel):
+    """Schema for creating a new translation"""
+    source_code: str
+    source_lang: Optional[str] = None
+    target_lang: str
+    translated_code: Optional[str] = None
+    model_used: Optional[str] = None
+    temperature: Optional[float] = None
+    run_id: Optional[str] = None
+    duration_ms: Optional[int] = None
+    params: Optional[Dict[str, Any]] = None
+    status: str = "completed"
+    error_message: Optional[str] = None
+    loc_difference: Optional[int] = None
+    levenshtein_similarity: Optional[str] = None
+    cyclomatic_complexity: Optional[int] = None
+    readability_score: Optional[str] = None
+
 class GenerationRequest(BaseModel):
     code: str
     target_framework: str
@@ -83,6 +101,8 @@ class GenerationResponse(BaseModel):
     generated_code: str
     target_framework: str
     source_framework: Optional[str] = None
+    model: str
+    temperature: float
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):

@@ -79,15 +79,18 @@ def check_first_run() -> None:
         save_config(cfg)
 
 def is_logged_in_session() -> bool:
-    """Check if user is logged in (now persistent across sessions)"""
+    """Check if user has stored credentials (now persistent across sessions)"""
     cfg = load_config()
-    return cfg.get("logged_in", False)
+    return bool(cfg.get("username") and cfg.get("password"))
 
 def set_session_logged_in(status: bool) -> None:
-    """Set login status (now persistent across sessions)"""
-    cfg = load_config()
-    cfg["logged_in"] = status
-    save_config(cfg)
+    """Set login status - when status is False, clear credentials"""
+    if not status:
+        cfg = load_config()
+        cfg.pop("username", None)
+        cfg.pop("password", None)
+        save_config(cfg)
+    # When status is True, credentials are already saved by the login process
 
 def get_backend_url() -> str:
     """Get the backend API URL"""

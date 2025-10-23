@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
+import uuid
+from datetime import datetime
 
-from ...models.schemas import TranslationResponse, TranslationListResponse
+from ...models.schemas import TranslationResponse, TranslationListResponse, TranslationCreate
 from ..dependencies import get_db, get_current_user
 from ...models.database import User, Translation
 
@@ -115,3 +117,40 @@ async def get_translation_stats(
         "total_duration_ms": total_duration,
         "avg_duration_ms": round(avg_duration, 2) if avg_duration else 0
     }
+
+@router.post("/addTranslation", response_model=TranslationResponse, status_code=status.HTTP_201_CREATED)
+async def create_translation(
+    translation_data: TranslationCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new translation record.
+    """
+    # Create new translation
+    translation = Translation(
+        id=uuid.uuid4(),
+        user_id=current_user.id,
+        source_code=translation_data.source_code,
+        source_lang=translation_data.source_lang,
+        target_lang=translation_data.target_lang,
+        translated_code=translation_data.translated_code,
+        model_used=translation_data.model_used,
+        temperature=translation_data.temperature,
+        run_id=translation_data.run_id,
+        duration_ms=translation_data.duration_ms,
+        params=translation_data.params,
+        status=translation_data.status,
+        error_message=translation_data.error_message,
+        loc_difference=translation_data.loc_difference,
+        levenshtein_similarity=translation_data.levenshtein_similarity,
+        cyclomatic_complexity=translation_data.cyclomatic_complexity,
+        readability_score=translation_data.readability_score,
+        created_at=datetime.utcnow()
+    )
+    
+    db.add(translation)
+    db.commit()
+    db.refresh(translation)
+    
+    return translation

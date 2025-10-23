@@ -19,13 +19,21 @@ backend/terraform/*.tfstate.backup
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# Virtual environments
+# Virtual environments - ALL variations
 venv/
 env/
 ENV/
 .venv/
 .pipenv/
 .poetry/
+**/env/
+**/*env*/
+
+# Terraform
+backend/terraform/.terraform/
+*.tfplan
+*.tfstate
+*.tfstate.backup
 
 # Machine Learning artifacts
 *.h5
@@ -65,6 +73,4 @@ coverage.xml
 local_run_script.sh
 terraform
 gcs-key.json
-
-testsdk.py
 .pyc
