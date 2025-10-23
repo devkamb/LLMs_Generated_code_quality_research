@@ -65,6 +65,4 @@ coverage.xml
 local_run_script.sh
 terraform
 gcs-key.json
-
-testsdk.py
 .pyc
