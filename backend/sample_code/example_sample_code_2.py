@@ -1,35 +1,29 @@
-import jax
-import jax.numpy as jnp
+import torch, torch.nn as nn
+import numpy as np
 
-class Model:
-    """
-    Simple model that performs a single square matrix multiplication (C = A * B)
-    """
-
+class Model(nn.Module):
     def __init__(self):
-        pass
+        super().__init__()
+        W = torch.tensor([[0.5, 0.1, -0.2],
+                          [0.3, 0.7,  0.4],
+                          [-0.6, 0.2, 0.9]], dtype=torch.float32)
+        b = torch.tensor([-0.1, 0.05, 0.0], dtype=torch.float32)
+        self.W = nn.Parameter(W, requires_grad=False)
+        self.b = nn.Parameter(b, requires_grad=False)
 
-    def __call__(self, A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
-        """
-        Performs the matrix multiplication.
-
-        Args:
-            A (jnp.ndarray): Input matrix A of shape (N, N).
-            B (jnp.ndarray): Input matrix B of shape (N, N).
-
-        Returns:
-            jnp.ndarray: Output matrix C of shape (N, N).
-        """
-        return jnp.matmul(A, B)
-
-
-# Matrix size
-N = 2048 * 2
+    def forward(self, x):
+        h = torch.tanh(x)
+        return h @ self.W + self.b
 
 def get_inputs():
-    A = jax.random.uniform(jax.random.PRNGKey(0), (N, N))
-    B = jax.random.uniform(jax.random.PRNGKey(1), (N, N))
-    return [A, B]
+    torch.manual_seed(1)
+    x = torch.rand(2, 3, dtype=torch.float32)
+    return [x]
 
 def get_init_inputs():
-    return []  # No special initialization inputs needed
+    return []
+
+def forward_np(x_np):
+    x = torch.from_numpy(np.asarray(x_np)).float()
+    y = Model()(x)
+    return y.detach().cpu().numpy().astype(np.float32)

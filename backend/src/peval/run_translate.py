@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "reports"
 OUTDIR = ROOT / "out"
 
-# ---------- system prompt builder ----------
+# ---------- system prompt ----------
 def make_system_prompt(src_fw: str, dst_fw: str) -> str:
-    # Fixed for PyTorch→JAX direction; keep wording even if caller passes generic labels
+    # For this project we target PyTorch → JAX
     return f"""You are translating PyTorch → JAX.
 
 Hard requirements:
@@ -60,15 +60,23 @@ def _import_module(path: Path):
     return mod
 
 def ensure_adapter(jax_code: str) -> str:
-    """Append a safe forward_np adapter if missing."""
+    """
+    Append a flexible forward_np adapter if missing.
+    Accepts x_np or [A_np, B_np] and returns float32 numpy.
+    """
     if "def forward_np(" in jax_code:
         return jax_code
-    adapter = """
+    adapter = r"""
 def forward_np(x_np):
     import numpy as np, jax, jax.numpy as jnp
     key = jax.random.PRNGKey(0)
-    x = jnp.asarray(x_np, dtype=jnp.float32)
-    y = forward(x)
+    def to_jnp(v): return jnp.asarray(v, dtype=jnp.float32)
+    if isinstance(x_np, (list, tuple)):
+        xs = [to_jnp(v) for v in x_np]
+        y = forward(*xs)
+    else:
+        x = to_jnp(x_np)
+        y = forward(x)
     return np.asarray(y, dtype=np.float32)
 """
     return jax_code + "\n" + adapter
@@ -84,7 +92,7 @@ def _maybe_import_prompt_utils():
     return m
 
 def build_messages(src_code: str, src_fw: str, dst_fw: str, style: str) -> List[Dict[str, str]]:
-    # Prefer a project-wide builder if present
+    # Prefer project-wide builder if present
     pu = _maybe_import_prompt_utils()
     if pu and hasattr(pu, "build_messages"):
         return pu.build_messages(src_code, src_fw, dst_fw, style)  # type: ignore
@@ -121,7 +129,8 @@ def call_model(client: OpenAI, model: str, messages: List[Dict[str, str]], temp:
 
 # ---------- parity check (inline) ----------
 def parity_check(torch_ref_path: Path, jax_code: str) -> Tuple[bool, str]:
-    """Writes candidate to temp, imports both modules, runs forward_np parity."""
+    """Write candidate to tmp, import both modules, run forward_np parity.
+       Supports forward_np(x_np) or forward_np([A_np, B_np])."""
     tmp = OUTDIR / "_tmp_candidate.py"
     tmp.write_text(jax_code, encoding="utf-8")
 
@@ -135,33 +144,50 @@ def parity_check(torch_ref_path: Path, jax_code: str) -> Tuple[bool, str]:
     except Exception:
         return False, f"CAND_IMPORT_FAIL:\n{traceback.format_exc()[-400:]}"
 
-    # Both must expose forward_np(x_np)
+    # Both must expose forward_np
     if not hasattr(ref, "forward_np"):
         return False, "REF_MISSING_forward_np"
     if not hasattr(cand, "forward_np"):
         return False, "CAND_MISSING_forward_np"
 
-    # Run both on same input
+    import numpy as np
+
+    def _norm(y):
+        y = np.asarray(y)
+        if y.ndim > 1 and 1 in y.shape:
+            y = np.squeeze(y)
+        return y.astype(np.float32, copy=False)
+
     try:
-        import numpy as np
         np.random.seed(0)
-        x = np.random.randn(2, 3).astype(np.float32)
-        y_ref = ref.forward_np(x)
-        y_cand = cand.forward_np(x)
-        ok_shape = (getattr(y_ref, "shape", None) == getattr(y_cand, "shape", None))
-        # relaxed but realistic tolerances for JAX vs PyTorch fp drift
-        ok_np = np.allclose(y_ref, y_cand, atol=2e-4, rtol=1e-3)
+
+        # Try pair inputs (A,B) first; fall back to single input
+        A = np.random.randn(64, 64).astype(np.float32)
+        B = np.random.randn(64, 64).astype(np.float32)
+        try:
+            y_ref = ref.forward_np([A, B])
+            y_cand = cand.forward_np([A, B])
+        except TypeError:
+            X = np.random.randn(2, 3).astype(np.float32)
+            y_ref = ref.forward_np(X)
+            y_cand = cand.forward_np(X)
+
+        y_ref  = _norm(y_ref)
+        y_cand = _norm(y_cand)
+
+        ok_shape = (y_ref.shape == y_cand.shape)
+        ok_np = np.allclose(y_ref, y_cand, atol=2e-4, rtol=1e-3)  # realistic PyTorch↔JAX drift
         if ok_shape and ok_np:
             return True, "OK"
         return False, f"PARITY_FAIL: shape={ok_shape} allclose={ok_np}"
     except Exception:
         return False, f"PARITY_RUNTIME:\n{traceback.format_exc()[-400:]}"
 
+# ---------- logging ----------
 def log_row(row: Dict[str, Any], path: Path) -> None:
     header = "direction,prompt_type,model,run_success,output_match,clean_code,time_s,tokens,notes\n"
     if not path.exists():
         path.write_text(header, encoding="utf-8")
-    # make CSV robust
     safe_notes = (row.get("notes", "") or "").replace("\n", " ").replace('"', "'")
     line = (
         f"{row['direction']},{row['prompt_type']},{row['model']},"
@@ -171,6 +197,7 @@ def log_row(row: Dict[str, Any], path: Path) -> None:
     with path.open("a", encoding="utf-8") as f:
         f.write(line)
 
+# ---------- args ----------
 def get_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--model", required=True)
@@ -179,12 +206,13 @@ def get_args() -> argparse.Namespace:
     p.add_argument("--src-fw", default="PyTorch")
     p.add_argument("--dst-fw", default="JAX")
     p.add_argument("--log", default=str(REPORTS / "prompt_stats.csv"))
-    # pass@K + repair controls
+    # pass@K + repair
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--temps", type=float, nargs="+", default=[0.1, 0.2, 0.4, 0.6, 0.0])
     p.add_argument("--repair", type=int, default=3)
     return p.parse_args()
 
+# ---------- main ----------
 def main():
     args = get_args()
     REPORTS.mkdir(parents=True, exist_ok=True)
@@ -223,7 +251,7 @@ def main():
             else:
                 note = why
 
-        # --- auto-repair attempts based on last failure ---
+        # --- auto-repair based on failure reason ---
         rep_msgs = base_messages + [
             {"role":"assistant","content":out},
             {"role":"user","content": f"The code failed: {note}\nPlease fix and return JAX-only file. Keep API and define forward_np(x_np)."}
@@ -250,8 +278,10 @@ def main():
     if not best_out:
         if 'out' in locals() and out:
             best_out = out
-            best_dt = best_dt or dt
-            usage = usage or usage_try
+            if best_dt == 0.0:
+                best_dt = dt if 'dt' in locals() else 0.0
+            if not usage and 'usage_try' in locals():
+                usage = usage_try
 
     # Save output
     sig = hashlib.sha1((args.model + "|" + args.prompt_style + "|" + str(src_path)).encode()).hexdigest()[:8]

@@ -1,45 +1,26 @@
 ```python
 import jax.numpy as jnp
 import jax
+import numpy as np
 
-class Model:
-    """
-    Simple model that performs a single square matrix multiplication (C = A * B)
-    """
+def forward(x):
+    W = jnp.array([[1.0, -0.5, 0.25],
+                   [0.2,  0.8, -0.3],
+                   [0.0,  0.6,  0.9]], dtype=jnp.float32)
+    b = jnp.array([0.1, -0.2, 0.3], dtype=jnp.float32)
+    y = jnp.dot(x, W) + b
+    return jax.nn.relu(y)
 
-    def __init__(self):
-        pass
-
-    def forward(self, A: jnp.ndarray, B: jnp.ndarray) -> jnp.ndarray:
-        """
-        Performs the matrix multiplication.
-
-        Args:
-        A (jnp.ndarray): Input matrix A of shape (N, N).
-        B (jnp.ndarray): Input matrix B of shape (N, N).
-
-        Returns:
-        jnp.ndarray: Output matrix C of shape (N, N).
-        """
-        return jnp.matmul(A, B)
-
-N = 2048 * 2
+def forward_np(x_np):
+    x = jnp.asarray(x_np, dtype=jnp.float32)
+    y = forward(x)  # deterministic
+    return np.asarray(y, dtype=np.float32)
 
 def get_inputs():
     key = jax.random.PRNGKey(0)
-    key_A, key_B = jax.random.split(key)
-    A = jax.random.uniform(key_A, (N, N), dtype=jnp.float32)
-    B = jax.random.uniform(key_B, (N, N), dtype=jnp.float32)
-    return [A, B]
+    x = jax.random.uniform(key, (2, 3), dtype=jnp.float32)
+    return [x]
 
 def get_init_inputs():
-    return []  # No special initialization inputs needed
-
-def forward_np(A_np, B_np):
-    import numpy as np, jax.numpy as jnp, jax
-    A = jnp.asarray(A_np, dtype=jnp.float32)
-    B = jnp.asarray(B_np, dtype=jnp.float32)
-    model = Model()
-    C = model.forward(A, B)
-    return np.asarray(C, dtype=np.float32)
+    return []
 ```

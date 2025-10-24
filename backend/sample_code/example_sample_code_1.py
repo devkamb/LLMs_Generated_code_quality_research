@@ -1,34 +1,31 @@
-import torch
-import torch.nn as nn
+import torch, torch.nn as nn
+import numpy as np
 
 class Model(nn.Module):
-    """
-    Simple model that performs a single square matrix multiplication (C = A * B)
-    """
-
     def __init__(self):
-        super(Model, self).__init__()
+        super().__init__()
+        # fixed params to avoid RNG
+        W = torch.tensor([[1.0, -0.5, 0.25],
+                          [0.2,  0.8, -0.3],
+                          [0.0,  0.6,  0.9]], dtype=torch.float32)
+        b = torch.tensor([0.1, -0.2, 0.3], dtype=torch.float32)
+        self.W = nn.Parameter(W, requires_grad=False)
+        self.b = nn.Parameter(b, requires_grad=False)
 
-    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
-        """
-        Performs the matrix multiplication.git pull
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        y = x @ self.W + self.b
+        return torch.relu(y)
 
-        Args:
-        A (torch.Tensor): Input matrix A of shape (N, N).
-        B (torch.Tensor): Input matrix B of shape (N, N).
-
-        Returns:
-        torch.Tensor: Output matrix C of shape (N, N).
-        """
-
-        return torch.matmul(A, B)
-
-N = 2048 * 2
-
-def get_inputs(): 
-    A = torch.rand(N, N)
-    B = torch.rand(N, N)
-    return [A, B]
+def get_inputs():
+    torch.manual_seed(0)
+    x = torch.rand(2, 3, dtype=torch.float32)
+    return [x]
 
 def get_init_inputs():
-    return [] # No special initialization inputs needed
+    return []
+
+def forward_np(x_np):
+    torch.manual_seed(0)
+    x = torch.from_numpy(np.asarray(x_np)).float()
+    y = Model()(x)
+    return y.detach().cpu().numpy().astype(np.float32)

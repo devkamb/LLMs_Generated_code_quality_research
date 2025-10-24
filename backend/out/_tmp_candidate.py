@@ -1,44 +1,32 @@
- ```python
+```python
 import jax.numpy as jnp
 import jax
-from flax import linen as nn
+from jax import random
+import numpy as np
 
-class Model(nn.Module):
-    """
-    Simple model that performs a single square matrix multiplication (C = A * B)
-    """
+class Model:
+    def __init__(self):
+        W = jnp.array([[ 0.4, -0.2, 0.6],
+                       [-0.1,  0.3, 0.2],
+                       [ 0.5,  0.1, 0.0]], dtype=jnp.float32)
+        b = jnp.array([0.05, -0.15, 0.2], dtype=jnp.float32)
+        self.W = W
+        self.b = b
 
-    def setup(self):
-        self.dense = nn.Dense(features=None)
+    def forward(self, x):
+        z = x @ self.W + self.b
+        return jax.nn.sigmoid(z)
 
-    def __call__(self, A, B):
-        """
-        Performs the matrix multiplication.
+def get_inputs():
+    key = random.PRNGKey(9)
+    x = random.uniform(key, (2, 3), dtype=jnp.float32)
+    return [x]
 
-        Args:
-        A (jnp.ndarray): Input matrix A of shape (N, N).
-        B (jnp.ndarray): Input matrix B of shape (N, N).
+def get_init_inputs(): return []
 
-        Returns:
-        jnp.ndarray: Output matrix C of shape (N, N).
-        """
-
-        return self.dense(jnp.matmul(A, B))
-
-N = 2048 * 2
-
-def get_inputs(): 
-    A = jnp.random.rand(N, N)
-    B = jnp.random.rand(N, N)
-    return [A, B]
-
-def get_init_inputs():
-    return [] # No special initialization inputs needed
-
-def forward_np(x_np):   # x_np is numpy.ndarray (float32); return numpy.ndarray
-    import numpy as np
-    key = jax.random.PRNGKey(0)
+def forward_np(x_np):
+    model = Model()
     x = jnp.asarray(x_np, dtype=jnp.float32)
-    y = Model().apply(None, *x)
+    y = model.forward(x)
     return np.asarray(y, dtype=np.float32)
 ```
