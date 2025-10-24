@@ -1,21 +1,32 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
-const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || "30000", 10);
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://code-translation-api-283805296028.us-central1.run.app/api/v1";
 
 export interface TranslateRequest {
-  source: string;
-  source_lang: string | null;
-  target_lang: string;
+  code: string;
+  source_framework: string | null;
+  target_framework: string;
 }
 
 export interface TranslateResponse {
-  translated: string;
-  detected_lang: string;
-  target_lang: string;
+  generated_code: string;
+  source_framework: string | null;
+  target_framework: string;
   model: string;
-  prompt: string;
-  params: Record<string, unknown>;
-  run_id: string;
-  duration_ms: number;
+  temperature: number;
+}
+
+// New OpenAI Generate endpoint types
+export interface GenerateRequest {
+  code: string;
+  target_framework: string;
+  source_framework?: string;
+}
+
+export interface GenerateResponse {
+  generated_code: string;
+  target_framework: string;
+  source_framework?: string;
+  model: string;
+  temperature: number;
 }
 
 export interface LoginRequest {
@@ -44,7 +55,7 @@ export interface User {
 }
 
 export const translateCode = async (req: TranslateRequest, token: string): Promise<TranslateResponse> => {
-  const response = await fetch(`${API_BASE_URL}/translate/`,
+  const response = await fetch(`${API_BASE_URL}/generate/`,
     {
       method: "POST",
       headers: {

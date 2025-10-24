@@ -51,14 +51,14 @@ export const useAppStore = create<AppState>()(
 
         try {
           const req: TranslateRequest = {
-            source: sourceCode,
-            source_lang: detectedLang === '—' ? null : detectedLang,
-            target_lang: targetLang,
+            code: sourceCode,
+            source_framework: detectedLang === '—' ? null : detectedLang,
+            target_framework: targetLang,
           };
           const result = await translateCode(req, token);
           set({
             translationResult: result,
-            translatedCode: result.translated,
+            translatedCode: result.generated_code,
             isLoading: false,
             error: null,
           });

@@ -7,14 +7,13 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
 import { requestPasswordReset } from "@/lib/api";
-import { Code2, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Code2, Mail, ArrowLeft } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
