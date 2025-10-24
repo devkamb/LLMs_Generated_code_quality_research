@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://code-translation-api-283805296028.us-central1.run.app/api/v1";
 
 export interface TranslateRequest {
   code: string;
