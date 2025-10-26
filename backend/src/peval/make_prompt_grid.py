@@ -1,174 +1,68 @@
-"""
-Summarize prompt runs -> grid table + clean charts, saved into /reports.
-
-Outputs:
-- reports/prompt_grid_summary.csv
-- reports/prompt_heatmap.png
-- reports/prompt_time_bar.png
-
-Run:
-  python backend/src/peval/make_prompt_grid.py
-"""
-
+# backend/src/peval/make_prompt_grid.py
 from __future__ import annotations
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
 from pathlib import Path
 
-
-# ---------- paths ----------
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "reports"
 CSV = REPORTS / "prompt_stats.csv"
 
-
 def load_and_clean(csv_path: Path) -> pd.DataFrame:
-    if not csv_path.exists():
-        raise SystemExit(f"Missing {csv_path}")
-
     df = pd.read_csv(csv_path)
-
-    # Make sure required columns exist
-    required = {
-        "direction", "prompt_type", "model",
-        "run_success", "output_match", "clean_code",
-        "time_s", "tokens", "notes"
-    }
-    missing = required - set(df.columns)
-    if missing:
-        raise SystemExit(f"{csv_path} is missing columns: {sorted(missing)}")
-
-    # Coerce numerics (API_ERROR rows may be blank strings)
-    for c in ["run_success", "output_match", "clean_code"]:
-        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype(int)
-
-    df["time_s"] = pd.to_numeric(df["time_s"], errors="coerce")
-    df["tokens"] = pd.to_numeric(df["tokens"], errors="coerce")
-
-    # Real-world accuracy (%): average of 3 pass/fail checks * 100
-    df["prompt_quality"] = ((df["run_success"] + df["output_match"] + df["clean_code"]) / 3.0) * 100.0
-
+    # Normalize columns
+    df["prompt_type"] = df["prompt_type"].astype(str)
+    df["model"] = df["model"].astype(str)
+    df["direction"] = df["direction"].astype(str)
+    df["output_match"] = df["output_match"].fillna(0).astype(int)
+    df["time_s"] = pd.to_numeric(df["time_s"], errors="coerce").fillna(0.0)
     return df
 
+def plot_time_bar(df: pd.DataFrame, out: Path):
+    g = (df.groupby(["direction","prompt_type","model"])["time_s"]
+           .mean().reset_index().sort_values("time_s"))
+    if g.empty:
+        return
+    plt.figure(figsize=(14,6))
+    labels = [f"{r['prompt_type']}\n{r['model'].split('/')[-1]}" for _,r in g.iterrows()]
+    plt.bar(labels, g["time_s"])
+    plt.title("Average Response Time by Prompt × Model")
+    plt.ylabel("Avg Time (s)")
+    plt.xticks(rotation=65, ha="right")
+    plt.grid(axis="y", linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    plt.savefig(out, dpi=140)
+    plt.close()
 
-def summarize(df: pd.DataFrame) -> pd.DataFrame:
-    # Aggregate per (prompt_type, model)
-    g = df.groupby(["prompt_type", "model"]).agg(
-        success_rate=("run_success", "mean"),
-        correctness=("output_match", "mean"),
-        cleanliness=("clean_code", "mean"),
-        avg_time=("time_s", "mean"),
-        avg_tokens=("tokens", "mean"),
-        prompt_quality=("prompt_quality", "mean"),
-        runs=("model", "count"),
-    ).reset_index()
-
-    # Convert rates 0–1 -> %
-    for c in ["success_rate", "correctness", "cleanliness", "prompt_quality"]:
-        # If someone already stored as %, keep it
-        if g[c].max() <= 1.0:
-            g[c] = g[c] * 100.0
-
-    # Round for presentation
-    g["success_rate"] = g["success_rate"].round(1)
-    g["correctness"] = g["correctness"].round(1)
-    g["cleanliness"] = g["cleanliness"].round(1)
-    g["prompt_quality"] = g["prompt_quality"].round(1)
-    g["avg_time"] = g["avg_time"].round(2)
-    g["avg_tokens"] = g["avg_tokens"].round(0)
-
-    return g
-
-
-def save_summary_csv(g: pd.DataFrame, out_path: Path) -> None:
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    g.to_csv(out_path, index=False)
-
-
-def plot_heatmap(g: pd.DataFrame, out_path: Path) -> None:
-    """
-    Heatmap of real-world accuracy (%) with readable labels.
-    Pure matplotlib (no seaborn).
-    """
-    pivot = g.pivot(index="prompt_type", columns="model", values="prompt_quality")
-
-    fig, ax = plt.subplots(figsize=(9, 5))
-    im = ax.imshow(pivot.values, aspect="auto")  # default colormap
-
-    ax.set_xticks(np.arange(pivot.shape[1]))
-    ax.set_xticklabels(pivot.columns, rotation=45, ha="right", fontsize=10)
-    ax.set_yticks(np.arange(pivot.shape[0]))
-    ax.set_yticklabels(pivot.index, fontsize=11)
-    ax.set_title("Prompt Type × Model — Real-World Accuracy (%)", fontsize=14, pad=15)
-
-    # Annotate cells
+def plot_accuracy_heatmap(df: pd.DataFrame, out: Path):
+    # accuracy by (prompt_type, model) — aggregate across directions in separate panels if you want
+    pivot = (df.groupby(["prompt_type","model"])["output_match"]
+               .mean().mul(100).unstack(fill_value=0))
+    if pivot.empty:
+        return
+    plt.figure(figsize=(12,6))
+    plt.imshow(pivot.values, aspect="auto", cmap="viridis")
+    plt.colorbar(label="Accuracy (%)")
+    plt.yticks(range(len(pivot.index)), pivot.index)
+    plt.xticks(range(len(pivot.columns)), [c.split("/")[-1] for c in pivot.columns], rotation=45, ha="right")
+    # Annotate
     for i in range(pivot.shape[0]):
         for j in range(pivot.shape[1]):
-            val = pivot.values[i, j]
-            if pd.notna(val):
-                # choose white/black text based on background luminance
-                # simple threshold around mid-range of colormap
-                color = "white" if (val >= (np.nanmin(pivot.values) + np.nanmax(pivot.values)) / 2.0) else "black"
-                ax.text(j, i, f"{val:.1f}", ha="center", va="center", fontsize=10, weight="bold", color=color)
-
-    cbar = fig.colorbar(im, ax=ax)
-    cbar.ax.tick_params(labelsize=10)
-
-    fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300)
-    plt.close(fig)
-
-
-def plot_time_bar(g: pd.DataFrame, out_path: Path) -> None:
-    """
-    Bar chart of average response time by (prompt_type, model).
-    Pure matplotlib (no seaborn).
-    """
-    # Keep only rows that have a time value
-    gg = g.copy()
-    gg = gg[~gg["avg_time"].isna()].reset_index(drop=True)
-    if gg.empty:
-        # Nothing to plot—just return
-        return
-
-    labels = [f"{p}\n{m}" for p, m in zip(gg["prompt_type"], gg["model"])]
-    x = np.arange(len(gg))
-
-    fig, ax = plt.subplots(figsize=(10, 5))
-    ax.bar(x, gg["avg_time"])  # default color
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, rotation=60, ha="right", fontsize=9)
-    ax.set_ylabel("Avg Time (s)", fontsize=11)
-    ax.set_title("Average Response Time by Prompt × Model", fontsize=14, pad=15)
-    ax.grid(axis="y", linestyle="--", alpha=0.5)
-
-    fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300)
-    plt.close(fig)
-
+            plt.text(j, i, f"{pivot.values[i,j]:.1f}", ha="center", va="center", color="white", fontsize=10)
+    plt.title("Prompt Type × Model — Real-World Accuracy (%)")
+    plt.tight_layout()
+    plt.savefig(out, dpi=140)
+    plt.close()
 
 def main():
     REPORTS.mkdir(parents=True, exist_ok=True)
-
+    if not CSV.exists():
+        print(f"[WARN] {CSV} not found.")
+        return
     df = load_and_clean(CSV)
-    g = summarize(df)
-
-    # Save summary table
-    save_summary_csv(g, REPORTS / "prompt_grid_summary.csv")
-
-    # Charts
-    plot_heatmap(g, REPORTS / "prompt_heatmap.png")
-    plot_time_bar(g, REPORTS / "prompt_time_bar.png")
-
-    print(f"[OK] Wrote {REPORTS/'prompt_grid_summary.csv'}")
-    print(f"[OK] Charts:")
-    print(f"     - {REPORTS/'prompt_heatmap.png'}")
-    print(f"     - {REPORTS/'prompt_time_bar.png'}")
-
+    plot_time_bar(df, REPORTS / "prompt_time_bar.png")
+    plot_accuracy_heatmap(df, REPORTS / "prompt_heatmap.png")
+    print(f"[OK] Charts:\n - {REPORTS/'prompt_time_bar.png'}\n - {REPORTS/'prompt_heatmap.png'}")
 
 if __name__ == "__main__":
     main()

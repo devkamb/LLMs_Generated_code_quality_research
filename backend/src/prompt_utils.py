@@ -1,75 +1,103 @@
 # backend/src/prompt_utils.py
-import json
-from typing import Dict, List
-# backend/src/prompt_utils.py
-import re          
-import json
-from typing import Dict, List
+from __future__ import annotations
+from typing import List, Dict
 
-try:
-    import yaml
-except Exception as e:
-    raise RuntimeError("pyyaml is required. Add `pyyaml>=6.0` to requirements.txt") from e
+# ---------- Direction-specific rule blocks ----------
+JAX_RULES = """Hard requirements:
+• Use only jax.numpy (jnp) and jax.nn (no torch.* anywhere).
+• Add imports at top; code must run as a single file.
+• Define BOTH:
+    def forward(x): ...
+    def forward_np(x_np):   # x_np: numpy.ndarray float32 → numpy.ndarray float32
+        import numpy as np, jax.numpy as jnp, jax
+        key = jax.random.PRNGKey(0)
+        x = jnp.asarray(x_np, dtype=jnp.float32)
+        y = forward(x)
+        return np.asarray(y, dtype=np.float32)
 
+Mapping hints:
+• torch.relu → jax.nn.relu; torch.sigmoid → jax.nn.sigmoid; torch.tanh → jax.nn.tanh
+• torch.softmax(x, dim=-1) → jax.nn.softmax(x, axis=-1)
+• Linear: x @ W + b → jnp.dot(x, W) + b
+• torch.manual_seed(0) → key=jax.random.PRNGKey(0)
+• .float(), .to(device) → jnp.asarray(..., dtype=jnp.float32)
 
-try:
-    import yaml  # requires pyyaml>=6.0
-except Exception as e:
-    raise RuntimeError("pyyaml is required. Add `pyyaml>=6.0` to requirements.txt") from e
+Pitfalls:
+• No leftover torch; keep shapes & dtypes; output code only.
+"""
 
+TF_RULES = """Hard requirements:
+• Use only tensorflow as tf (no torch.* anywhere).
+• Add imports at top; code must run as a single file.
+• Define BOTH:
+    def forward(x): ...
+    def forward_np(x_np):   # x_np: numpy.ndarray float32 → numpy.ndarray float32
+        import numpy as np, tensorflow as tf
+        tf.random.set_seed(0)
+        x = tf.convert_to_tensor(x_np, dtype=tf.float32)
+        y = forward(x)
+        return y.numpy().astype(np.float32)
 
-def _render_vars(text: str, vars_map: Dict[str, str]) -> str:
-    out = text
-    for k, v in vars_map.items():
-        out = out.replace("{{" + k + "}}", v)
-    return out
+Mapping hints:
+• torch.relu → tf.nn.relu; torch.sigmoid → tf.nn.sigmoid; torch.tanh → tf.nn.tanh
+• torch.softmax(x, dim=-1) → tf.nn.softmax(x, axis=-1)
+• Linear: x @ W + b → tf.linalg.matmul(x, W) + b
+• torch.manual_seed(0) → tf.random.set_seed(0)
+• .float(), .to(device) → tf.cast(..., tf.float32); keep on CPU
 
+Pitfalls:
+• No leftover torch; keep shapes & dtypes; output code only.
+"""
 
-def load_and_render(yaml_path: str, vars_map: Dict[str, str]) -> List[Dict[str, str]]:
-    """Load a YAML template and return chat messages [{role, content}, ...]."""
-    with open(yaml_path, "r") as f:
-        doc = yaml.safe_load(f)
-    messages = []
-    for m in doc.get("messages", []):
-        role = m.get("role", "user")
-        content = _render_vars(m.get("content", ""), vars_map)
-        messages.append({"role": role, "content": content})
-    return messages
+# Tiny few-shot toy mappings (keep tokens low)
+FEWSHOT_USER = "# PyTorch→JAX toy\nimport torch\nx=torch.tensor([1.,2.]); y=torch.relu(x*2)"
+FEWSHOT_ASSIST_JAX = "import jax.numpy as jnp\nimport jax\ny=jax.nn.relu(jnp.array([1.,2.])*2)"
+FEWSHOT_ASSIST_TF  = "import tensorflow as tf\nx=tf.constant([1.,2.])\ny=tf.nn.relu(x*2)"
 
+def _system(src_fw: str, dst_fw: str) -> str:
+    if (src_fw, dst_fw) == ("PyTorch", "JAX"):
+        return f"You are translating {src_fw} → {dst_fw}.\n" + JAX_RULES
+    if (src_fw, dst_fw) == ("PyTorch", "TensorFlow"):
+        return f"You are translating {src_fw} → {dst_fw}.\n" + TF_RULES
+    return f"You are a senior ML engineer. Translate {src_fw} → {dst_fw}. Return only runnable code."
 
-def lint_rendered(messages: List[Dict[str, str]]) -> Dict:
-    """
-    Offline checks on the *instructions*, ignoring fenced code blocks.
-    Only flag forbidden *import statements* (e.g., 'import torch' at line start),
-    not sentences like 'Do NOT import torch'.
-    """
-    REQUIRED = [
-        "def forward(x, params):",
-        "import jax",
-        "import jax.numpy as jnp",
-    ]
+def build_messages(src_code: str, src_fw: str, dst_fw: str, style: str) -> List[Dict[str, str]]:
+    sys = _system(src_fw, dst_fw)
 
-    forbidden_stmt_re = re.compile(
-        r'^\s*(?:from\s+torch\b|import\s+torch\b|from\s+tensorflow\b|import\s+tensorflow\b)',
-        re.MULTILINE
-    )
+    if style == "zero-shot":
+        shots: List[Dict[str,str]] = []
 
-    full_text = "\n\n".join(m.get("content", "") for m in messages)
+    elif style == "few-shot":
+        shots = [
+            {"role":"user","content":FEWSHOT_USER},
+            {"role":"assistant","content": FEWSHOT_ASSIST_JAX if dst_fw=="JAX" else FEWSHOT_ASSIST_TF},
+        ]
 
-    # strip fenced code blocks like ```python ... ``` or ``` ... ```
-    instructions_only = re.sub(r"```(?:\w+)?\s.*?```", "", full_text, flags=re.DOTALL)
+    elif style == "detailed":
+        shots = [{"role":"assistant","content":
+                  "Follow the rules checklist exactly. No torch. Provide imports. "
+                  "Preserve shapes/dtypes. Define forward(x) and forward_np(x_np)."}]
 
-    missing = [s for s in REQUIRED if s not in instructions_only]
-    bad_lines = [m.group(0) for m in forbidden_stmt_re.finditer(instructions_only)]
+    elif style == "rationale":
+        shots = [{"role":"assistant","content":
+                  "Think through the module mappings mentally, then output ONLY the final code (no reasoning)."}]
 
-    return {
-        "ok": (len(missing) == 0 and len(bad_lines) == 0),
-        "missing_required": missing,
-        "forbidden_found": bad_lines,
-        "chars": len(instructions_only),
-    }
+    elif style == "guided-few-shot":
+        checklist = (
+            "Checklist before returning code:\n"
+            "1) No 'torch' tokens; 2) Imports at top; "
+            "3) forward(x) + forward_np(x_np) defined; "
+            "4) Use float32; 5) Softmax axis=-1 if used; "
+            "6) Seed RNG (jax.PRNGKey(0) or tf.random.set_seed(0)); "
+            "7) forward_np returns numpy float32."
+        )
+        shots = [
+            {"role":"user","content":FEWSHOT_USER},
+            {"role":"assistant","content": FEWSHOT_ASSIST_JAX if dst_fw=="JAX" else FEWSHOT_ASSIST_TF},
+            {"role":"assistant","content":checklist},
+        ]
+    else:
+        shots = []
 
-
-
-def to_json(messages: List[Dict[str, str]]) -> str:
-    return json.dumps(messages, indent=2)
+    user = {"role":"user","content": f"Source {src_fw} code:\n\n{src_code}\n\nReturn ONLY the translated {dst_fw} file."}
+    return [{"role":"system","content":sys}] + shots + [user]

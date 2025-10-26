@@ -1,32 +1,33 @@
-```python
-import jax.numpy as jnp
 import jax
-from jax import random
-import numpy as np
+import jax.numpy as jnp
 
-class Model:
-    def __init__(self):
-        W = jnp.array([[ 0.4, -0.2, 0.6],
-                       [-0.1,  0.3, 0.2],
-                       [ 0.5,  0.1, 0.0]], dtype=jnp.float32)
-        b = jnp.array([0.05, -0.15, 0.2], dtype=jnp.float32)
-        self.W = W
-        self.b = b
+def forward(x: jnp.ndarray) -> jnp.ndarray:
+    """
+    Standard-score normalisation along the last axis.
 
-    def forward(self, x):
-        z = x @ self.W + self.b
-        return jax.nn.sigmoid(z)
+    Args:
+        x: jax.numpy array of float32.
 
-def get_inputs():
-    key = random.PRNGKey(9)
-    x = random.uniform(key, (2, 3), dtype=jnp.float32)
-    return [x]
-
-def get_init_inputs(): return []
+    Returns:
+        Normalised array with the same shape as x.
+    """
+    mean = jnp.mean(x, axis=-1, keepdims=True)
+    # PyTorch's torch.std uses unbiased=True (ddof=1) by default
+    std = jnp.std(x, axis=-1, keepdims=True, ddof=1) + 1e-6
+    return (x - mean) / std
 
 def forward_np(x_np):
-    model = Model()
+    """
+    NumPy → JAX wrapper
+
+    Args:
+        x_np: numpy.ndarray float32
+
+    Returns:
+        numpy.ndarray float32 with the same shape as input
+    """
+    import numpy as np, jax.numpy as jnp, jax
+    key = jax.random.PRNGKey(0)
     x = jnp.asarray(x_np, dtype=jnp.float32)
-    y = model.forward(x)
+    y = forward(x)
     return np.asarray(y, dtype=np.float32)
-```

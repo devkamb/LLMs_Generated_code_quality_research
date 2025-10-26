@@ -64,3 +64,11 @@ gcs-key.json
 
 # .gitignore
 .env
+
+__pycache__/
+*.pyc
+.DS_Store
+out/
+notebooks/.ipynb_checkpoints/
+reports/*.png
+reports/*.csv
