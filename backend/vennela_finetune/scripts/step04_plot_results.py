@@ -1,26 +1,31 @@
-# backend/vennela_finetune/scripts/step04_plot_results.py
-import json, pathlib
+#!/usr/bin/env python3
+import json, argparse
+from pathlib import Path
 import matplotlib.pyplot as plt
 
-BASE = pathlib.Path("backend/vennela_finetune")
-REPORTS = BASE / "reports/pt2jax"
-SUM = REPORTS / "latest_summary.json"
+ap = argparse.ArgumentParser()
+ap.add_argument("--task", choices=["pt2jax","pt2tf"], default="pt2jax")
+args = ap.parse_args()
 
-if not SUM.exists() or not SUM.read_text().strip():
-    raise SystemExit(f"❌ Summary not found or empty: {SUM}. Run step03 first.")
+REPORTS = Path(f"backend/vennela_finetune/reports/{args.task}")
+SUMMARY = REPORTS / "latest_summary.json"
+PNG = REPORTS / "vennela_ft_stats.png"
 
-data = json.loads(SUM.read_text())
-labels = ["syntax_rate", "avg_char_overlap"]
-base = [data["base"][k] for k in labels]
-ft   = [data["ft"][k] for k in labels]
+with open(SUMMARY,"r") as f:
+    s = json.load(f)
+
+labels = ["syntax_rate","avg_char_overlap"]
+base = [s["base"][k] for k in labels]
+ft   = [s["ft"][k] for k in labels]
 
 x = range(len(labels))
-plt.bar([i-0.2 for i in x], base, width=0.4, label="Base")
-plt.bar([i+0.2 for i in x], ft,   width=0.4, label="Fine-tuned")
-plt.xticks(list(x), labels)
-plt.title("PyTorch → JAX Fine-tune Results (Vennela)")
+plt.figure(figsize=(8,6))
+plt.bar([i-0.15 for i in x], base, width=0.3, label="Base")
+plt.bar([i+0.15 for i in x], ft, width=0.3, label="Fine-tuned")
+plt.xticks(list(x), labels, fontsize=14)
+plt.title(f"{args.task.upper()} Fine-tune Results (Vennela)", fontsize=18)
+plt.ylim(0,1.05)
 plt.legend()
 plt.tight_layout()
-out = REPORTS / "vennela_ft_stats.png"
-plt.savefig(out, dpi=200)
-print(f"🖼️ Chart saved: {out}")
+plt.savefig(PNG, dpi=200)
+print("🖼️ Chart saved:", PNG)

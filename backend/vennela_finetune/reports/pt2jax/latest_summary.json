@@ -2,11 +2,11 @@
   "base": {
     "n": 20,
     "syntax_rate": 1.0,
-    "avg_char_overlap": 0.987
+    "avg_char_overlap": 0.982
   },
   "ft": {
     "n": 20,
     "syntax_rate": 1.0,
-    "avg_char_overlap": 0.98
+    "avg_char_overlap": 0.986
   }
 }
