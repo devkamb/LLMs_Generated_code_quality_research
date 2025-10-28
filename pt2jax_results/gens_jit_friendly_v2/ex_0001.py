@@ -1,0 +1,31 @@
+import jax
+import jax.numpy as jnp
+
+class Model:
+    """
+    Simple model that performs 3D Average Pooling.
+    """
+    def __init__(self, kernel_size: int, stride: int = None, padding: int = 0):
+        self.kernel_size = kernel_size
+        self.stride = stride if stride is not None else kernel_size
+        self.padding = padding
+
+    def __call__(self, x: jnp.ndarray) -> jnp.ndarray:
+        x_padded = jnp.pad(x, ((0, 0), (0, 0), (self.padding, self.padding), (self.padding, self.padding), (self.padding, self.padding)), mode='constant')
+        return jax.nn.avg_pool3d(x_padded, window_shape=(self.kernel_size, self.kernel_size, self.kernel_size), strides=(self.stride, self.stride, self.stride), padding='VALID')
+
+batch_size = 16
+channels = 32
+depth = 128
+height = 128
+width = 256
+kernel_size = 3
+stride = 2
+padding = 1
+
+def get_inputs():
+    x = jax.random.uniform(jax.random.PRNGKey(0), (batch_size, channels, depth, height, width))
+    return [x]
+
+def get_init_inputs():
+    return [kernel_size, stride, padding]

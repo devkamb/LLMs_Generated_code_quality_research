@@ -1,0 +1,20 @@
+import jax
+import jax.numpy as jnp
+
+class Model:
+    def __init__(self, num_classes=1000):
+        self.conv1 = jax.nn.Conv(96, kernel_size=(11, 11), strides=(4, 4), padding=(2, 2))
+
+    def forward(self, x):
+        x = self.conv1(x)
+        return x
+
+# Test code
+batch_size = 256
+num_classes = 1000
+
+def get_inputs():
+    return [jnp.random.rand(batch_size, 3, 224, 224)]
+
+def get_init_inputs():
+    return [num_classes]

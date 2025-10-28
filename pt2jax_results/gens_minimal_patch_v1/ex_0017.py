@@ -1,0 +1,27 @@
+import jax
+import jax.numpy as jnp
+from flax import linen as nn
+
+class Model(nn.Module):
+    kernel_size: int
+    stride: int = None
+    padding: int = 0
+
+    def setup(self):
+        self.avg_pool = nn.avg_pool2d(kernel_size=self.kernel_size, strides=self.stride or self.kernel_size, padding=self.padding)
+
+    def __call__(self, x: jnp.ndarray) -> jnp.ndarray:
+        return self.avg_pool(x)
+
+batch_size = 16
+channels = 64
+height = 2048
+width = 2048
+kernel_size = 11
+
+def get_inputs():
+    x = jax.random.uniform(jax.random.PRNGKey(0), (batch_size, channels, height, width))
+    return [x]
+
+def get_init_inputs():
+    return [kernel_size]

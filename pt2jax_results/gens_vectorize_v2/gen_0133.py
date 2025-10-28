@@ -1,0 +1,20 @@
+import jax
+import jax.numpy as jnp
+
+class Model:
+    def __init__(self, dim):
+        self.dim = dim
+
+    def forward(self, x):
+        return jnp.cumsum(x, axis=self.dim)
+
+# Define input dimensions and parameters
+batch_size = 32768
+input_shape = (32768,)
+dim = 1
+
+def get_inputs():
+    return [jnp.random.rand(batch_size, *input_shape)]
+
+def get_init_inputs():
+    return [dim]

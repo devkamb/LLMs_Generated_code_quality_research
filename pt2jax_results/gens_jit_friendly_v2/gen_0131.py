@@ -1,0 +1,32 @@
+import jax
+import jax.numpy as jnp
+
+class Model:
+    """
+    Simple model that performs 2D Average Pooling.
+    """
+    def __init__(self, kernel_size: int, stride: int = None, padding: int = 0):
+        self.kernel_size = kernel_size
+        self.stride = stride if stride is not None else kernel_size
+        self.padding = padding
+
+    def __call__(self, x: jnp.ndarray) -> jnp.ndarray:
+        return self.avg_pool(x)
+
+    def avg_pool(self, x: jnp.ndarray) -> jnp.ndarray:
+        return jax.nn.avg_pool(x, window_shape=(self.kernel_size, self.kernel_size),
+                                strides=(self.stride, self.stride),
+                                padding=((self.padding, self.padding), (self.padding, self.padding)))
+
+batch_size = 16
+channels = 64
+height = 2048
+width = 2048
+kernel_size = 11
+
+def get_inputs():
+    x = jax.random.uniform(jax.random.PRNGKey(0), (batch_size, channels, height, width))
+    return [x]
+
+def get_init_inputs():
+    return [kernel_size]

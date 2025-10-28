@@ -1,0 +1,30 @@
+import jax
+import jax.numpy as jnp
+from jax import random
+
+class Model:
+    """
+    Simple model that performs a convolution, applies ReLU, and adds a bias term.
+    """
+    def __init__(self, in_channels, out_channels, kernel_size, bias_shape):
+        self.conv_kernel = random.normal(random.PRNGKey(0), (out_channels, in_channels, kernel_size, kernel_size))
+        self.bias = random.normal(random.PRNGKey(1), bias_shape)
+
+    def __call__(self, x):
+        x = jax.nn.conv_general_dilated(x, self.conv_kernel, (1, 1), padding='SAME', dimension_numbers=('NCHW', 'OIHW', 'NCHW'))
+        x = jax.nn.relu(x)
+        x = x + self.bias
+        return x
+
+batch_size = 128
+in_channels  = 64  
+out_channels = 128  
+height = width = 128
+kernel_size = 3
+bias_shape = (out_channels, 1, 1)
+
+def get_inputs():
+    return [jax.random.normal(random.PRNGKey(2), (batch_size, in_channels, height, width))]
+
+def get_init_inputs():
+    return [in_channels, out_channels, kernel_size, bias_shape]
