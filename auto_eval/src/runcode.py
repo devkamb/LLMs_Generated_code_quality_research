@@ -1,11 +1,10 @@
-import subprocess, time, json, os
+import subprocess, time, json, os, sys
 
 def run_code(file_path):
-    """Execute a Python file safely and capture output, error, and runtime."""
     start = time.time()
     try:
         result = subprocess.run(
-            ["python3", file_path],
+            [sys.executable, file_path],   # ✅ use the same Python that launched this script
             capture_output=True,
             text=True,
             timeout=10
@@ -26,6 +25,7 @@ def run_code(file_path):
         "error": error,
         "runtime": round(end - start, 3)
     }
+
 
 # Example usage
 if __name__ == "__main__":
