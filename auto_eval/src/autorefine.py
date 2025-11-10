@@ -1,152 +1,131 @@
-# auto_eval/src/autorefine.py
-import os, json, time, pathlib
-from runcode import run_code
+import os, json, argparse, re, shutil
+from pathlib import Path
+from tqdm import tqdm
 
-# ---- LLM client (OpenAI) ---------------------------------
-# set OPENAI_API_KEY in your shell before running.
-# choose a model you have access to (e.g., "gpt-4o-mini" or "gpt-4o")
-MODEL_NAME = os.getenv("AUTOREFINE_MODEL", "gpt-4o-mini")
+# ---- Paths (relative to repo root when you run: python auto_eval/src/autorefine.py)
+BASE = Path(__file__).resolve().parent
+DATA_DIR = BASE.parent / "data" / "jax_outputs"
+RESULTS_DIR = BASE.parent / "results"
+FIXES_DIR = RESULTS_DIR / "fixes"
+RUN_RESULTS_JSON = RESULTS_DIR / "run_results.json"
+SUMMARY_JSON = RESULTS_DIR / "auto_refine_summary.json"
 
-def ask_llm_fix(code:str, error:str, context:str="") -> str:
-    """
-    Returns ONLY corrected code (no prose). If it can't fix, it should
-    still return code that compiles best-effort.
-    """
-    from openai import OpenAI
-    client = OpenAI()
+def strip_code_fences(text: str) -> str:
+    if not text:
+        return ""
+    # pull last fenced block if present
+    if "```" in text:
+        parts = text.split("```")
+        # prefer the last block; drop a leading "python" line if present
+        block = parts[-2] if len(parts) >= 2 else text
+        block = re.sub(r"^\s*python\s*\n", "", block.strip())
+        return block.strip()
+    return text.strip()
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+def write(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+def load_runs(path: Path):
+    if not path.exists():
+        return []
+    return json.loads(path.read_text())
+
+def pick_targets(mode: str):
+    if mode == "all":
+        return sorted([p.name for p in DATA_DIR.glob("*.py")])
+    # mode == "failed": look into run_results.json
+    runs = load_runs(RUN_RESULTS_JSON)
+    failed = [r["file"] for r in runs if r.get("status") != "success"]
+    return sorted(set(failed))
+
+def refine_one(code: str, client, model: str, temperature: float):
     system = (
-        "You are a senior Python engineer. "
-        "Given a code snippet and its runtime error/traceback, "
-        "return a fully corrected Python file. "
-        "Keep the original intent. Do NOT add explanations. "
-        "Return ONLY code."
+        "You are a senior JAX/Flax engineer. "
+        "Improve correctness and execution of the given JAX code. "
+        "Keep the public API and logic intact. Use jax.numpy as jnp. "
+        "Avoid printing extraneous text. Return ONLY the code."
     )
-    user = f"""# Problem context (optional)
-{context}
+    user = f"""Refactor and fix this JAX code for correctness and safe execution.
 
-# Error/Traceback
-{error}
-
-# Current code
 ```python
 {code}
 ```"""
-
     resp = client.chat.completions.create(
-        model=MODEL_NAME,
-        temperature=0,
-        messages=[{"role":"system","content":system},
-                  {"role":"user","content":user}]
+        model=model,
+        temperature=temperature,
+        messages=[
+            {"role":"system","content":system},
+            {"role":"user","content":user},
+        ]
     )
-    text = resp.choices[0].message.content
+    txt = resp.choices[0].message.content or ""
+    return strip_code_fences(txt)
 
-    # strip ``` fences if present
-    if "```" in text:
-        parts = text.split("```")
-        # try to pick the last code block
-        text = parts[-2] if len(parts) >= 2 else parts[-1]
-        # remove language hint if present
-        if text.strip().startswith("python"):
-            text = "\n".join(text.splitlines()[1:])
-    return text.strip()
-# -----------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in", dest="in_dir", default=str(DATA_DIR), help="Input JAX folder")
+    ap.add_argument("--out", dest="out_dir", default=str(FIXES_DIR), help="Output fixes folder")
+    ap.add_argument("--summary", default=str(SUMMARY_JSON), help="Summary JSON path")
+    ap.add_argument("--mode", choices=["failed","all"], default="failed",
+                    help="Refine only failed files or all files")
+    ap.add_argument("--model", default=os.getenv("AUTOREFINE_MODEL","gpt-4o-mini"))
+    ap.add_argument("--temp", type=float, default=0.0)
+    ap.add_argument("--max", type=int, default=10_000_000)
+    ap.add_argument("--retry", type=int, default=1)
+    args = ap.parse_args()
 
-def load_run_results(path="../results/run_results.json"):
-    with open(path) as f:
-        return json.load(f)
+    in_dir = Path(args.in_dir)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-def read_file(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+    # Collect targets
+    targets = pick_targets(args.mode)
+    if not targets:
+        # nothing failed? default to refining all so compare has data
+        targets = [p.name for p in in_dir.glob("*.py")]
 
-def write_file(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
-
-def auto_refine_once(src_path:str, error:str, context:str, out_path:str):
-    code = read_file(src_path)
-    fixed = ask_llm_fix(code=code, error=error, context=context)
-    write_file(out_path, fixed)
-    result = run_code(out_path)
-    return fixed, result
-
-def auto_refine_all(
-    jax_dir="../data/jax_outputs",
-    results_in="../results/run_results.json",
-    fixes_out_dir="../results/fixes",
-    log_out="../results/auto_refine_log.jsonl",
-    max_iter=3,
-    context_hint="PyTorch→JAX translation; fix errors while preserving functionality."
-):
-    runs = load_run_results(results_in)
-    pathlib.Path(fixes_out_dir).mkdir(parents=True, exist_ok=True)
+    # OpenAI client
+    from openai import OpenAI
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY not set")
+    client = OpenAI(api_key=api_key)
 
     summary = []
-    with open(log_out, "w", encoding="utf-8") as logf:
-        for r in runs:
-            if r["status"] == "success":
-                continue  # nothing to fix
+    for fname in tqdm(targets, desc="AutoRefine"):
+        src_path = in_dir / fname
+        if not src_path.exists():
+            # if run_results had only names, try to map to *_jax.py
+            alt = in_dir / fname.replace(".py","_jax.py")
+            src_path = alt if alt.exists() else in_dir / fname
+        if not src_path.exists():
+            summary.append({"file": fname, "status": "skip_missing"})
+            continue
 
-            fname = r["file"]
-            src_path = os.path.join(jax_dir, fname)
-            if not os.path.exists(src_path):
-                # skip if file missing
-                continue
+        code = read(src_path)
+        refined = ""
+        status = "ok"
+        try:
+            refined = refine_one(code, client, args.model, args.temp)
+        except Exception as e:
+            status = f"api_error: {type(e).__name__}"
+        # if model returned nothing, fall back to original (so evaluation can still run)
+        if not refined.strip():
+            refined = code
+            if status == "ok":
+                status = "empty_response_fallback"
 
-            attempt = 0
-            last_res = r
-            fixed_path = None
+        out_path = out_dir / fname  # same name so eval can align by filename
+        write(out_path, refined)
+        summary.append({"file": fname, "status": status, "out": str(out_path)})
 
-            while attempt < max_iter and last_res["status"] != "success":
-                attempt += 1
-                fixed_path = os.path.join(
-                    fixes_out_dir, f"{fname}.iter{attempt}.py"
-                )
-                try:
-                    fixed_code, res = auto_refine_once(
-                        src_path if attempt == 1 else fixed_path,  # refine latest
-                        error=last_res.get("error",""),
-                        context=context_hint,
-                        out_path=fixed_path
-                    )
-                except Exception as e:
-                    res = {
-                        "file": os.path.basename(fixed_path),
-                        "status": "crash",
-                        "output": "",
-                        "error": f"AutoRefine exception: {e}",
-                        "runtime": 0.0
-                    }
-
-                record = {
-                    "original_file": fname,
-                    "iter": attempt,
-                    "patched_file": os.path.basename(fixed_path),
-                    "status": res["status"],
-                    "runtime": res["runtime"],
-                    "error": res.get("error","")
-                }
-                logf.write(json.dumps(record) + "\n")
-                logf.flush()
-
-                last_res = res
-
-            summary.append({
-                "file": fname,
-                "fixed": last_res["status"] == "success",
-                "iters_used": attempt if last_res["status"] == "success" else max_iter,
-                "final_status": last_res["status"],
-                "final_file": os.path.basename(fixed_path) if fixed_path else None,
-                "final_runtime": last_res.get("runtime", None)
-            })
-
-    # save CSV-like JSON for downstream plotting
-    out_json = os.path.join(os.path.dirname(log_out), "auto_refine_summary.json")
-    with open(out_json, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
-    print(f"✅ AutoRefine summary → {out_json}")
-    return summary
+    write(Path(args.summary), json.dumps(summary, indent=2))
+    print(f"✅ AutoRefine summary → {args.summary}")
+    print(f"📝 Wrote {len([s for s in summary if Path(s['out']).exists()])} files → {out_dir}")
 
 if __name__ == "__main__":
-    auto_refine_all()
+    main()
