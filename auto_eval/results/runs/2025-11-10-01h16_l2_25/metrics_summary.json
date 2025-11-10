@@ -1,0 +1,18 @@
+{
+  "n_files": 102,
+  "success_rate": 99.02,
+  "runtime": {
+    "p50": 0.583,
+    "p95": 0.637,
+    "p99": 0.692,
+    "mean": 0.5892772277227724
+  },
+  "AQS_mean": 0.466,
+  "weights": {
+    "succ": 0.5,
+    "err": 0.2,
+    "fix_cost": 0.1,
+    "runtime": 0.1,
+    "structure": 0.1
+  }
+}
