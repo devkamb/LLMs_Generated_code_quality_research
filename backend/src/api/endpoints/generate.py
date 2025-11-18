@@ -130,3 +130,101 @@ def generate_code(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Generation failed: {str(e)}"
         )
+
+@router.post("/batch", response_model=schemas.BatchTranslationResponse)
+def generate_batch(
+    request: schemas.BatchTranslationRequest,
+    db: Session = Depends(get_db),
+    current_user: models.database.User = Depends(get_current_user)
+):
+    """
+    Translate multiple files in batch using OpenAI API
+    """
+    try:
+        # Validate framework
+        if not request.target_framework:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Target framework is required"
+            )
+        
+        # Validate files
+        if not request.files or len(request.files) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="At least one file is required"
+            )
+        
+        results = []
+        successful = 0
+        failed = 0
+        
+        # Process each file
+        for file_item in request.files:
+            try:
+                # Validate file content
+                if not file_item.content or not file_item.content.strip():
+                    results.append(schemas.FileTranslationResult(
+                        filename=file_item.filename,
+                        path=file_item.path,
+                        original_content=file_item.content,
+                        translated_content="",
+                        success=False,
+                        error_message="File content is empty",
+                        model="",
+                        temperature=0.0
+                    ))
+                    failed += 1
+                    continue
+                
+                # Translate the file
+                translated_code = generate_code_with_openai(
+                    framework_code=file_item.content,
+                    target_framework=request.target_framework,
+                    source_framework=request.source_framework
+                )
+                
+                target_config = get_framework_config(request.target_framework)
+                
+                results.append(schemas.FileTranslationResult(
+                    filename=file_item.filename,
+                    path=file_item.path,
+                    original_content=file_item.content,
+                    translated_content=translated_code,
+                    success=True,
+                    error_message=None,
+                    model=target_config["model"],
+                    temperature=target_config["temperature"]
+                ))
+                successful += 1
+                
+            except Exception as e:
+                target_config = get_framework_config(request.target_framework)
+                results.append(schemas.FileTranslationResult(
+                    filename=file_item.filename,
+                    path=file_item.path,
+                    original_content=file_item.content,
+                    translated_content="",
+                    success=False,
+                    error_message=str(e),
+                    model=target_config["model"],
+                    temperature=target_config["temperature"]
+                ))
+                failed += 1
+        
+        return schemas.BatchTranslationResponse(
+            results=results,
+            total_files=len(request.files),
+            successful=successful,
+            failed=failed,
+            target_framework=request.target_framework,
+            source_framework=request.source_framework
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Batch generation failed: {str(e)}"
+        )
