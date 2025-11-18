@@ -1,3 +1,4 @@
 /vennela[[:space:]]402c/env/lib/python3.11/site-packages/jaxlib/xla_extension.so filter=lfs diff=lfs merge=lfs -text
 /vennela[[:space:]]402c/env/lib/python3.11/site-packages/torch/lib/libtorch_cpu.dylib filter=lfs diff=lfs merge=lfs -text
 /backend/terraform/.terraform/providers/registry.terraform.io/hashicorp/google/5.45.2/darwin_arm64/terraform-provider-google_v5.45.2_x5 filter=lfs diff=lfs merge=lfs -text
+/auto_eval.zip filter=lfs diff=lfs merge=lfs -text

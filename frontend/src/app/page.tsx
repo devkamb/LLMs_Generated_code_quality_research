@@ -11,6 +11,8 @@ import { translateCode, type TranslateResponse } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
+import FileUploadButton from "@/components/FileUploadButton";
+import FileTreeView, { FileNode } from "@/components/FileTreeView";
 
 export default function Home() {
   const router = useRouter();
@@ -22,6 +24,8 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [translationResult, setTranslationResult] = useState<TranslateResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [uploadMode, setUploadMode] = useState<'text' | 'file' | 'folder'>('text');
+  const [uploadedFiles, setUploadedFiles] = useState<FileNode[]>([]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -105,6 +109,126 @@ export default function Home() {
   const handleNewTranslation = () => {
     setTranslationResult(null);
     setSourceCode("");
+    setUploadedFiles([]);
+  };
+
+  // File upload handlers
+  const processFiles = (files: File[]): FileNode[] => {
+    return files
+      .filter(file => {
+        // Validate file size (1MB limit)
+        if (file.size > 1024 * 1024) {
+          toast.error(`${file.name} exceeds 1MB limit`);
+          return false;
+        }
+        return true;
+      })
+      .map(file => ({
+        name: file.name,
+        path: file.webkitRelativePath || file.name,
+        size: file.size,
+        type: file.type || 'text/plain',
+        selected: true,
+        isDirectory: false,
+        file: file,
+      }));
+  };
+
+  const buildFileTree = (flatFiles: FileNode[]): FileNode[] => {
+    const root: FileNode[] = [];
+    const map = new Map<string, FileNode>();
+
+    flatFiles.forEach(file => {
+      const parts = file.path.split('/');
+      let currentPath = '';
+
+      parts.forEach((part, index) => {
+        const parentPath = currentPath;
+        currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+        if (!map.has(currentPath)) {
+          const isLastPart = index === parts.length - 1;
+          const node: FileNode = isLastPart
+            ? file
+            : {
+                name: part,
+                path: currentPath,
+                size: 0,
+                type: 'folder',
+                selected: false,
+                isDirectory: true,
+                children: [],
+              };
+
+          map.set(currentPath, node);
+
+          if (parentPath) {
+            const parent = map.get(parentPath);
+            if (parent && parent.children && !parent.children.includes(node)) {
+              parent.children.push(node);
+            }
+          } else {
+            if (!root.includes(node)) {
+              root.push(node);
+            }
+          }
+        }
+      });
+    });
+
+    return root;
+  };
+
+  const handleFilesSelected = (files: File[]) => {
+    console.log('Raw files received:', files.length, files);
+    const processedFiles = processFiles(files);
+    console.log('Processed files:', processedFiles);
+    const tree = buildFileTree(processedFiles);
+    console.log('Built tree:', tree);
+    setUploadedFiles(tree);
+    toast.success(`${files.length} file(s) uploaded`);
+  };
+
+  const handleSelectionChange = (path: string, selected: boolean) => {
+    const updateSelection = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => {
+        if (node.path === path) {
+          return { ...node, selected };
+        }
+        if (node.children) {
+          return { ...node, children: updateSelection(node.children) };
+        }
+        return node;
+      });
+    };
+    setUploadedFiles(updateSelection(uploadedFiles));
+  };
+
+  const handleSelectAll = () => {
+    const selectAll = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => ({
+        ...node,
+        selected: !node.isDirectory,
+        children: node.children ? selectAll(node.children) : undefined,
+      }));
+    };
+    setUploadedFiles(selectAll(uploadedFiles));
+  };
+
+  const handleDeselectAll = () => {
+    const deselectAll = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => ({
+        ...node,
+        selected: false,
+        children: node.children ? deselectAll(node.children) : undefined,
+      }));
+    };
+    setUploadedFiles(deselectAll(uploadedFiles));
+  };
+
+  const handleClearAll = () => {
+    setUploadedFiles([]);
+    toast.success('All files cleared');
   };
 
   if (!isAuthenticated) {
@@ -161,7 +285,42 @@ export default function Home() {
       <main className="flex-grow container mx-auto px-4 py-8">
         {!translationResult ? (
           <>
+            {/* Upload Mode Selector */}
+            <div className="flex gap-3 mb-6">
+              <button
+                onClick={() => setUploadMode('text')}
+                className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
+                  uploadMode === 'text'
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                📝 Paste Code
+              </button>
+              <button
+                onClick={() => setUploadMode('file')}
+                className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
+                  uploadMode === 'file'
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                📄 Upload Files
+              </button>
+              <button
+                onClick={() => setUploadMode('folder')}
+                className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
+                  uploadMode === 'folder'
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                📁 Upload Folder
+              </button>
+            </div>
+
             {/* Translation Form */}
+            {uploadMode === 'text' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Left Panel - Source Code */}
               <div className="flex flex-col">
@@ -277,6 +436,27 @@ export default function Home() {
                 </div>
               </div>
             </div>
+            )}
+
+            {/* File Upload Mode */}
+            {(uploadMode === 'file' || uploadMode === 'folder') && (
+              <div className="space-y-6">
+                <FileUploadButton
+                  onFilesSelected={handleFilesSelected}
+                  multiple={true}
+                  isFolder={uploadMode === 'folder'}
+                />
+                {uploadedFiles.length > 0 && (
+                  <FileTreeView
+                    files={uploadedFiles}
+                    onSelectionChange={handleSelectionChange}
+                    onSelectAll={handleSelectAll}
+                    onDeselectAll={handleDeselectAll}
+                    onClearAll={handleClearAll}
+                  />
+                )}
+              </div>
+            )}
           </>
         ) : (
           <>
