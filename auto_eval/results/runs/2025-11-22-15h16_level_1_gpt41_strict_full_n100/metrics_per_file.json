@@ -1,0 +1,1002 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.618,
+    "runtime_norm": 0.07388428212056264,
+    "structure_score": 0.55,
+    "error_type": "Execution timed out.",
+    "aqs": 0.0935826423180844
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.2,
+    "runtime_norm": 0.9513649492220255,
+    "structure_score": 0.4938,
+    "error_type": "none",
+    "aqs": 0.9167747423833037
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 2.073,
+    "runtime_norm": 0.8700270194726544,
+    "structure_score": 0.4774,
+    "error_type": "none",
+    "aqs": 0.9021140529208981
+  },
+  {
+    "file": "kb_level_1_0003_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.052,
+    "runtime_norm": 0.9651541973353209,
+    "structure_score": 0.5241,
+    "error_type": "none",
+    "aqs": 0.9233881296002981
+  },
+  {
+    "file": "kb_level_1_0004_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.491,
+    "runtime_norm": 0.9242523059722352,
+    "structure_score": 0.4973,
+    "error_type": "none",
+    "aqs": 0.9132328458958352
+  },
+  {
+    "file": "kb_level_1_0005_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.033,
+    "runtime_norm": 0.9669244386471629,
+    "structure_score": 0.4783,
+    "error_type": "none",
+    "aqs": 0.9167836657970744
+  },
+  {
+    "file": "kb_level_1_0006_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.096,
+    "runtime_norm": 0.9610546911394764,
+    "structure_score": 0.55,
+    "error_type": "none",
+    "aqs": 0.9266582036709214
+  },
+  {
+    "file": "kb_level_1_0007_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.15,
+    "runtime_norm": 0.9560234789900307,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.9192885218485045
+  },
+  {
+    "file": "kb_level_1_0008_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.218,
+    "runtime_norm": 0.9496878785055437,
+    "structure_score": 0.5029,
+    "error_type": "none",
+    "aqs": 0.9178881817758315
+  },
+  {
+    "file": "kb_level_1_0009_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.295,
+    "runtime_norm": 0.9425137426628156,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.9172620613994222
+  },
+  {
+    "file": "kb_level_1_0010_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.045,
+    "runtime_norm": 0.034100437901798175,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08845506568526973
+  },
+  {
+    "file": "kb_level_1_0011_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.267,
+    "runtime_norm": 0.9451225193328986,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.9176533778999347
+  },
+  {
+    "file": "kb_level_1_0012_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.083,
+    "runtime_norm": 0.03055995527811417,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08792399329171713
+  },
+  {
+    "file": "kb_level_1_0013_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.938,
+    "runtime_norm": 0.04406969160532925,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09083545374079938
+  },
+  {
+    "file": "kb_level_1_0014_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.906,
+    "runtime_norm": 0.047051150656852614,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09128267259852789
+  },
+  {
+    "file": "kb_level_1_0015_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.021,
+    "runtime_norm": 0.03633653219044064,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.0887904798285661
+  },
+  {
+    "file": "kb_level_1_0016_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.736,
+    "runtime_norm": 0.06289015186807034,
+    "structure_score": 0.55,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09193352278021055
+  },
+  {
+    "file": "kb_level_1_0017_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.01,
+    "runtime_norm": 0.03736140873940186,
+    "structure_score": 0.5579,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08928921131091028
+  },
+  {
+    "file": "kb_level_1_0018_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.894,
+    "runtime_norm": 0.0481691978011739,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09145037967017608
+  },
+  {
+    "file": "kb_level_1_0019_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.932,
+    "runtime_norm": 0.0446287151774899,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09091930727662348
+  },
+  {
+    "file": "kb_level_1_0020_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.765,
+    "runtime_norm": 0.060188204602627304,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.0923682306903941
+  },
+  {
+    "file": "kb_level_1_0021_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.126,
+    "runtime_norm": 0.026553619677629703,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08820804295164444
+  },
+  {
+    "file": "kb_level_1_0022_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.165,
+    "runtime_norm": 0.9546259200596292,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.9190788880089443
+  },
+  {
+    "file": "kb_level_1_0023_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.886,
+    "runtime_norm": 0.0489145625640548,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09156218438460821
+  },
+  {
+    "file": "kb_level_1_0024_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.987,
+    "runtime_norm": 0.03950433243268425,
+    "structure_score": 0.55,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08842564986490264
+  },
+  {
+    "file": "kb_level_1_0025_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.793,
+    "runtime_norm": 0.05757942793254456,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09286191418988168
+  },
+  {
+    "file": "kb_level_1_0026_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 8.3,
+    "runtime_norm": 0.2898537221652845,
+    "structure_score": 0.54,
+    "error_type": "none",
+    "aqs": 0.8244780583247926
+  },
+  {
+    "file": "kb_level_1_0027_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.12,
+    "runtime_norm": 0.027112643249790458,
+    "structure_score": 0.561,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08821689648746857
+  },
+  {
+    "file": "kb_level_1_0028_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.175,
+    "runtime_norm": 0.02198826050498448,
+    "structure_score": 0.5108,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07991823907574767
+  },
+  {
+    "file": "kb_level_1_0029_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.15,
+    "runtime_norm": 0.024317525388987127,
+    "structure_score": 0.54,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08464762880834807
+  },
+  {
+    "file": "kb_level_1_0030_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.105,
+    "runtime_norm": 0.028510202180191846,
+    "structure_score": 0.5448,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08599653032702877
+  },
+  {
+    "file": "kb_level_1_0031_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.243,
+    "runtime_norm": 0.015652660020497478,
+    "structure_score": 0.5355,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08267289900307462
+  },
+  {
+    "file": "kb_level_1_0032_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.411,
+    "runtime_norm": 0.0,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08334
+  },
+  {
+    "file": "kb_level_1_0033_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 2.218,
+    "runtime_norm": 0.8565172831454393,
+    "structure_score": 0.5029,
+    "error_type": "none",
+    "aqs": 0.9039125924718159
+  },
+  {
+    "file": "kb_level_1_0034_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.882,
+    "runtime_norm": 0.9809931985465388,
+    "structure_score": 0.5235,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.22567397978198078
+  },
+  {
+    "file": "kb_level_1_0035_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.043,
+    "runtime_norm": 0.03428677909251843,
+    "structure_score": 0.4675,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07526801686387777
+  },
+  {
+    "file": "kb_level_1_0036_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 3.78,
+    "runtime_norm": 0.7109848131929563,
+    "structure_score": 0.4787,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.17845272197894343
+  },
+  {
+    "file": "kb_level_1_0037_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 7.923,
+    "runtime_norm": 0.3249790366160439,
+    "structure_score": 0.4878,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.12191685549240658
+  },
+  {
+    "file": "kb_level_1_0038_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.528,
+    "runtime_norm": 0.08226963570297208,
+    "structure_score": 0.5174,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08995044535544582
+  },
+  {
+    "file": "kb_level_1_0039_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.789,
+    "runtime_norm": 0.05795211031398495,
+    "structure_score": 0.52,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08669281654709775
+  },
+  {
+    "file": "kb_level_1_0040_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.235,
+    "runtime_norm": 0.016398024783378373,
+    "structure_score": 0.4811,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07462470371750676
+  },
+  {
+    "file": "kb_level_1_0041_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.158,
+    "runtime_norm": 0.023572160626106453,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08776082409391596
+  },
+  {
+    "file": "kb_level_1_0042_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.162,
+    "runtime_norm": 0.02319947824466584,
+    "structure_score": 0.5448,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08519992173669987
+  },
+  {
+    "file": "kb_level_1_0043_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.159,
+    "runtime_norm": 0.02347899003074616,
+    "structure_score": 0.5615,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08774684850461192
+  },
+  {
+    "file": "kb_level_1_0044_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.266,
+    "runtime_norm": 0.013509736327215083,
+    "structure_score": 0.5059,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07791146044908226
+  },
+  {
+    "file": "kb_level_1_0045_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.678,
+    "runtime_norm": 1.0,
+    "structure_score": 0.54,
+    "error_type": "Traceback (most recent call last)",
+    "aqs": 0.23099999999999998
+  },
+  {
+    "file": "kb_level_1_0046_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.185,
+    "runtime_norm": 0.021056554551383555,
+    "structure_score": 0.5077,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07931348318270753
+  },
+  {
+    "file": "kb_level_1_0047_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.195,
+    "runtime_norm": 0.02012484859778252,
+    "structure_score": 0.54,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08401872728966737
+  },
+  {
+    "file": "kb_level_1_0048_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.145,
+    "runtime_norm": 0.02478337836578781,
+    "structure_score": 0.5556,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08705750675486817
+  },
+  {
+    "file": "kb_level_1_0049_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.838,
+    "runtime_norm": 0.9850927047423833,
+    "structure_score": 0.4646,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2174539057113575
+  },
+  {
+    "file": "kb_level_1_0050_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 8.296,
+    "runtime_norm": 0.290226404546725,
+    "structure_score": 0.4568,
+    "error_type": "none",
+    "aqs": 0.8120539606820087
+  },
+  {
+    "file": "kb_level_1_0051_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.902,
+    "runtime_norm": 0.9791297866393366,
+    "structure_score": 0.4712,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21754946799590047
+  },
+  {
+    "file": "kb_level_1_0052_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 3.478,
+    "runtime_norm": 0.7391223329917078,
+    "structure_score": 0.46,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.17986834994875617
+  },
+  {
+    "file": "kb_level_1_0053_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.015,
+    "runtime_norm": 0.9686015093636449,
+    "structure_score": 0.4765,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2167652264045467
+  },
+  {
+    "file": "kb_level_1_0054_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.862,
+    "runtime_norm": 0.9828566104537408,
+    "structure_score": 0.4646,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21711849156806112
+  },
+  {
+    "file": "kb_level_1_0055_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.736,
+    "runtime_norm": 0.7150843193888008,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.88314764790832
+  },
+  {
+    "file": "kb_level_1_0056_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.79,
+    "runtime_norm": 0.9895648933196683,
+    "structure_score": 0.4677,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21858973399795023
+  },
+  {
+    "file": "kb_level_1_0057_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.162,
+    "runtime_norm": 0.9549054318457095,
+    "structure_score": 0.4632,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21271581477685642
+  },
+  {
+    "file": "kb_level_1_0058_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.497,
+    "runtime_norm": 0.7373520916798658,
+    "structure_score": 0.493,
+    "error_type": "none",
+    "aqs": 0.8845528137519798
+  },
+  {
+    "file": "kb_level_1_0059_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.071,
+    "runtime_norm": 0.12484859778253987,
+    "structure_score": 0.484,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09132728966738098
+  },
+  {
+    "file": "kb_level_1_0060_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 3.167,
+    "runtime_norm": 0.7680983881487002,
+    "structure_score": 0.4795,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.18713975822230502
+  },
+  {
+    "file": "kb_level_1_0061_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.402,
+    "runtime_norm": 0.9325444889592844,
+    "structure_score": 0.4923,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21372667334389264
+  },
+  {
+    "file": "kb_level_1_0062_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.729,
+    "runtime_norm": 0.9952482996366346,
+    "structure_score": 0.4764,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2207472449454952
+  },
+  {
+    "file": "kb_level_1_0063_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.883,
+    "runtime_norm": 0.8877294325910743,
+    "structure_score": 0.4636,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.20269941488866117
+  },
+  {
+    "file": "kb_level_1_0064_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.225,
+    "runtime_norm": 0.9490356843380229,
+    "structure_score": 0.4612,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21153535265070342
+  },
+  {
+    "file": "kb_level_1_0065_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.174,
+    "runtime_norm": 0.9537873847013882,
+    "structure_score": 0.4727,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21397310770520822
+  },
+  {
+    "file": "kb_level_1_0066_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.663,
+    "runtime_norm": 0.9082269635702972,
+    "structure_score": 0.4828,
+    "error_type": "none",
+    "aqs": 0.9086540445355445
+  },
+  {
+    "file": "kb_level_1_0067_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.806,
+    "runtime_norm": 0.8949035684338023,
+    "structure_score": 0.4813,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.20643053526507033
+  },
+  {
+    "file": "kb_level_1_0068_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.246,
+    "runtime_norm": 0.9470791018354607,
+    "structure_score": 0.4706,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2126518652753191
+  },
+  {
+    "file": "kb_level_1_0069_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.989,
+    "runtime_norm": 0.9710239448430076,
+    "structure_score": 0.4836,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2181935917264511
+  },
+  {
+    "file": "kb_level_1_0070_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.879,
+    "runtime_norm": 0.981272710332619,
+    "structure_score": 0.4615,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21641590654989284
+  },
+  {
+    "file": "kb_level_1_0071_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.812,
+    "runtime_norm": 0.708003354141433,
+    "structure_score": 0.4688,
+    "error_type": "none",
+    "aqs": 0.8765205031212149
+  },
+  {
+    "file": "kb_level_1_0072_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.806,
+    "runtime_norm": 0.9880741637939067,
+    "structure_score": 0.4563,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.216656124569086
+  },
+  {
+    "file": "kb_level_1_0073_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 11.171,
+    "runtime_norm": 0.022360942886425095,
+    "structure_score": 0.4652,
+    "error_type": "Execution timed out.",
+    "aqs": 0.07313414143296376
+  },
+  {
+    "file": "kb_level_1_0074_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.967,
+    "runtime_norm": 0.9730736979409298,
+    "structure_score": 0.4606,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21505105469113944
+  },
+  {
+    "file": "kb_level_1_0075_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.143,
+    "runtime_norm": 0.7703344824373428,
+    "structure_score": 0.4792,
+    "error_type": "none",
+    "aqs": 0.8874301723656013
+  },
+  {
+    "file": "kb_level_1_0076_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.352,
+    "runtime_norm": 0.7508618280070809,
+    "structure_score": 0.4695,
+    "error_type": "none",
+    "aqs": 0.8830542742010621
+  },
+  {
+    "file": "kb_level_1_0077_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.169,
+    "runtime_norm": 0.9542532376781887,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.9186479856517282
+  },
+  {
+    "file": "kb_level_1_0078_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.965,
+    "runtime_norm": 0.97326003913165,
+    "structure_score": 0.4556,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.2143290058697475
+  },
+  {
+    "file": "kb_level_1_0079_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 0.749,
+    "runtime_norm": 0.9933848877294326,
+    "structure_score": 0.4682,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21923773315941486
+  },
+  {
+    "file": "kb_level_1_0080_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 9.41,
+    "runtime_norm": 0.1864343613155688,
+    "structure_score": 0.4652,
+    "error_type": "none",
+    "aqs": 0.7977451541973353
+  },
+  {
+    "file": "kb_level_1_0081_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.173,
+    "runtime_norm": 0.9538805552967483,
+    "structure_score": 0.4808,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.21520208329451224
+  },
+  {
+    "file": "kb_level_1_0082_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.176,
+    "runtime_norm": 0.11506568526972882,
+    "structure_score": 0.46,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08625985279045933
+  },
+  {
+    "file": "kb_level_1_0083_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 5.528,
+    "runtime_norm": 0.5481226125034939,
+    "structure_score": 0.4448,
+    "error_type": "none",
+    "aqs": 0.848938391875524
+  },
+  {
+    "file": "kb_level_1_0084_jax.py",
+    "status": "error",
+    "success": 0.0,
+    "runtime": 1.456,
+    "runtime_norm": 0.9275132768098389,
+    "structure_score": 0.45,
+    "error_type": "jax.errors.SimplifiedTraceback",
+    "aqs": 0.20662699152147582
+  },
+  {
+    "file": "kb_level_1_0085_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.678,
+    "runtime_norm": 0.06829404639895642,
+    "structure_score": 0.4764,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08170410695984345
+  },
+  {
+    "file": "kb_level_1_0086_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.225,
+    "runtime_norm": 0.9490356843380229,
+    "structure_score": 0.56,
+    "error_type": "none",
+    "aqs": 0.9263553526507033
+  },
+  {
+    "file": "kb_level_1_0087_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.504,
+    "runtime_norm": 0.08450572999161465,
+    "structure_score": 0.4875,
+    "error_type": "Execution timed out.",
+    "aqs": 0.0858008594987422
+  },
+  {
+    "file": "kb_level_1_0088_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.444,
+    "runtime_norm": 0.92863132395416,
+    "structure_score": 0.5029,
+    "error_type": "none",
+    "aqs": 0.9147296985931239
+  },
+  {
+    "file": "kb_level_1_0089_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.105,
+    "runtime_norm": 0.12168079754029626,
+    "structure_score": 0.568,
+    "error_type": "Execution timed out.",
+    "aqs": 0.10345211963104442
+  },
+  {
+    "file": "kb_level_1_0090_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.61,
+    "runtime_norm": 0.07462964688344365,
+    "structure_score": 0.5312,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09087444703251654
+  },
+  {
+    "file": "kb_level_1_0091_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.78,
+    "runtime_norm": 0.058790645672225916,
+    "structure_score": 0.52,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08681859685083389
+  },
+  {
+    "file": "kb_level_1_0092_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.984,
+    "runtime_norm": 0.039783844218764575,
+    "structure_score": 0.5355,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08629257663281469
+  },
+  {
+    "file": "kb_level_1_0093_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.818,
+    "runtime_norm": 0.05525016304854191,
+    "structure_score": 0.5333,
+    "error_type": "Execution timed out.",
+    "aqs": 0.08828252445728128
+  },
+  {
+    "file": "kb_level_1_0094_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.658,
+    "runtime_norm": 0.9086928165470978,
+    "structure_score": 0.5312,
+    "error_type": "none",
+    "aqs": 0.9159839224820646
+  },
+  {
+    "file": "kb_level_1_0095_jax.py",
+    "status": "timeout",
+    "success": 0.0,
+    "runtime": 10.315,
+    "runtime_norm": 0.10211497251467438,
+    "structure_score": 0.5235,
+    "error_type": "Execution timed out.",
+    "aqs": 0.09384224587720115
+  },
+  {
+    "file": "kb_level_1_0096_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 6.986,
+    "runtime_norm": 0.41227988446846175,
+    "structure_score": 0.5,
+    "error_type": "none",
+    "aqs": 0.8368419826702692
+  },
+  {
+    "file": "kb_level_1_0097_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.678,
+    "runtime_norm": 0.7204882139196869,
+    "structure_score": 0.5091,
+    "error_type": "none",
+    "aqs": 0.884438232087953
+  },
+  {
+    "file": "kb_level_1_0098_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 3.327,
+    "runtime_norm": 0.7531910928910835,
+    "structure_score": 0.535,
+    "error_type": "none",
+    "aqs": 0.8932286639336625
+  },
+  {
+    "file": "kb_level_1_0099_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 1.217,
+    "runtime_norm": 0.9497810491009038,
+    "structure_score": 0.5059,
+    "error_type": "none",
+    "aqs": 0.9183521573651355
+  }
+]

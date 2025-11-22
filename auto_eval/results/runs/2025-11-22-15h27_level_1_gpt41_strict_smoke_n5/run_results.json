@@ -1,0 +1,37 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "status": "success",
+    "output": "Hinge loss: 1.0952616",
+    "error": "",
+    "runtime": 0.746
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0001_jax.py\", line 40, in <module>\n    A, B = get_inputs()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0001_jax.py\", line 31, in get_inputs\n    A = jnp.random.rand(N, M, K)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.477
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0002_jax.py\", line 49, in <module>\n    A, B = get_inputs()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0002_jax.py\", line 40, in get_inputs\n    A = jnp.random.rand(b, i, j, l)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.458
+  },
+  {
+    "file": "kb_level_1_0003_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0003_jax.py\", line 39, in <module>\n    A, B = get_inputs()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0003_jax.py\", line 30, in get_inputs\n    A = jnp.random.uniform(size=(N,))\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.434
+  },
+  {
+    "file": "kb_level_1_0004_jax.py",
+    "status": "success",
+    "output": "A:\n [[0.9673288  0.51901156 0.7301597  0.8957325 ]\n [0.51901156 0.35537672 0.73325205 0.57307166]\n [0.7301597  0.73325205 0.34550583 0.2977352 ]\n [0.8957325  0.57307166 0.2977352  0.1730125 ]]\nB:\n [[0.58246386 0.36928546 0.33985847 0.64884835]\n [0.36928546 0.48633337 0.23510724 0.73308474]\n [0.33985847 0.23510724 0.59847057 0.38471586]\n [0.64884835 0.73308474 0.38471586 0.01832306]]\nC = A * B:\n [[1.584443   1.4379468  1.2323599  1.3054458 ]\n [1.0545795  0.95699793 0.91924167 0.8898752 ]\n [1.006679   0.9257384  0.74186236 1.1496757 ]\n [0.9468055  0.80631745 0.68390197 1.1190182 ]]\nC shape: (4, 4)",
+    "error": "",
+    "runtime": 0.651
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.498,
+    "runtime_norm": 0.0,
+    "structure_score": 0.55,
+    "error_type": "none",
+    "aqs": 0.7825
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.461,
+    "runtime_norm": 0.6271186440677963,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.8695777966101693
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.439,
+    "runtime_norm": 1.0,
+    "structure_score": 0.5071,
+    "error_type": "none",
+    "aqs": 0.926065
+  }
+]

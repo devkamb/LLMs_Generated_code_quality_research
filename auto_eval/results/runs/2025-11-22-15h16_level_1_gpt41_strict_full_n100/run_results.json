@@ -1,0 +1,702 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.618
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "status": "success",
+    "output": "Output shape: (16, 1024, 768)",
+    "error": "",
+    "runtime": 1.2
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "status": "success",
+    "output": "Output shape: (8, 256, 512, 768)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 2.073
+  },
+  {
+    "file": "kb_level_1_0003_jax.py",
+    "status": "success",
+    "output": "Output shape: (4096, 4096)\nOutput sum: 4161373.8",
+    "error": "",
+    "runtime": 1.052
+  },
+  {
+    "file": "kb_level_1_0004_jax.py",
+    "status": "success",
+    "output": "C shape: (4096, 4096)\nC dtype: float32\nC[0,0]: 1014.61566",
+    "error": "",
+    "runtime": 1.491
+  },
+  {
+    "file": "kb_level_1_0005_jax.py",
+    "status": "success",
+    "output": "C shape: (4096, 4096)\nC dtype: float32\nC upper triangular? (should be True): True",
+    "error": "",
+    "runtime": 1.033
+  },
+  {
+    "file": "kb_level_1_0006_jax.py",
+    "status": "success",
+    "output": "Output shape: (4096, 4096)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 1.096
+  },
+  {
+    "file": "kb_level_1_0007_jax.py",
+    "status": "success",
+    "output": "Output shape: (2048, 4096)",
+    "error": "",
+    "runtime": 1.15
+  },
+  {
+    "file": "kb_level_1_0008_jax.py",
+    "status": "success",
+    "output": "Output shape: (2048, 4096)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 1.218
+  },
+  {
+    "file": "kb_level_1_0009_jax.py",
+    "status": "success",
+    "output": "Output shape: (2048, 4096)",
+    "error": "",
+    "runtime": 1.295
+  },
+  {
+    "file": "kb_level_1_0010_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.045
+  },
+  {
+    "file": "kb_level_1_0011_jax.py",
+    "status": "success",
+    "output": "C shape: (4096, 4096)\nC dtype: float32\nC sum: 17174906000.0",
+    "error": "",
+    "runtime": 1.267
+  },
+  {
+    "file": "kb_level_1_0012_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.083
+  },
+  {
+    "file": "kb_level_1_0013_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.938
+  },
+  {
+    "file": "kb_level_1_0014_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.906
+  },
+  {
+    "file": "kb_level_1_0015_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.021
+  },
+  {
+    "file": "kb_level_1_0016_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.736
+  },
+  {
+    "file": "kb_level_1_0017_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.01
+  },
+  {
+    "file": "kb_level_1_0018_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.894
+  },
+  {
+    "file": "kb_level_1_0019_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.932
+  },
+  {
+    "file": "kb_level_1_0020_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.765
+  },
+  {
+    "file": "kb_level_1_0021_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.126
+  },
+  {
+    "file": "kb_level_1_0022_jax.py",
+    "status": "success",
+    "output": "Output shape: (2048, 4096)",
+    "error": "",
+    "runtime": 1.165
+  },
+  {
+    "file": "kb_level_1_0023_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.886
+  },
+  {
+    "file": "kb_level_1_0024_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.987
+  },
+  {
+    "file": "kb_level_1_0025_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.793
+  },
+  {
+    "file": "kb_level_1_0026_jax.py",
+    "status": "success",
+    "output": "Output shape: (64, 64, 512, 512)",
+    "error": "",
+    "runtime": 8.3
+  },
+  {
+    "file": "kb_level_1_0027_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.12
+  },
+  {
+    "file": "kb_level_1_0028_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.175
+  },
+  {
+    "file": "kb_level_1_0029_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.15
+  },
+  {
+    "file": "kb_level_1_0030_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.105
+  },
+  {
+    "file": "kb_level_1_0031_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.243
+  },
+  {
+    "file": "kb_level_1_0032_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.411
+  },
+  {
+    "file": "kb_level_1_0033_jax.py",
+    "status": "success",
+    "output": "Output shape: (128, 512, 2048)",
+    "error": "",
+    "runtime": 2.218
+  },
+  {
+    "file": "kb_level_1_0034_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0034_jax.py\", line 41, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0034_jax.py\", line 36, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0034_jax.py\", line 13, in __call__\n    ln = nn.LayerNorm(axis=tuple(range(-len(self.normalized_shape), 0)),\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'axis'",
+    "runtime": 0.882
+  },
+  {
+    "file": "kb_level_1_0035_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.043
+  },
+  {
+    "file": "kb_level_1_0036_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0036_jax.py\", line 68, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0036_jax.py\", line 63, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0036_jax.py\", line 43, in __call__\n    return MaxPool2d(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0036_jax.py\", line 22, in __call__\n    y = jax.lax.reduce_window(\nTypeError: reduce_window got the wrong number of window_dimensions for operand: got operand shape (32, 512, 512, 64) with window_dimensions (4, 4).",
+    "runtime": 3.78
+  },
+  {
+    "file": "kb_level_1_0037_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0037_jax.py\", line 96, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0037_jax.py\", line 91, in main\n    variables = model.init(jax.random.PRNGKey(0), x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0037_jax.py\", line 62, in __call__\n    return MaxPool3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0037_jax.py\", line 41, in __call__\n    x = jax.lax.reduce_window(\nTypeError: reduce_window got the wrong number of window_dimensions for operand: got operand shape (16, 130, 130, 130, 32) with window_dimensions (3, 3, 3).",
+    "runtime": 7.923
+  },
+  {
+    "file": "kb_level_1_0038_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.528
+  },
+  {
+    "file": "kb_level_1_0039_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.789
+  },
+  {
+    "file": "kb_level_1_0040_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.235
+  },
+  {
+    "file": "kb_level_1_0041_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.158
+  },
+  {
+    "file": "kb_level_1_0042_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.162
+  },
+  {
+    "file": "kb_level_1_0043_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.159
+  },
+  {
+    "file": "kb_level_1_0044_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.266
+  },
+  {
+    "file": "kb_level_1_0045_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0045_jax.py\", line 37, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0045_jax.py\", line 31, in main\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0045_jax.py\", line 23, in get_inputs\n    return [jnp.random.rand(batch_size, 3, 224, 224).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.678
+  },
+  {
+    "file": "kb_level_1_0046_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.185
+  },
+  {
+    "file": "kb_level_1_0047_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.195
+  },
+  {
+    "file": "kb_level_1_0048_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.145
+  },
+  {
+    "file": "kb_level_1_0049_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0049_jax.py\", line 71, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0049_jax.py\", line 65, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0049_jax.py\", line 20, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.838
+  },
+  {
+    "file": "kb_level_1_0050_jax.py",
+    "status": "success",
+    "output": "Input shape: (8, 64, 512, 1024)\nOutput shape: (8, 128, 510, 1022)",
+    "error": "",
+    "runtime": 8.296
+  },
+  {
+    "file": "kb_level_1_0051_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0051_jax.py\", line 65, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0051_jax.py\", line 60, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0051_jax.py\", line 17, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.902
+  },
+  {
+    "file": "kb_level_1_0052_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0052_jax.py\", line 87, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0052_jax.py\", line 81, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0052_jax.py\", line 33, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 3.478
+  },
+  {
+    "file": "kb_level_1_0053_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0053_jax.py\", line 113, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0053_jax.py\", line 108, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0053_jax.py\", line 76, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0053_jax.py\", line 48, in __call__\n    y = jax.lax.conv_transpose(\nTypeError: conv_transpose() got an unexpected keyword argument 'output_shape'",
+    "runtime": 1.015
+  },
+  {
+    "file": "kb_level_1_0054_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0054_jax.py\", line 71, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0054_jax.py\", line 66, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0054_jax.py\", line 18, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.862
+  },
+  {
+    "file": "kb_level_1_0055_jax.py",
+    "status": "success",
+    "output": "Output shape: (65536, 16384)\nOutput dtype: float32\nSum of output: 1685807360.0",
+    "error": "",
+    "runtime": 3.736
+  },
+  {
+    "file": "kb_level_1_0056_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0056_jax.py\", line 68, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0056_jax.py\", line 63, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0056_jax.py\", line 27, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.79
+  },
+  {
+    "file": "kb_level_1_0057_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0057_jax.py\", line 83, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0057_jax.py\", line 77, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0057_jax.py\", line 36, in __call__\n    y = ConvT(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 1.162
+  },
+  {
+    "file": "kb_level_1_0058_jax.py",
+    "status": "success",
+    "output": "Output shape: (8, 64, 508, 504)",
+    "error": "",
+    "runtime": 3.497
+  },
+  {
+    "file": "kb_level_1_0059_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.071
+  },
+  {
+    "file": "kb_level_1_0060_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0060_jax.py\", line 91, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0060_jax.py\", line 85, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0060_jax.py\", line 63, in __call__\n    return conv1d_transpose(x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0060_jax.py\", line 21, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 3.167
+  },
+  {
+    "file": "kb_level_1_0061_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0061_jax.py\", line 88, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0061_jax.py\", line 83, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0061_jax.py\", line 28, in __call__\n    y = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 1.402
+  },
+  {
+    "file": "kb_level_1_0062_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0062_jax.py\", line 61, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0062_jax.py\", line 56, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0062_jax.py\", line 17, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.729
+  },
+  {
+    "file": "kb_level_1_0063_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0063_jax.py\", line 73, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0063_jax.py\", line 67, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0063_jax.py\", line 32, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 1.883
+  },
+  {
+    "file": "kb_level_1_0064_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0064_jax.py\", line 108, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0064_jax.py\", line 103, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0064_jax.py\", line 60, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0064_jax.py\", line 33, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'output_padding'",
+    "runtime": 1.225
+  },
+  {
+    "file": "kb_level_1_0065_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0065_jax.py\", line 75, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0065_jax.py\", line 70, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0065_jax.py\", line 21, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 1.174
+  },
+  {
+    "file": "kb_level_1_0066_jax.py",
+    "status": "success",
+    "output": "Output shape: (256, 256)\nOutput dtype: float32\nSum of output: 8590117888.0",
+    "error": "",
+    "runtime": 1.663
+  },
+  {
+    "file": "kb_level_1_0067_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0067_jax.py\", line 106, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0067_jax.py\", line 101, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0067_jax.py\", line 68, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0067_jax.py\", line 41, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 1.806
+  },
+  {
+    "file": "kb_level_1_0068_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0068_jax.py\", line 74, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0068_jax.py\", line 68, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0068_jax.py\", line 20, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 1.246
+  },
+  {
+    "file": "kb_level_1_0069_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 141, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 136, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 98, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 76, in __call__\n    ys = [deconv3d(xg, kg) for xg, kg in zip(x_groups, kernel_groups)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 76, in <listcomp>\n    ys = [deconv3d(xg, kg) for xg, kg in zip(x_groups, kernel_groups)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0069_jax.py\", line 60, in deconv3d\n    return jax.lax.conv_transpose(\nTypeError: conv_transpose() got an unexpected keyword argument 'out_shape'",
+    "runtime": 0.989
+  },
+  {
+    "file": "kb_level_1_0070_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0070_jax.py\", line 87, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0070_jax.py\", line 82, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0070_jax.py\", line 45, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0070_jax.py\", line 20, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 0.879
+  },
+  {
+    "file": "kb_level_1_0071_jax.py",
+    "status": "success",
+    "output": "Input shape: (32, 32, 131072)\nOutput shape: (32, 64, 131060)",
+    "error": "",
+    "runtime": 3.812
+  },
+  {
+    "file": "kb_level_1_0072_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0072_jax.py\", line 109, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0072_jax.py\", line 104, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0072_jax.py\", line 76, in __call__\n    return conv(x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0072_jax.py\", line 39, in __call__\n    conv = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 0.806
+  },
+  {
+    "file": "kb_level_1_0073_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 11.171
+  },
+  {
+    "file": "kb_level_1_0074_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0074_jax.py\", line 108, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0074_jax.py\", line 103, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0074_jax.py\", line 63, in __call__\n    return ConvTranspose3D(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0074_jax.py\", line 36, in __call__\n    ConvT = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 0.967
+  },
+  {
+    "file": "kb_level_1_0075_jax.py",
+    "status": "success",
+    "output": "Input shape: (8, 32, 512, 1024)\nOutput shape: (8, 32, 512, 1024)",
+    "error": "",
+    "runtime": 3.143
+  },
+  {
+    "file": "kb_level_1_0076_jax.py",
+    "status": "success",
+    "output": "Input shape: (16, 32, 131072)\nOutput shape: (16, 64, 262141)",
+    "error": "",
+    "runtime": 3.352
+  },
+  {
+    "file": "kb_level_1_0077_jax.py",
+    "status": "success",
+    "output": "Output shape: (32768, 32768)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 1.169
+  },
+  {
+    "file": "kb_level_1_0078_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0078_jax.py\", line 61, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0078_jax.py\", line 56, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0078_jax.py\", line 18, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 0.965
+  },
+  {
+    "file": "kb_level_1_0079_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0079_jax.py\", line 96, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0079_jax.py\", line 90, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0079_jax.py\", line 56, in __call__\n    return convt(x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0079_jax.py\", line 21, in __call__\n    convt = nn.ConvTranspose(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'feature_group_count'",
+    "runtime": 0.749
+  },
+  {
+    "file": "kb_level_1_0080_jax.py",
+    "status": "success",
+    "output": "Output shape: (16, 64, 510, 510)",
+    "error": "",
+    "runtime": 9.41
+  },
+  {
+    "file": "kb_level_1_0081_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0081_jax.py\", line 58, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0081_jax.py\", line 52, in main\n    variables = model.init(key, x_nhwc)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0081_jax.py\", line 16, in __call__\n    conv = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 1.173
+  },
+  {
+    "file": "kb_level_1_0082_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.176
+  },
+  {
+    "file": "kb_level_1_0083_jax.py",
+    "status": "success",
+    "output": "Output shape: (32, 126, 250, 128)",
+    "error": "",
+    "runtime": 5.528
+  },
+  {
+    "file": "kb_level_1_0084_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0084_jax.py\", line 67, in <module>\n    main()\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0084_jax.py\", line 62, in main\n    variables = model.init(key, x)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_1_0084_jax.py\", line 17, in __call__\n    x = nn.Conv(\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/flax/linen/kw_only_dataclasses.py\", line 235, in init_wrapper\n    dataclass_init(self, *args, **kwargs)\nTypeError: __init__() got an unexpected keyword argument 'dilation'",
+    "runtime": 1.456
+  },
+  {
+    "file": "kb_level_1_0085_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.678
+  },
+  {
+    "file": "kb_level_1_0086_jax.py",
+    "status": "success",
+    "output": "(8192, 8192) float32",
+    "error": "",
+    "runtime": 1.225
+  },
+  {
+    "file": "kb_level_1_0087_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.504
+  },
+  {
+    "file": "kb_level_1_0088_jax.py",
+    "status": "success",
+    "output": "Output shape: (8205, 5921)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 1.444
+  },
+  {
+    "file": "kb_level_1_0089_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.105
+  },
+  {
+    "file": "kb_level_1_0090_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.61
+  },
+  {
+    "file": "kb_level_1_0091_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.78
+  },
+  {
+    "file": "kb_level_1_0092_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.984
+  },
+  {
+    "file": "kb_level_1_0093_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.818
+  },
+  {
+    "file": "kb_level_1_0094_jax.py",
+    "status": "success",
+    "output": "Cross Entropy Loss: 8.35989",
+    "error": "",
+    "runtime": 1.658
+  },
+  {
+    "file": "kb_level_1_0095_jax.py",
+    "status": "timeout",
+    "output": "",
+    "error": "Execution timed out.",
+    "runtime": 10.315
+  },
+  {
+    "file": "kb_level_1_0096_jax.py",
+    "status": "success",
+    "output": "Output shape: (32, 32, 512, 1024)",
+    "error": "",
+    "runtime": 6.986
+  },
+  {
+    "file": "kb_level_1_0097_jax.py",
+    "status": "success",
+    "output": "KL Divergence: 0.071863964",
+    "error": "",
+    "runtime": 3.678
+  },
+  {
+    "file": "kb_level_1_0098_jax.py",
+    "status": "success",
+    "output": "Triplet margin loss: 0.997465193271637",
+    "error": "",
+    "runtime": 3.327
+  },
+  {
+    "file": "kb_level_1_0099_jax.py",
+    "status": "success",
+    "output": "Output shape: (32768, 32768)\nOutput dtype: float32",
+    "error": "",
+    "runtime": 1.217
+  }
+]

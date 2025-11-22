@@ -1,13 +1,25 @@
-import subprocess, time, json, os, sys
+# src/runcode.py
 
-def run_code(file_path):
+import subprocess
+import time
+import json
+import os
+import sys
+from typing import Dict
+
+
+def run_code(file_path: str) -> Dict:
+    """
+    Execute the given Python file in a subprocess and return a result dict
+    with status, stdout, stderr, and runtime.
+    """
     start = time.time()
     try:
         result = subprocess.run(
-            [sys.executable, file_path],   # ✅ use the same Python that launched this script
+            [sys.executable, file_path],  # use same Python as this script
             capture_output=True,
             text=True,
-            timeout=10
+            timeout=10,
         )
         status = "success" if result.returncode == 0 else "error"
         output = result.stdout.strip()
@@ -23,11 +35,14 @@ def run_code(file_path):
         "status": status,
         "output": output,
         "error": error,
-        "runtime": round(end - start, 3)
+        "runtime": round(end - start, 3),
     }
 
 
-# Example usage
 if __name__ == "__main__":
-    test = run_code("../data/jax_outputs/sample1.py")
-    print(json.dumps(test, indent=2))
+    # quick manual test
+    if len(sys.argv) < 2:
+        print("Usage: python -m src.runcode path/to/file.py")
+        sys.exit(1)
+    res = run_code(sys.argv[1])
+    print(json.dumps(res, indent=2))

@@ -1,0 +1,17 @@
+{
+  "n_files": 100,
+  "status_counts": {
+    "timeout": 43,
+    "success": 30,
+    "error": 27
+  },
+  "success_rate": 0.3,
+  "error_types": {
+    "Execution timed out.": 43,
+    "jax.errors.SimplifiedTraceback": 26,
+    "Traceback (most recent call last)": 1
+  },
+  "avg_structure_score": 0.5077189999999998,
+  "avg_runtime": 5.99646,
+  "avg_aqs": 0.3618292373101648
+}

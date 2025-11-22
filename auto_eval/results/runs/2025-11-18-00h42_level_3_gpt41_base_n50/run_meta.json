@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-11-18-00h42",
+  "git_commit": "3d1d1c4a",
+  "level": "level_3",
+  "mode": "baseline",
+  "limit": 50,
+  "prompt_tag": "gpt41_base",
+  "model": "gpt-4.1",
+  "autorefine_mode": null,
+  "before_json": null,
+  "after_json": null,
+  "env": {
+    "python": "",
+    "translate_model_env": "TRANSLATE_MODEL"
+  }
+}

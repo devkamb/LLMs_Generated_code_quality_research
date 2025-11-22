@@ -1,0 +1,11 @@
+{
+  "n_files": 100,
+  "status_counts": {
+    "success": 100
+  },
+  "success_rate": 1.0,
+  "error_types": {},
+  "avg_structure_score": 0.5201100000000001,
+  "avg_runtime": 0.52549,
+  "avg_aqs": 0.8583301792452829
+}

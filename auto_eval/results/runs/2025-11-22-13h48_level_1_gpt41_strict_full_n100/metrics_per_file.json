@@ -1,0 +1,1002 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.49,
+    "runtime_norm": 0.7028301886792453,
+    "structure_score": 0.5364,
+    "error_type": "none",
+    "aqs": 0.8858845283018867
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.455,
+    "runtime_norm": 0.8679245283018867,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.9056986792452829
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.584,
+    "runtime_norm": 0.25943396226415116,
+    "structure_score": 0.5071,
+    "error_type": "none",
+    "aqs": 0.8149800943396227
+  },
+  {
+    "file": "kb_level_1_0003_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.469,
+    "runtime_norm": 0.8018867924528303,
+    "structure_score": 0.5364,
+    "error_type": "none",
+    "aqs": 0.9007430188679245
+  },
+  {
+    "file": "kb_level_1_0004_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.462,
+    "runtime_norm": 0.8349056603773584,
+    "structure_score": 0.4789,
+    "error_type": "none",
+    "aqs": 0.8970708490566037
+  },
+  {
+    "file": "kb_level_1_0005_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.453,
+    "runtime_norm": 0.8773584905660377,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.9166087735849056
+  },
+  {
+    "file": "kb_level_1_0006_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.565,
+    "runtime_norm": 0.34905660377358516,
+    "structure_score": 0.55,
+    "error_type": "none",
+    "aqs": 0.8348584905660378
+  },
+  {
+    "file": "kb_level_1_0007_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.462,
+    "runtime_norm": 0.8349056603773584,
+    "structure_score": 0.5071,
+    "error_type": "none",
+    "aqs": 0.9013008490566038
+  },
+  {
+    "file": "kb_level_1_0008_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.45,
+    "runtime_norm": 0.891509433962264,
+    "structure_score": 0.5286,
+    "error_type": "none",
+    "aqs": 0.9130164150943395
+  },
+  {
+    "file": "kb_level_1_0009_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.445,
+    "runtime_norm": 0.9150943396226414,
+    "structure_score": 0.55,
+    "error_type": "none",
+    "aqs": 0.9197641509433961
+  },
+  {
+    "file": "kb_level_1_0010_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.8444389622641508
+  },
+  {
+    "file": "kb_level_1_0011_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.465,
+    "runtime_norm": 0.8207547169811319,
+    "structure_score": 0.5154,
+    "error_type": "none",
+    "aqs": 0.9004232075471698
+  },
+  {
+    "file": "kb_level_1_0012_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.444,
+    "runtime_norm": 0.9198113207547169,
+    "structure_score": 0.5,
+    "error_type": "none",
+    "aqs": 0.9129716981132074
+  },
+  {
+    "file": "kb_level_1_0013_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.556,
+    "runtime_norm": 0.3915094339622639,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8452014150943395
+  },
+  {
+    "file": "kb_level_1_0014_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.56,
+    "runtime_norm": 0.372641509433962,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8423712264150942
+  },
+  {
+    "file": "kb_level_1_0015_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.445,
+    "runtime_norm": 0.9150943396226414,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.9222691509433961
+  },
+  {
+    "file": "kb_level_1_0016_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.602,
+    "runtime_norm": 0.17452830188679258,
+    "structure_score": 0.6,
+    "error_type": "none",
+    "aqs": 0.8161792452830188
+  },
+  {
+    "file": "kb_level_1_0017_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.574,
+    "runtime_norm": 0.30660377358490587,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8324655660377358
+  },
+  {
+    "file": "kb_level_1_0018_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.566,
+    "runtime_norm": 0.34433962264150975,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.8366559433962264
+  },
+  {
+    "file": "kb_level_1_0019_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.578,
+    "runtime_norm": 0.287735849056604,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8296353773584906
+  },
+  {
+    "file": "kb_level_1_0020_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.465,
+    "runtime_norm": 0.8207547169811319,
+    "structure_score": 0.5895,
+    "error_type": "none",
+    "aqs": 0.9115382075471697
+  },
+  {
+    "file": "kb_level_1_0021_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.444,
+    "runtime_norm": 0.9198113207547169,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.9244466981132075
+  },
+  {
+    "file": "kb_level_1_0022_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.452,
+    "runtime_norm": 0.8820754716981131,
+    "structure_score": 0.5333,
+    "error_type": "none",
+    "aqs": 0.912306320754717
+  },
+  {
+    "file": "kb_level_1_0023_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.564,
+    "runtime_norm": 0.3537735849056607,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.839541037735849
+  },
+  {
+    "file": "kb_level_1_0024_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.563,
+    "runtime_norm": 0.3584905660377361,
+    "structure_score": 0.6,
+    "error_type": "none",
+    "aqs": 0.8437735849056603
+  },
+  {
+    "file": "kb_level_1_0025_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.567,
+    "runtime_norm": 0.3396226415094342,
+    "structure_score": 0.6143,
+    "error_type": "none",
+    "aqs": 0.8430883962264151
+  },
+  {
+    "file": "kb_level_1_0026_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.8431189622641508
+  },
+  {
+    "file": "kb_level_1_0027_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.557,
+    "runtime_norm": 0.3867924528301885,
+    "structure_score": 0.5429,
+    "error_type": "none",
+    "aqs": 0.8394538679245283
+  },
+  {
+    "file": "kb_level_1_0028_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.561,
+    "runtime_norm": 0.3679245283018866,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.830698679245283
+  },
+  {
+    "file": "kb_level_1_0029_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.563,
+    "runtime_norm": 0.3584905660377361,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.8374585849056604
+  },
+  {
+    "file": "kb_level_1_0030_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.453,
+    "runtime_norm": 0.8773584905660377,
+    "structure_score": 0.5429,
+    "error_type": "none",
+    "aqs": 0.9130387735849056
+  },
+  {
+    "file": "kb_level_1_0031_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.554,
+    "runtime_norm": 0.40094339622641484,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8466165094339622
+  },
+  {
+    "file": "kb_level_1_0032_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.461,
+    "runtime_norm": 0.8396226415094339,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.909628396226415
+  },
+  {
+    "file": "kb_level_1_0033_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.444,
+    "runtime_norm": 0.9198113207547169,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.9134816981132075
+  },
+  {
+    "file": "kb_level_1_0034_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.551,
+    "runtime_norm": 0.4150943396226413,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.8472691509433962
+  },
+  {
+    "file": "kb_level_1_0035_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.49,
+    "runtime_norm": 0.7028301886792453,
+    "structure_score": 0.4667,
+    "error_type": "none",
+    "aqs": 0.8754295283018867
+  },
+  {
+    "file": "kb_level_1_0036_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.608,
+    "runtime_norm": 0.14622641509433976,
+    "structure_score": 0.4824,
+    "error_type": "none",
+    "aqs": 0.7942939622641509
+  },
+  {
+    "file": "kb_level_1_0037_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.486,
+    "runtime_norm": 0.7216981132075473,
+    "structure_score": 0.5032,
+    "error_type": "none",
+    "aqs": 0.883734716981132
+  },
+  {
+    "file": "kb_level_1_0038_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.568,
+    "runtime_norm": 0.3349056603773588,
+    "structure_score": 0.4878,
+    "error_type": "none",
+    "aqs": 0.8234058490566037
+  },
+  {
+    "file": "kb_level_1_0039_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.451,
+    "runtime_norm": 0.8867924528301886,
+    "structure_score": 0.4667,
+    "error_type": "none",
+    "aqs": 0.9030238679245282
+  },
+  {
+    "file": "kb_level_1_0040_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.569,
+    "runtime_norm": 0.3301886792452833,
+    "structure_score": 0.4526,
+    "error_type": "none",
+    "aqs": 0.8174183018867924
+  },
+  {
+    "file": "kb_level_1_0041_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.5667,
+    "error_type": "none",
+    "aqs": 0.8444389622641508
+  },
+  {
+    "file": "kb_level_1_0042_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.562,
+    "runtime_norm": 0.3632075471698111,
+    "structure_score": 0.5875,
+    "error_type": "none",
+    "aqs": 0.8426061320754716
+  },
+  {
+    "file": "kb_level_1_0043_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.562,
+    "runtime_norm": 0.3632075471698111,
+    "structure_score": 0.5875,
+    "error_type": "none",
+    "aqs": 0.8426061320754716
+  },
+  {
+    "file": "kb_level_1_0044_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.45,
+    "runtime_norm": 0.891509433962264,
+    "structure_score": 0.5111,
+    "error_type": "none",
+    "aqs": 0.9103914150943395
+  },
+  {
+    "file": "kb_level_1_0045_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.558,
+    "runtime_norm": 0.38207547169811296,
+    "structure_score": 0.5429,
+    "error_type": "none",
+    "aqs": 0.8387463207547169
+  },
+  {
+    "file": "kb_level_1_0046_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.565,
+    "runtime_norm": 0.34905660377358516,
+    "structure_score": 0.5875,
+    "error_type": "none",
+    "aqs": 0.8404834905660378
+  },
+  {
+    "file": "kb_level_1_0047_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.448,
+    "runtime_norm": 0.9009433962264151,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.9188265094339623
+  },
+  {
+    "file": "kb_level_1_0048_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8459089622641508
+  },
+  {
+    "file": "kb_level_1_0049_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.556,
+    "runtime_norm": 0.3915094339622639,
+    "structure_score": 0.4714,
+    "error_type": "none",
+    "aqs": 0.8294364150943396
+  },
+  {
+    "file": "kb_level_1_0050_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.562,
+    "runtime_norm": 0.3632075471698111,
+    "structure_score": 0.4833,
+    "error_type": "none",
+    "aqs": 0.8269761320754716
+  },
+  {
+    "file": "kb_level_1_0051_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.567,
+    "runtime_norm": 0.3396226415094342,
+    "structure_score": 0.4789,
+    "error_type": "none",
+    "aqs": 0.822778396226415
+  },
+  {
+    "file": "kb_level_1_0052_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.57,
+    "runtime_norm": 0.32547169811320775,
+    "structure_score": 0.4766,
+    "error_type": "none",
+    "aqs": 0.8203107547169812
+  },
+  {
+    "file": "kb_level_1_0053_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.563,
+    "runtime_norm": 0.3584905660377361,
+    "structure_score": 0.4857,
+    "error_type": "none",
+    "aqs": 0.8266285849056604
+  },
+  {
+    "file": "kb_level_1_0054_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.558,
+    "runtime_norm": 0.38207547169811296,
+    "structure_score": 0.4667,
+    "error_type": "none",
+    "aqs": 0.8273163207547168
+  },
+  {
+    "file": "kb_level_1_0055_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.568,
+    "runtime_norm": 0.3349056603773588,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.8339208490566038
+  },
+  {
+    "file": "kb_level_1_0056_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.581,
+    "runtime_norm": 0.2735849056603775,
+    "structure_score": 0.5138,
+    "error_type": "none",
+    "aqs": 0.8181077358490566
+  },
+  {
+    "file": "kb_level_1_0057_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.584,
+    "runtime_norm": 0.25943396226415116,
+    "structure_score": 0.4692,
+    "error_type": "none",
+    "aqs": 0.8092950943396227
+  },
+  {
+    "file": "kb_level_1_0058_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.575,
+    "runtime_norm": 0.30188679245283045,
+    "structure_score": 0.5333,
+    "error_type": "none",
+    "aqs": 0.8252780188679245
+  },
+  {
+    "file": "kb_level_1_0059_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.595,
+    "runtime_norm": 0.20754716981132093,
+    "structure_score": 0.4833,
+    "error_type": "none",
+    "aqs": 0.8036270754716981
+  },
+  {
+    "file": "kb_level_1_0060_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.587,
+    "runtime_norm": 0.2452830188679247,
+    "structure_score": 0.4818,
+    "error_type": "none",
+    "aqs": 0.8090624528301887
+  },
+  {
+    "file": "kb_level_1_0061_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.593,
+    "runtime_norm": 0.21698113207547187,
+    "structure_score": 0.5143,
+    "error_type": "none",
+    "aqs": 0.8096921698113207
+  },
+  {
+    "file": "kb_level_1_0062_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.573,
+    "runtime_norm": 0.3113207547169814,
+    "structure_score": 0.4667,
+    "error_type": "none",
+    "aqs": 0.8167031132075472
+  },
+  {
+    "file": "kb_level_1_0063_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.558,
+    "runtime_norm": 0.38207547169811296,
+    "structure_score": 0.475,
+    "error_type": "none",
+    "aqs": 0.8285613207547169
+  },
+  {
+    "file": "kb_level_1_0064_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.58,
+    "runtime_norm": 0.27830188679245305,
+    "structure_score": 0.4656,
+    "error_type": "none",
+    "aqs": 0.8115852830188679
+  },
+  {
+    "file": "kb_level_1_0065_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.571,
+    "runtime_norm": 0.32075471698113234,
+    "structure_score": 0.4913,
+    "error_type": "none",
+    "aqs": 0.8218082075471698
+  },
+  {
+    "file": "kb_level_1_0066_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.451,
+    "runtime_norm": 0.8867924528301886,
+    "structure_score": 0.4923,
+    "error_type": "none",
+    "aqs": 0.9068638679245282
+  },
+  {
+    "file": "kb_level_1_0067_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.566,
+    "runtime_norm": 0.34433962264150975,
+    "structure_score": 0.522,
+    "error_type": "none",
+    "aqs": 0.8299509433962264
+  },
+  {
+    "file": "kb_level_1_0068_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.576,
+    "runtime_norm": 0.29716981132075493,
+    "structure_score": 0.4783,
+    "error_type": "none",
+    "aqs": 0.8163204716981132
+  },
+  {
+    "file": "kb_level_1_0069_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.564,
+    "runtime_norm": 0.3537735849056607,
+    "structure_score": 0.4643,
+    "error_type": "none",
+    "aqs": 0.822711037735849
+  },
+  {
+    "file": "kb_level_1_0070_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.4835,
+    "error_type": "none",
+    "aqs": 0.8319589622641508
+  },
+  {
+    "file": "kb_level_1_0071_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.57,
+    "runtime_norm": 0.32547169811320775,
+    "structure_score": 0.4667,
+    "error_type": "none",
+    "aqs": 0.818825754716981
+  },
+  {
+    "file": "kb_level_1_0072_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.562,
+    "runtime_norm": 0.3632075471698111,
+    "structure_score": 0.4638,
+    "error_type": "none",
+    "aqs": 0.8240511320754716
+  },
+  {
+    "file": "kb_level_1_0073_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.563,
+    "runtime_norm": 0.3584905660377361,
+    "structure_score": 0.4882,
+    "error_type": "none",
+    "aqs": 0.8270035849056604
+  },
+  {
+    "file": "kb_level_1_0074_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.567,
+    "runtime_norm": 0.3396226415094342,
+    "structure_score": 0.4652,
+    "error_type": "none",
+    "aqs": 0.820723396226415
+  },
+  {
+    "file": "kb_level_1_0075_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.56,
+    "runtime_norm": 0.372641509433962,
+    "structure_score": 0.475,
+    "error_type": "none",
+    "aqs": 0.8271462264150943
+  },
+  {
+    "file": "kb_level_1_0076_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.561,
+    "runtime_norm": 0.3679245283018866,
+    "structure_score": 0.4789,
+    "error_type": "none",
+    "aqs": 0.827023679245283
+  },
+  {
+    "file": "kb_level_1_0077_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.461,
+    "runtime_norm": 0.8396226415094339,
+    "structure_score": 0.5286,
+    "error_type": "none",
+    "aqs": 0.905233396226415
+  },
+  {
+    "file": "kb_level_1_0078_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.639,
+    "runtime_norm": 0.0,
+    "structure_score": 0.475,
+    "error_type": "none",
+    "aqs": 0.77125
+  },
+  {
+    "file": "kb_level_1_0079_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.582,
+    "runtime_norm": 0.2688679245283021,
+    "structure_score": 0.4682,
+    "error_type": "none",
+    "aqs": 0.8105601886792453
+  },
+  {
+    "file": "kb_level_1_0080_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.566,
+    "runtime_norm": 0.34433962264150975,
+    "structure_score": 0.4811,
+    "error_type": "none",
+    "aqs": 0.8238159433962264
+  },
+  {
+    "file": "kb_level_1_0081_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.552,
+    "runtime_norm": 0.4103773584905659,
+    "structure_score": 0.4833,
+    "error_type": "none",
+    "aqs": 0.8340516037735848
+  },
+  {
+    "file": "kb_level_1_0082_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.553,
+    "runtime_norm": 0.40566037735849036,
+    "structure_score": 0.4857,
+    "error_type": "none",
+    "aqs": 0.8337040566037736
+  },
+  {
+    "file": "kb_level_1_0083_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.556,
+    "runtime_norm": 0.3915094339622639,
+    "structure_score": 0.4612,
+    "error_type": "none",
+    "aqs": 0.8279064150943396
+  },
+  {
+    "file": "kb_level_1_0084_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.535,
+    "runtime_norm": 0.49056603773584895,
+    "structure_score": 0.4588,
+    "error_type": "none",
+    "aqs": 0.8424049056603773
+  },
+  {
+    "file": "kb_level_1_0085_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.565,
+    "runtime_norm": 0.34905660377358516,
+    "structure_score": 0.5071,
+    "error_type": "none",
+    "aqs": 0.8284234905660378
+  },
+  {
+    "file": "kb_level_1_0086_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.451,
+    "runtime_norm": 0.8867924528301886,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.9167038679245283
+  },
+  {
+    "file": "kb_level_1_0087_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.439,
+    "runtime_norm": 0.9433962264150944,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.9251944339622641
+  },
+  {
+    "file": "kb_level_1_0088_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.555,
+    "runtime_norm": 0.3962264150943394,
+    "structure_score": 0.5765,
+    "error_type": "none",
+    "aqs": 0.8459089622641508
+  },
+  {
+    "file": "kb_level_1_0089_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.458,
+    "runtime_norm": 0.8537735849056602,
+    "structure_score": 0.5579,
+    "error_type": "none",
+    "aqs": 0.911751037735849
+  },
+  {
+    "file": "kb_level_1_0090_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.447,
+    "runtime_norm": 0.9056603773584905,
+    "structure_score": 0.5429,
+    "error_type": "none",
+    "aqs": 0.9172840566037735
+  },
+  {
+    "file": "kb_level_1_0091_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.467,
+    "runtime_norm": 0.811320754716981,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.8972081132075471
+  },
+  {
+    "file": "kb_level_1_0092_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.445,
+    "runtime_norm": 0.9150943396226414,
+    "structure_score": 0.5034,
+    "error_type": "none",
+    "aqs": 0.9127741509433961
+  },
+  {
+    "file": "kb_level_1_0093_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.427,
+    "runtime_norm": 1.0,
+    "structure_score": 0.5429,
+    "error_type": "none",
+    "aqs": 0.931435
+  },
+  {
+    "file": "kb_level_1_0094_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.433,
+    "runtime_norm": 0.9716981132075472,
+    "structure_score": 0.52,
+    "error_type": "none",
+    "aqs": 0.923754716981132
+  },
+  {
+    "file": "kb_level_1_0095_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.442,
+    "runtime_norm": 0.9292452830188679,
+    "structure_score": 0.5071,
+    "error_type": "none",
+    "aqs": 0.9154517924528301
+  },
+  {
+    "file": "kb_level_1_0096_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.435,
+    "runtime_norm": 0.9622641509433962,
+    "structure_score": 0.5154,
+    "error_type": "none",
+    "aqs": 0.9216496226415094
+  },
+  {
+    "file": "kb_level_1_0097_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.428,
+    "runtime_norm": 0.9952830188679245,
+    "structure_score": 0.4938,
+    "error_type": "none",
+    "aqs": 0.9233624528301886
+  },
+  {
+    "file": "kb_level_1_0098_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.457,
+    "runtime_norm": 0.8584905660377358,
+    "structure_score": 0.5161,
+    "error_type": "none",
+    "aqs": 0.9061885849056603
+  },
+  {
+    "file": "kb_level_1_0099_jax.py",
+    "status": "success",
+    "success": 1.0,
+    "runtime": 0.459,
+    "runtime_norm": 0.8490566037735848,
+    "structure_score": 0.5111,
+    "error_type": "none",
+    "aqs": 0.9040234905660376
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "file": "kb_level_1_0000_jax.py",
+    "score": 0.65,
+    "features": {
+      "import jax": 1,
+      "import jnp": 1,
+      "uses_lax": 0,
+      "uses_vmap": 0,
+      "uses_jit": 0,
+      "torch_used": 0,
+      "numpy_used": 0,
+      "python_loop": 0,
+      "random_np": 1,
+      "print_io": 0
+    },
+    "ast_depth": 13,
+    "num_funcs": 4,
+    "has_module_doc": false
+  },
+  {
+    "file": "kb_level_1_0001_jax.py",
+    "score": 0.6333,
+    "features": {
+      "import jax": 1,
+      "import jnp": 1,
+      "uses_lax": 0,
+      "uses_vmap": 0,
+      "uses_jit": 0,
+      "torch_used": 0,
+      "numpy_used": 0,
+      "python_loop": 0,
+      "random_np": 1,
+      "print_io": 0
+    },
+    "ast_depth": 9,
+    "num_funcs": 3,
+    "has_module_doc": false
+  },
+  {
+    "file": "kb_level_1_0002_jax.py",
+    "score": 0.65,
+    "features": {
+      "import jax": 1,
+      "import jnp": 1,
+      "uses_lax": 0,
+      "uses_vmap": 0,
+      "uses_jit": 0,
+      "torch_used": 0,
+      "numpy_used": 0,
+      "python_loop": 0,
+      "random_np": 1,
+      "print_io": 0
+    },
+    "ast_depth": 9,
+    "num_funcs": 4,
+    "has_module_doc": false
+  }
+]
