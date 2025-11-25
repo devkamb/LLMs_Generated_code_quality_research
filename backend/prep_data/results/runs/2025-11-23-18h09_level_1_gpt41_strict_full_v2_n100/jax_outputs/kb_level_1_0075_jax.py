@@ -1,0 +1,58 @@
+import jax
+import jax.numpy as jnp
+from flax import linen as nn
+
+class Model(nn.Module):
+    """
+    Performs a 2D transposed convolution operation with asymmetric input and kernel, with optional padding.
+
+    Args:
+        in_channels (int): Number of channels in the input tensor.
+        out_channels (int): Number of channels produced by the convolution.
+        kernel_size (tuple): Size of the convolution kernel (height, width).
+        stride (tuple, optional): Stride of the convolution (height, width). Defaults to (1, 1).
+        padding (tuple, optional): Padding applied to the input (height, width). Defaults to (0, 0).
+        bias (bool, optional): If `True`, adds a learnable bias to the output. Defaults to `False`.
+    """
+    in_channels: int
+    out_channels: int
+    kernel_size: tuple
+    stride: tuple = (1, 1)
+    padding: tuple = (0, 0)
+    bias: bool = False
+
+    @nn.compact
+    def __call__(self, x):
+        # Flax ConvTranspose uses NHWC, so we need to transpose input and output
+        # PyTorch: (N, C, H, W) -> Flax: (N, H, W, C)
+        x = jnp.transpose(x, (0, 2, 3, 1))
+        conv = nn.ConvTranspose(
+            features=self.out_channels,
+            kernel_size=self.kernel_size,
+            strides=self.stride,
+            padding=[(self.padding[0], self.padding[0]), (self.padding[1], self.padding[1])],
+            use_bias=self.bias,
+            kernel_init=nn.initializers.lecun_normal(),
+            bias_init=nn.initializers.zeros,
+        )
+        y = conv(x)
+        # Back to (N, C, H, W)
+        y = jnp.transpose(y, (0, 3, 1, 2))
+        return y
+
+# Test code
+batch_size = 8
+in_channels = 32
+out_channels = 32
+kernel_size = (3, 7)
+height = 512
+width = 1024
+stride = (1, 1)
+padding = (1, 3)
+
+def get_inputs():
+    x = jax.random.uniform(jax.random.PRNGKey(0), (batch_size, in_channels, height, width))
+    return [x]
+
+def get_init_inputs():
+    return [in_channels, out_channels, kernel_size, stride, padding]

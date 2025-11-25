@@ -1,0 +1,702 @@
+[
+  {
+    "file": "kb_level_2_0000_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0001_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0002_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0003_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0004_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.557
+  },
+  {
+    "file": "kb_level_2_0005_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0006_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0007_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.559
+  },
+  {
+    "file": "kb_level_2_0008_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.568
+  },
+  {
+    "file": "kb_level_2_0009_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.546
+  },
+  {
+    "file": "kb_level_2_0010_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_2_0011_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.546
+  },
+  {
+    "file": "kb_level_2_0012_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0013_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_2_0014_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0015_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0016_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.572
+  },
+  {
+    "file": "kb_level_2_0017_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0018_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0019_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0020_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0021_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0022_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0023_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0024_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_2_0025_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0026_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0027_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0028_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_2_0028_jax.py\", line 61, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_2_0028_jax.py\", line 50, in get_inputs\n    return [jnp.random.rand(batch_size, in_channels, height, width).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.594
+  },
+  {
+    "file": "kb_level_2_0029_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.563
+  },
+  {
+    "file": "kb_level_2_0030_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0031_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0032_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0033_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0034_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.559
+  },
+  {
+    "file": "kb_level_2_0035_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_2_0036_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0037_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.559
+  },
+  {
+    "file": "kb_level_2_0038_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0039_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0040_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.556
+  },
+  {
+    "file": "kb_level_2_0041_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0042_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.564
+  },
+  {
+    "file": "kb_level_2_0043_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.56
+  },
+  {
+    "file": "kb_level_2_0044_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0045_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0046_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.557
+  },
+  {
+    "file": "kb_level_2_0047_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.546
+  },
+  {
+    "file": "kb_level_2_0048_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0049_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0050_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.568
+  },
+  {
+    "file": "kb_level_2_0051_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0052_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.557
+  },
+  {
+    "file": "kb_level_2_0053_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0054_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0055_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0056_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0057_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0058_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0059_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_2_0060_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_2_0061_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.534
+  },
+  {
+    "file": "kb_level_2_0062_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_2_0063_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.573
+  },
+  {
+    "file": "kb_level_2_0064_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.574
+  },
+  {
+    "file": "kb_level_2_0065_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.573
+  },
+  {
+    "file": "kb_level_2_0066_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.563
+  },
+  {
+    "file": "kb_level_2_0067_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.569
+  },
+  {
+    "file": "kb_level_2_0068_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.566
+  },
+  {
+    "file": "kb_level_2_0069_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0070_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.564
+  },
+  {
+    "file": "kb_level_2_0071_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_2_0071_jax.py\", line 75, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_2_0071_jax.py\", line 65, in get_inputs\n    return [jnp.random.rand(batch_size, in_channels, depth, height, width)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.65
+  },
+  {
+    "file": "kb_level_2_0072_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.557
+  },
+  {
+    "file": "kb_level_2_0073_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_2_0074_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0075_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0076_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0077_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0078_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0079_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0080_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_2_0081_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0082_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_2_0083_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0084_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_2_0085_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_2_0086_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.546
+  },
+  {
+    "file": "kb_level_2_0087_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0088_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.563
+  },
+  {
+    "file": "kb_level_2_0089_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0090_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.578
+  },
+  {
+    "file": "kb_level_2_0091_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_2_0092_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_2_0093_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0094_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.556
+  },
+  {
+    "file": "kb_level_2_0095_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_2_0096_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_2_0097_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.546
+  },
+  {
+    "file": "kb_level_2_0098_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_2_0099_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  }
+]
