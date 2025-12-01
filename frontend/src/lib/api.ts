@@ -218,6 +218,16 @@ export interface Translation {
   created_at: string;
   run_id: string | null;
   duration_ms: number | null;
+  batch_id: string | null;
+  params: any;
+}
+
+export interface BatchDetails {
+  batch_id: string;
+  total_files: number;
+  successful: number;
+  failed: number;
+  translations: Translation[];
 }
 
 export interface TranslationHistoryResponse {
@@ -237,6 +247,20 @@ export const getTranslationHistory = async (token: string, page: number = 1, per
   );
   if (!response.ok) {
     throw new Error("Failed to fetch translation history");
+  }
+  return response.json();
+};
+
+export const getBatchDetails = async (token: string, batchId: string): Promise<BatchDetails> => {
+  const response = await fetch(`${API_BASE_URL}/translations/batch/${batchId}`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch batch details");
   }
   return response.json();
 };

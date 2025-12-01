@@ -20,25 +20,71 @@ async def get_user_translations(
 ):
     """
     Get translation history for the current user with pagination.
+    Groups batch translations together as a single entry.
     """
     # Calculate offset
     skip = (page - 1) * per_page
     
-    # Query translations for current user
-    query = db.query(Translation).filter(Translation.user_id == current_user.id)
+    # Get all translations for current user ordered by most recent
+    all_translations = db.query(Translation).filter(
+        Translation.user_id == current_user.id
+    ).order_by(Translation.created_at.desc()).all()
     
-    # Get total count
-    total = query.count()
+    # Group translations: separate batches from single translations
+    seen_batch_ids = set()
+    grouped_translations = []
     
-    # Get paginated results, ordered by most recent first
-    translations = query.order_by(Translation.created_at.desc()).offset(skip).limit(per_page).all()
+    for translation in all_translations:
+        if translation.batch_id:
+            # If this batch_id hasn't been seen yet, add a representative entry
+            if translation.batch_id not in seen_batch_ids:
+                seen_batch_ids.add(translation.batch_id)
+                grouped_translations.append(translation)
+        else:
+            # Single translation, add as-is
+            grouped_translations.append(translation)
+    
+    # Calculate total after grouping
+    total = len(grouped_translations)
+    
+    # Apply pagination to grouped results
+    paginated_translations = grouped_translations[skip:skip + per_page]
     
     return TranslationListResponse(
-        translations=translations,
+        translations=paginated_translations,
         total=total,
         page=page,
         per_page=per_page
     )
+
+
+@router.get("/batch/{batch_id}")
+async def get_batch_translations(
+    batch_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get all translations in a specific batch.
+    """
+    translations = db.query(Translation).filter(
+        Translation.batch_id == batch_id,
+        Translation.user_id == current_user.id
+    ).order_by(Translation.created_at.asc()).all()
+    
+    if not translations:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found"
+        )
+    
+    return {
+        "batch_id": batch_id,
+        "total_files": len(translations),
+        "successful": sum(1 for t in translations if t.status == "completed"),
+        "failed": sum(1 for t in translations if t.status == "error"),
+        "translations": translations
+    }
 
 
 @router.delete("/{translation_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -48,7 +94,8 @@ async def delete_translation(
     db: Session = Depends(get_db)
 ):
     """
-    Delete a specific translation by ID. Only the owner can delete their translation.
+    Delete a specific translation by ID. If it's part of a batch, deletes the entire batch.
+    Only the owner can delete their translation.
     """
     # Find the translation
     translation = db.query(Translation).filter(
@@ -62,7 +109,15 @@ async def delete_translation(
             detail="Translation not found"
         )
     
-    db.delete(translation)
+    # If it's part of a batch, delete all translations in that batch
+    if translation.batch_id:
+        db.query(Translation).filter(
+            Translation.batch_id == translation.batch_id,
+            Translation.user_id == current_user.id
+        ).delete()
+    else:
+        db.delete(translation)
+    
     db.commit()
     return None
 

@@ -3,9 +3,12 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from openai import OpenAI
 import os
+import uuid
+from datetime import datetime
+import time
 
 from ...models import schemas
-from ...models.database import get_db
+from ...models.database import get_db, Translation
 from ..dependencies import get_current_user
 from ... import models
 
@@ -44,10 +47,7 @@ def generate_code_with_openai(
     try:
         # Use environment variable for API key
         if not os.environ.get("OPENAI_API_KEY"):
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="OpenAI API key not configured on server"
-            )
+            raise Exception("OpenAI API key not configured on server")
         
         # Get target framework configuration
         target_config = get_framework_config(target_framework)
@@ -70,15 +70,23 @@ def generate_code_with_openai(
         model = target_config["model"]
         temperature = target_config["temperature"]
         openai_client = OpenAI()
-        response = openai_client.responses.create(
+        response = openai_client.chat.completions.create(
             model=model,
             temperature=temperature,
-            input=prompt,
-            instructions=SYSTEM_MSG,
+            messages=[
+                {"role": "system", "content": SYSTEM_MSG},
+                {"role": "user", "content": prompt}
+            ]
         )
-        return response.output_text
+        generated_text = response.choices[0].message.content
+        if not generated_text:
+            raise Exception("OpenAI returned empty response")
+        return generated_text
         
     except Exception as e:
+        import traceback
+        print("ERROR in generate_code_with_openai:")
+        print(traceback.format_exc())
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Generation failed: {str(e)}"
@@ -159,11 +167,36 @@ def generate_batch(
         successful = 0
         failed = 0
         
+        # Generate a single batch_id for all files in this batch
+        batch_id = str(uuid.uuid4())
+        
         # Process each file
         for file_item in request.files:
+            start_time = time.time()
             try:
                 # Validate file content
                 if not file_item.content or not file_item.content.strip():
+                    duration_ms = int((time.time() - start_time) * 1000)
+                    
+                    # Save failed translation to history
+                    translation = Translation(
+                        id=str(uuid.uuid4()),
+                        user_id=current_user.id,
+                        batch_id=batch_id,
+                        source_code=file_item.content or "",
+                        source_lang=request.source_framework,
+                        target_lang=request.target_framework,
+                        translated_code="",
+                        model_used="",
+                        temperature=0.0,
+                        duration_ms=duration_ms,
+                        status="error",
+                        error_message="File content is empty",
+                        params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                        created_at=datetime.utcnow()
+                    )
+                    db.add(translation)
+                    
                     results.append(schemas.FileTranslationResult(
                         filename=file_item.filename,
                         path=file_item.path,
@@ -185,6 +218,25 @@ def generate_batch(
                 )
                 
                 target_config = get_framework_config(request.target_framework)
+                duration_ms = int((time.time() - start_time) * 1000)
+                # Save successful translation to history
+                translation = Translation(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    batch_id=batch_id,
+                    source_code=file_item.content,
+                    source_lang=request.source_framework,
+                    target_lang=request.target_framework,
+                    translated_code=translated_code,
+                    model_used=target_config["model"],
+                    temperature=target_config["temperature"],
+                    duration_ms=duration_ms,
+                    status="completed",
+                    error_message=None,
+                    params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                    created_at=datetime.utcnow()
+                )
+                db.add(translation)
                 
                 results.append(schemas.FileTranslationResult(
                     filename=file_item.filename,
@@ -200,6 +252,26 @@ def generate_batch(
                 
             except Exception as e:
                 target_config = get_framework_config(request.target_framework)
+                duration_ms = int((time.time() - start_time) * 1000)
+                # Save failed translation to history
+                translation = Translation(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    batch_id=batch_id,
+                    source_code=file_item.content,
+                    source_lang=request.source_framework,
+                    target_lang=request.target_framework,
+                    translated_code="",
+                    model_used=target_config["model"],
+                    temperature=target_config["temperature"],
+                    duration_ms=duration_ms,
+                    status="error",
+                    error_message=str(e),
+                    params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                    created_at=datetime.utcnow()
+                )
+                db.add(translation)
+                
                 results.append(schemas.FileTranslationResult(
                     filename=file_item.filename,
                     path=file_item.path,
@@ -211,6 +283,13 @@ def generate_batch(
                     temperature=target_config["temperature"]
                 ))
                 failed += 1
+        
+        # Commit all translations to database
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print(f"Error saving batch translations to database: {e}")
         
         return schemas.BatchTranslationResponse(
             results=results,
