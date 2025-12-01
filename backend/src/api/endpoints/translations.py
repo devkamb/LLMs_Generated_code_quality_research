@@ -94,7 +94,7 @@ async def delete_translation(
     db: Session = Depends(get_db)
 ):
     """
-    Delete a specific translation by ID. If it's part of a batch, deletes the entire batch.
+    Delete a specific translation by ID. Only the translation, not the entire batch.
     Only the owner can delete their translation.
     """
     # Find the translation
@@ -109,14 +109,8 @@ async def delete_translation(
             detail="Translation not found"
         )
     
-    # If it's part of a batch, delete all translations in that batch
-    if translation.batch_id:
-        db.query(Translation).filter(
-            Translation.batch_id == translation.batch_id,
-            Translation.user_id == current_user.id
-        ).delete()
-    else:
-        db.delete(translation)
+    # Delete only this specific translation
+    db.delete(translation)
     
     db.commit()
     return None

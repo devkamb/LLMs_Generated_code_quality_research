@@ -72,11 +72,11 @@ def generate_code_with_openai(
         openai_client = OpenAI()
         response = openai_client.chat.completions.create(
             model=model,
-            temperature=temperature,
             messages=[
                 {"role": "system", "content": SYSTEM_MSG},
                 {"role": "user", "content": prompt}
-            ]
+            ],
+            temperature=temperature
         )
         generated_text = response.choices[0].message.content
         if not generated_text:
