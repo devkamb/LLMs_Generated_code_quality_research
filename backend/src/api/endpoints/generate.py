@@ -70,18 +70,13 @@ def generate_code_with_openai(
         model = target_config["model"]
         temperature = target_config["temperature"]
         openai_client = OpenAI()
-        response = openai_client.chat.completions.create(
+        response = openai_client.responses.create(
             model=model,
-            messages=[
-                {"role": "system", "content": SYSTEM_MSG},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=temperature
+            temperature=temperature,
+            input=prompt,
+            instructions=SYSTEM_MSG,
         )
-        generated_text = response.choices[0].message.content
-        if not generated_text:
-            raise Exception("OpenAI returned empty response")
-        return generated_text
+        return response.output_text
         
     except Exception as e:
         import traceback
