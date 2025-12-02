@@ -42,6 +42,7 @@ class TokenData(BaseModel):
 
 class TranslationResponse(AppBaseModel):
     id: UUID
+    batch_id: Optional[str]  # Added for batch translation grouping
     source_code: str
     source_lang: Optional[str]
     target_lang: str
@@ -103,6 +104,39 @@ class GenerationResponse(BaseModel):
     source_framework: Optional[str] = None
     model: str
     temperature: float
+
+# Batch file translation schemas
+class FileTranslationItem(BaseModel):
+    """Single file in batch translation"""
+    filename: str
+    content: str
+    path: str  # Relative path in folder structure
+
+class BatchTranslationRequest(BaseModel):
+    """Request to translate multiple files"""
+    files: List[FileTranslationItem]
+    target_framework: str
+    source_framework: Optional[str] = None
+
+class FileTranslationResult(BaseModel):
+    """Result of translating a single file"""
+    filename: str
+    path: str
+    original_content: str
+    translated_content: str
+    success: bool
+    error_message: Optional[str] = None
+    model: str
+    temperature: float
+
+class BatchTranslationResponse(BaseModel):
+    """Response containing all translated files"""
+    results: List[FileTranslationResult]
+    total_files: int
+    successful: int
+    failed: int
+    target_framework: str
+    source_framework: Optional[str] = None
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):

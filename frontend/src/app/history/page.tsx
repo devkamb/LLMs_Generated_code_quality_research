@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
-import { getTranslationHistory, deleteTranslation, deleteAllTranslations, type Translation } from "@/lib/api";
+import { getTranslationHistory, deleteTranslation, deleteAllTranslations, getBatchDetails, type Translation } from "@/lib/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Code2, ArrowLeft, Calendar, Clock, CheckCircle2, XCircle, Loader2, Search, Filter, Trash2 } from "lucide-react";
@@ -26,6 +26,8 @@ export default function HistoryPage() {
   const [deleteAllConfirmOpen, setDeleteAllConfirmOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+  const [batchDetails, setBatchDetails] = useState<Record<string, any>>({});
 
   const loadHistory = useCallback(async () => {
     if (!token) return;
@@ -126,6 +128,27 @@ export default function HistoryPage() {
     }
   };
 
+  const toggleBatchExpansion = async (batchId: string) => {
+    if (!token) return;
+
+    const newExpanded = new Set(expandedBatches);
+    if (newExpanded.has(batchId)) {
+      newExpanded.delete(batchId);
+    } else {
+      newExpanded.add(batchId);
+      // Load batch details if not already loaded
+      if (!batchDetails[batchId]) {
+        try {
+          const details = await getBatchDetails(token, batchId);
+          setBatchDetails(prev => ({ ...prev, [batchId]: details }));
+        } catch (error) {
+          toast.error("Failed to load batch details");
+        }
+      }
+    }
+    setExpandedBatches(newExpanded);
+  };
+
   if (!isAuthenticated) {
     return null;
   }
@@ -224,7 +247,14 @@ export default function HistoryPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredTranslations.map((translation) => (
+            {filteredTranslations.map((translation) => {
+              // Only treat as batch if it has a valid batch_id (new batches)
+              // Old translations with just batch flag in params will show as single items
+              const isBatch = translation.batch_id !== null && translation.batch_id !== undefined && translation.batch_id !== '';
+              const isExpanded = isBatch && expandedBatches.has(translation.batch_id!);
+              const batch = isBatch && translation.batch_id ? batchDetails[translation.batch_id] : null;
+              
+              return (
               <div 
                 key={translation.id}
                 className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all relative group"
@@ -238,67 +268,142 @@ export default function HistoryPage() {
                   <Trash2 className="w-4 h-4" />
                 </button>
 
-                <div 
-                  onClick={() => handleViewDetails(translation)}
-                  className="cursor-pointer"
-                >
-                <div className="flex items-start justify-between mb-4 pr-12">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${
-                      translation.status === 'completed' 
-                        ? 'bg-green-500/20' 
-                        : translation.status === 'error'
-                        ? 'bg-red-500/20'
-                        : 'bg-yellow-500/20'
-                    }`}>
-                      {translation.status === 'completed' ? (
-                        <CheckCircle2 className="w-5 h-5 text-green-400" />
-                      ) : translation.status === 'error' ? (
-                        <XCircle className="w-5 h-5 text-red-400" />
-                      ) : (
-                        <Loader2 className="w-5 h-5 text-yellow-400" />
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-sm font-medium">
-                          {translation.source_lang || "Unknown"}
-                        </span>
-                        <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
-                        <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
-                          {translation.target_lang}
-                        </span>
+                {/* Batch Entry */}
+                {isBatch ? (
+                  <button
+                    onClick={() => toggleBatchExpansion(translation.batch_id!)}
+                    className="w-full text-left"
+                  >
+                    <div className="flex items-start justify-between pr-12">
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="p-2 rounded-lg bg-blue-500/20">
+                          <CheckCircle2 className="w-5 h-5 text-blue-400" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-sm font-medium">
+                              {translation.source_lang || "Unknown"}
+                            </span>
+                            <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
+                            <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
+                              {translation.target_lang}
+                            </span>
+                            <span className="px-2 py-1 bg-blue-500/20 text-blue-300 rounded text-xs font-medium">
+                              📁 Batch {batch ? `(${batch.total_files} files)` : ''}
+                            </span>
+                          </div>
+                          <p className="text-white/60 text-sm">
+                            {batch ? `${batch.successful} successful, ${batch.failed} failed` : 'Click to load files'}
+                          </p>
+                        </div>
+                        <div className={`text-white/60 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
+                          ▼
+                        </div>
                       </div>
-                      <p className="text-white/60 text-sm">
-                        {translation.model_used || "Unknown Model"}
-                      </p>
+                      <div className="text-right">
+                        <div className="flex items-center gap-2 text-white/60 text-sm mb-1">
+                          <Calendar className="w-4 h-4" />
+                          {new Date(translation.created_at).toLocaleDateString()}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-2 text-white/60 text-sm mb-1">
-                      <Calendar className="w-4 h-4" />
-                      {new Date(translation.created_at).toLocaleDateString()}
-                    </div>
-                    {translation.duration_ms && (
-                      <div className="flex items-center gap-2 text-white/60 text-sm">
-                        <Clock className="w-4 h-4" />
-                        {translation.duration_ms}ms
+                    
+                    {/* Expanded Batch Files */}
+                    {isExpanded && batch && (
+                      <div className="mt-4 pl-12 space-y-2 border-l-2 border-white/10">
+                        {batch.translations.map((file: Translation) => (
+                          <button
+                            key={file.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDetails(file);
+                            }}
+                            className="w-full p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-colors text-left"
+                          >
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
+                                file.status === 'completed' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+                              }`}>
+                                {file.status === 'completed' ? '✓' : '✗'}
+                              </div>
+                              <span className="text-white text-sm font-medium">
+                                {file.params?.filename || 'Unknown file'}
+                              </span>
+                              <span className="text-white/40 text-xs ml-auto">Click to view code →</span>
+                            </div>
+                            {file.error_message && (
+                              <p className="text-red-300 text-xs ml-6">{file.error_message}</p>
+                            )}
+                          </button>
+                        ))}
                       </div>
                     )}
+                  </button>
+                ) : (
+                  /* Single Translation */
+                  <div 
+                    onClick={() => handleViewDetails(translation)}
+                    className="cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between pr-12">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-2 rounded-lg ${
+                          translation.status === 'completed' 
+                            ? 'bg-green-500/20' 
+                            : translation.status === 'error'
+                            ? 'bg-red-500/20'
+                            : 'bg-yellow-500/20'
+                        }`}>
+                          {translation.status === 'completed' ? (
+                            <CheckCircle2 className="w-5 h-5 text-green-400" />
+                          ) : translation.status === 'error' ? (
+                            <XCircle className="w-5 h-5 text-red-400" />
+                          ) : (
+                            <Loader2 className="w-5 h-5 text-yellow-400" />
+                          )}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-sm font-medium">
+                              {translation.source_lang || "Unknown"}
+                            </span>
+                            <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
+                            <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
+                              {translation.target_lang}
+                            </span>
+                          </div>
+                          <p className="text-white/60 text-sm">
+                            {translation.model_used || "Unknown Model"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="flex items-center gap-2 text-white/60 text-sm mb-1">
+                          <Calendar className="w-4 h-4" />
+                          {new Date(translation.created_at).toLocaleDateString()}
+                        </div>
+                        {translation.duration_ms && (
+                          <div className="flex items-center gap-2 text-white/60 text-sm">
+                            <Clock className="w-4 h-4" />
+                            {translation.duration_ms}ms
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="overflow-hidden mt-4" style={{ maxHeight: '120px' }}>
+                      <CodeBlock 
+                        code={translation.source_code} 
+                        language={translation.source_lang || "python"}
+                        showLineNumbers={false}
+                        maxHeight="120px"
+                        className="border border-white/10"
+                      />
+                    </div>
                   </div>
-                </div>
-                <div className="overflow-hidden" style={{ maxHeight: '120px' }}>
-                  <CodeBlock 
-                    code={translation.source_code} 
-                    language={translation.source_lang || "python"}
-                    showLineNumbers={false}
-                    maxHeight="120px"
-                    className="border border-white/10"
-                  />
-                </div>
-                </div>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -341,8 +446,8 @@ export default function HistoryPage() {
           setDeletingId(null);
         }}
         onConfirm={handleDeleteConfirm}
-        title="Delete Translation"
-        message="Are you sure you want to delete this translation? This action cannot be undone."
+        title={deletingId && translations.find(t => t.id === deletingId)?.batch_id ? "Delete Batch" : "Delete Translation"}
+        message={deletingId && translations.find(t => t.id === deletingId)?.batch_id ? "Are you sure you want to delete this entire batch? All files in this batch will be deleted. This action cannot be undone." : "Are you sure you want to delete this translation? This action cannot be undone."}
         confirmText="Delete"
         cancelText="Cancel"
         isDestructive={true}

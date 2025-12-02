@@ -29,6 +29,39 @@ export interface GenerateResponse {
   temperature: number;
 }
 
+// Batch file translation types
+export interface FileTranslationItem {
+  filename: string;
+  content: string;
+  path: string;
+}
+
+export interface BatchTranslationRequest {
+  files: FileTranslationItem[];
+  target_framework: string;
+  source_framework?: string;
+}
+
+export interface FileTranslationResult {
+  filename: string;
+  path: string;
+  original_content: string;
+  translated_content: string;
+  success: boolean;
+  error_message?: string;
+  model: string;
+  temperature: number;
+}
+
+export interface BatchTranslationResponse {
+  results: FileTranslationResult[];
+  total_files: number;
+  successful: number;
+  failed: number;
+  target_framework: string;
+  source_framework?: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -68,6 +101,24 @@ export const translateCode = async (req: TranslateRequest, token: string): Promi
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.detail || "Failed to translate code");
+  }
+  return response.json();
+};
+
+export const translateBatch = async (req: BatchTranslationRequest, token: string): Promise<BatchTranslationResponse> => {
+  const response = await fetch(`${API_BASE_URL}/generate/batch`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(req),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to translate files");
   }
   return response.json();
 };
@@ -167,6 +218,16 @@ export interface Translation {
   created_at: string;
   run_id: string | null;
   duration_ms: number | null;
+  batch_id: string | null;
+  params: any;
+}
+
+export interface BatchDetails {
+  batch_id: string;
+  total_files: number;
+  successful: number;
+  failed: number;
+  translations: Translation[];
 }
 
 export interface TranslationHistoryResponse {
@@ -186,6 +247,20 @@ export const getTranslationHistory = async (token: string, page: number = 1, per
   );
   if (!response.ok) {
     throw new Error("Failed to fetch translation history");
+  }
+  return response.json();
+};
+
+export const getBatchDetails = async (token: string, batchId: string): Promise<BatchDetails> => {
+  const response = await fetch(`${API_BASE_URL}/translations/batch/${batchId}`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch batch details");
   }
   return response.json();
 };

@@ -3,9 +3,12 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from openai import OpenAI
 import os
+import uuid
+from datetime import datetime
+import time
 
 from ...models import schemas
-from ...models.database import get_db
+from ...models.database import get_db, Translation
 from ..dependencies import get_current_user
 from ... import models
 
@@ -44,10 +47,7 @@ def generate_code_with_openai(
     try:
         # Use environment variable for API key
         if not os.environ.get("OPENAI_API_KEY"):
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="OpenAI API key not configured on server"
-            )
+            raise Exception("OpenAI API key not configured on server")
         
         # Get target framework configuration
         target_config = get_framework_config(target_framework)
@@ -79,6 +79,9 @@ def generate_code_with_openai(
         return response.output_text
         
     except Exception as e:
+        import traceback
+        print("ERROR in generate_code_with_openai:")
+        print(traceback.format_exc())
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Generation failed: {str(e)}"
@@ -129,4 +132,173 @@ def generate_code(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Generation failed: {str(e)}"
+        )
+
+@router.post("/batch", response_model=schemas.BatchTranslationResponse)
+def generate_batch(
+    request: schemas.BatchTranslationRequest,
+    db: Session = Depends(get_db),
+    current_user: models.database.User = Depends(get_current_user)
+):
+    """
+    Translate multiple files in batch using OpenAI API
+    """
+    try:
+        # Validate framework
+        if not request.target_framework:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Target framework is required"
+            )
+        
+        # Validate files
+        if not request.files or len(request.files) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="At least one file is required"
+            )
+        
+        results = []
+        successful = 0
+        failed = 0
+        
+        # Generate a single batch_id for all files in this batch
+        batch_id = str(uuid.uuid4())
+        
+        # Process each file
+        for file_item in request.files:
+            start_time = time.time()
+            try:
+                # Validate file content
+                if not file_item.content or not file_item.content.strip():
+                    duration_ms = int((time.time() - start_time) * 1000)
+                    
+                    # Save failed translation to history
+                    translation = Translation(
+                        id=str(uuid.uuid4()),
+                        user_id=current_user.id,
+                        batch_id=batch_id,
+                        source_code=file_item.content or "",
+                        source_lang=request.source_framework,
+                        target_lang=request.target_framework,
+                        translated_code="",
+                        model_used="",
+                        temperature=0.0,
+                        duration_ms=duration_ms,
+                        status="error",
+                        error_message="File content is empty",
+                        params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                        created_at=datetime.utcnow()
+                    )
+                    db.add(translation)
+                    
+                    results.append(schemas.FileTranslationResult(
+                        filename=file_item.filename,
+                        path=file_item.path,
+                        original_content=file_item.content,
+                        translated_content="",
+                        success=False,
+                        error_message="File content is empty",
+                        model="",
+                        temperature=0.0
+                    ))
+                    failed += 1
+                    continue
+                
+                # Translate the file
+                translated_code = generate_code_with_openai(
+                    framework_code=file_item.content,
+                    target_framework=request.target_framework,
+                    source_framework=request.source_framework
+                )
+                
+                target_config = get_framework_config(request.target_framework)
+                duration_ms = int((time.time() - start_time) * 1000)
+                # Save successful translation to history
+                translation = Translation(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    batch_id=batch_id,
+                    source_code=file_item.content,
+                    source_lang=request.source_framework,
+                    target_lang=request.target_framework,
+                    translated_code=translated_code,
+                    model_used=target_config["model"],
+                    temperature=target_config["temperature"],
+                    duration_ms=duration_ms,
+                    status="completed",
+                    error_message=None,
+                    params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                    created_at=datetime.utcnow()
+                )
+                db.add(translation)
+                
+                results.append(schemas.FileTranslationResult(
+                    filename=file_item.filename,
+                    path=file_item.path,
+                    original_content=file_item.content,
+                    translated_content=translated_code,
+                    success=True,
+                    error_message=None,
+                    model=target_config["model"],
+                    temperature=target_config["temperature"]
+                ))
+                successful += 1
+                
+            except Exception as e:
+                target_config = get_framework_config(request.target_framework)
+                duration_ms = int((time.time() - start_time) * 1000)
+                # Save failed translation to history
+                translation = Translation(
+                    id=str(uuid.uuid4()),
+                    user_id=current_user.id,
+                    batch_id=batch_id,
+                    source_code=file_item.content,
+                    source_lang=request.source_framework,
+                    target_lang=request.target_framework,
+                    translated_code="",
+                    model_used=target_config["model"],
+                    temperature=target_config["temperature"],
+                    duration_ms=duration_ms,
+                    status="error",
+                    error_message=str(e),
+                    params={"filename": file_item.filename, "path": file_item.path, "batch": True},
+                    created_at=datetime.utcnow()
+                )
+                db.add(translation)
+                
+                results.append(schemas.FileTranslationResult(
+                    filename=file_item.filename,
+                    path=file_item.path,
+                    original_content=file_item.content,
+                    translated_content="",
+                    success=False,
+                    error_message=str(e),
+                    model=target_config["model"],
+                    temperature=target_config["temperature"]
+                ))
+                failed += 1
+        
+        # Commit all translations to database
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print(f"Error saving batch translations to database: {e}")
+        
+        return schemas.BatchTranslationResponse(
+            results=results,
+            total_files=len(request.files),
+            successful=successful,
+            failed=failed,
+            target_framework=request.target_framework,
+            source_framework=request.source_framework
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Batch generation failed: {str(e)}"
         )

@@ -12,7 +12,7 @@ interface FileUploadButtonProps {
 
 export default function FileUploadButton({
   onFilesSelected,
-  accept = '.py,.js,.ts,.java,.cpp,.go,.c,.cs,.rb,.php,.swift,.kt,.rs',
+  accept = '.py,.pyx,.pyw,.pyi',
   multiple = true,
   isFolder = false,
 }: FileUploadButtonProps) {
@@ -105,7 +105,7 @@ export default function FileUploadButton({
           </div>
 
           <div className="text-xs text-white/40 mt-2">
-            Supported: .py, .js, .ts, .java, .cpp, .go, .c, .cs, .rb, .php, .swift, .kt, .rs
+            Supported: Python files only (.py, .pyx, .pyw, .pyi)
             <br />
             Max size: 1MB per file
           </div>
