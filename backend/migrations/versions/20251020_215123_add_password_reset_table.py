@@ -1,6 +1,6 @@
 """add password reset table
 
-Revision ID: 20251020_215123
+Revision ID: 20251020_215123_add_password_reset_table
 Revises: 10d8617db727
 Create Date: 2025-10-20 21:51:23.000000
 
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import mysql
 
 # revision identifiers, used by Alembic.
-revision = '20251020_215123'
+revision = '20251020_pwd_reset'
 down_revision = '10d8617db727'
 branch_labels = None
 depends_on = None

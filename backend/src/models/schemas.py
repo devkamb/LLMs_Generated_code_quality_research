@@ -189,3 +189,77 @@ class TranslationStats(AppBaseModel):
     success_rate: float
     total_duration_ms: int
     avg_duration_ms: float
+
+# Organization schemas
+class OrganizationCreate(AppBaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    slug: str = Field(..., min_length=1, max_length=255, pattern=r'^[a-z0-9-]+$')
+    billing_email: Optional[EmailStr] = None
+
+
+class OrganizationUpdate(AppBaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    billing_email: Optional[EmailStr] = None
+
+
+class OrganizationResponse(AppBaseModel):
+    id: UUID
+    name: str
+    slug: str
+    owner_id: Optional[UUID]
+    billing_email: Optional[str]
+    stripe_customer_id: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# Organization Member schemas
+class OrganizationMemberCreate(AppBaseModel):
+    email: EmailStr
+    role: str = Field(default="member", pattern=r'^(owner|admin|member)$')
+
+
+class OrganizationMemberResponse(AppBaseModel):
+    id: UUID
+    organization_id: UUID
+    user_id: UUID
+    role: str
+    invited_at: datetime
+    accepted_at: Optional[datetime]
+
+    class Config:
+        from_attributes = True
+
+# Project schemas
+class ProjectCreate(AppBaseModel):
+    organization_id: UUID
+    name: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = None
+    default_source_lang: Optional[str] = None
+    default_target_lang: Optional[str] = None
+
+
+class ProjectUpdate(AppBaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = None
+    default_source_lang: Optional[str] = None
+    default_target_lang: Optional[str] = None
+    is_archived: Optional[bool] = None
+
+
+class ProjectResponse(AppBaseModel):
+    id: UUID
+    organization_id: UUID
+    name: str
+    description: Optional[str]
+    default_source_lang: Optional[str]
+    default_target_lang: Optional[str]
+    is_archived: bool
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

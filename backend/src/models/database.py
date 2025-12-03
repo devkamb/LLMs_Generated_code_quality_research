@@ -30,6 +30,8 @@ class User(Base):
 
     # Relationship to translations
     translations = relationship("Translation", back_populates="user", cascade="all, delete-orphan")
+    owned_organizations = relationship("Organization", back_populates="owner", foreign_keys="Organization.owner_id")
+    organization_memberships = relationship("OrganizationMember", back_populates="user", cascade="all, delete-orphan")
 
 
 class PasswordReset(Base):
@@ -85,7 +87,56 @@ class Translation(Base):
     # Relationship to user
     user = relationship("User", back_populates="translations")
 
+class Organization(Base):
+    """Organization model for team/company accounts."""
+    __tablename__ = "organizations"
 
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String(255), nullable=False)
+    slug = Column(String(255), unique=True, nullable=False, index=True)
+    owner_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    billing_email = Column(String(255), nullable=True)
+    stripe_customer_id = Column(String(255), nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    owner = relationship("User", back_populates="owned_organizations", foreign_keys=[owner_id])
+    members = relationship("OrganizationMember", back_populates="organization", cascade="all, delete-orphan")
+    projects = relationship("Project", back_populates="organization", cascade="all, delete-orphan")
+
+class OrganizationMember(Base):
+    """Junction table for user-organization membership with roles."""
+    __tablename__ = "organization_members"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    role = Column(String(50), default="member", nullable=False)  # owner, admin, member
+    invited_at = Column(DateTime, default=datetime.utcnow)
+    accepted_at = Column(DateTime, nullable=True)
+
+    # Relationships
+    organization = relationship("Organization", back_populates="members")
+    user = relationship("User", back_populates="organization_memberships")
+
+class Project(Base):
+    """Project model for organizing translations within an organization."""
+    __tablename__ = "projects"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    default_source_lang = Column(String(100), nullable=True)
+    default_target_lang = Column(String(100), nullable=True)
+    is_archived = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    organization = relationship("Organization", back_populates="projects")
+    translations = relationship("Translation", back_populates="project")
 def create_database_engine():
     """Create SQLAlchemy engine with connection pooling.
     
