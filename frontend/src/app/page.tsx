@@ -36,10 +36,12 @@ export default function Home() {
   }, [isAuthenticated, router]);
 
   const targetLanguages = [
-    { value: "jax", label: "JAX", icon: "🔷" },
-    { value: "tensorflow", label: "TensorFlow", icon: "🧡" },
-    { value: "pytorch", label: "PyTorch", icon: "🔥" },
-    { value: "scikit-learn", label: "Scikit-Learn", icon: "📊" },
+    { value: "jax", label: "JAX" },
+    { value: "python3", label: "Python 3"},
+    { value: "java17", label: "Java 17" },
+    { value: ".NET6", label: ".NET 6" },
+    { value: "typescript", label: "TypeScript" },
+    { value: "react", label: "React" },
   ];
 
   useEffect(() => {
@@ -511,7 +513,7 @@ export default function Home() {
                       >
                         {targetLanguages.map((lang) => (
                           <option key={lang.value} value={lang.value} className="bg-slate-800">
-                            {lang.icon} {lang.label}
+                            {lang.label}
                           </option>
                         ))}
                       </select>
@@ -603,7 +605,7 @@ export default function Home() {
                       >
                         {targetLanguages.map((lang) => (
                           <option key={lang.value} value={lang.value} className="bg-slate-800">
-                            {lang.icon} {lang.label}
+                            {lang.label}
                           </option>
                         ))}
                       </select>
