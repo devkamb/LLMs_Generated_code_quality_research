@@ -83,6 +83,8 @@ export interface User {
   email: string;
   full_name: string | null;
   is_active: boolean;
+  tier: string;
+  translations_today: number;
   created_at: string;
   updated_at: string;
 }
@@ -393,6 +395,28 @@ export const getTranslationStats = async (token: string): Promise<TranslationSta
   );
   if (!response.ok) {
     throw new Error("Failed to fetch translation statistics");
+  }
+  return response.json();
+};
+
+export interface RateLimitInfo {
+  tier: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  reset_date: string;
+}
+
+export const getRateLimitInfo = async (token: string): Promise<RateLimitInfo> => {
+  const response = await fetch(`${API_BASE_URL}/users/me/rate-limit`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch rate limit info");
   }
   return response.json();
 };
