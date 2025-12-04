@@ -8,6 +8,10 @@ cache:
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   VENV_DIR: ".venv"
+  
+default:
+  tags:
+    - shared 
 
 stages:
   - run
