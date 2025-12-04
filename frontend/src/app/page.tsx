@@ -7,12 +7,13 @@ import { useToast } from "@/components/Toast";
 import { detectLanguage } from "@/lib/language-detection";
 import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User } from "lucide-react";
 import Link from "next/link";
-import { translateCode, translateBatch, type TranslateResponse, type BatchTranslationResponse } from "@/lib/api";
+import { translateCode, translateBatch, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
 import FileUploadButton from "@/components/FileUploadButton";
 import FileTreeView, { FileNode } from "@/components/FileTreeView";
+import { Badge } from "@/components/ui/badge";
 
 export default function Home() {
   const router = useRouter();
@@ -28,12 +29,21 @@ export default function Home() {
   const [uploadedFiles, setUploadedFiles] = useState<FileNode[]>([]);
   const [batchResults, setBatchResults] = useState<BatchTranslationResponse | null>(null);
   const [expandedResults, setExpandedResults] = useState<Set<number>>(new Set());
+  const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
       router.push("/login");
     }
   }, [isAuthenticated, router]);
+
+  useEffect(() => {
+    if (isAuthenticated && token) {
+      getRateLimitInfo(token)
+        .then(setRateLimitInfo)
+        .catch(console.error);
+    }
+  }, [isAuthenticated, token]);
 
   const targetLanguages = [
     { value: "jax", label: "JAX", icon: "🔷" },
@@ -388,6 +398,18 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {rateLimitInfo && (
+                <div className="flex flex-col items-end gap-1 mr-4 px-4 py-2 bg-white/5 rounded-lg">
+                  <Badge variant={rateLimitInfo.tier === "premium" ? "default" : "secondary"}>
+                    {rateLimitInfo.tier.toUpperCase()}
+                  </Badge>
+                  <span className="text-xs text-purple-300">
+                    {rateLimitInfo.tier === "free" 
+                      ? `${rateLimitInfo.remaining}/${rateLimitInfo.limit} left today`
+                      : "Unlimited translations"}
+                  </span>
+                </div>
+              )}
               <Link
                 href="/profile"
                 className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
