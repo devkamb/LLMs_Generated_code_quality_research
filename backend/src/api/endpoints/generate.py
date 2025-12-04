@@ -11,6 +11,7 @@ from ...models import schemas
 from ...models.database import get_db, Translation
 from ..dependencies import get_current_user
 from ... import models
+from ...core.rate_limit import check_and_update_rate_limit
 
 router = APIRouter()
 
@@ -97,6 +98,9 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
+        # Check rate limit before processing
+        check_and_update_rate_limit(current_user, db)
+        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -144,6 +148,29 @@ def generate_batch(
     Translate multiple files in batch using OpenAI API
     """
     try:
+        # Check rate limit for batch - count each file as a translation
+        # First check if user would exceed limit with this batch
+        num_files = len(request.files) if request.files else 0
+        
+        # For free users, check if batch would exceed limit
+        if current_user.tier == "free":
+            from ...core.rate_limit import RATE_LIMITS, get_rate_limit_info
+            limit_info = get_rate_limit_info(current_user)
+            remaining = limit_info.get("remaining", 0)
+            
+            if remaining < num_files:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail={
+                        "error": "Daily translation limit would be exceeded",
+                        "message": f"This batch requires {num_files} translations, but you only have {remaining} remaining today. Upgrade to Premium for unlimited access.",
+                        "limit": limit_info["limit"],
+                        "used": limit_info["used"],
+                        "remaining": remaining,
+                        "requested": num_files
+                    }
+                )
+        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -232,6 +259,10 @@ def generate_batch(
                     created_at=datetime.utcnow()
                 )
                 db.add(translation)
+                
+                # Increment user's translation count for free tier
+                if current_user.tier == "free":
+                    current_user.translations_today += 1
                 
                 results.append(schemas.FileTranslationResult(
                     filename=file_item.filename,

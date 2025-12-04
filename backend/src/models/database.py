@@ -24,6 +24,12 @@ class User(Base):
     # Column is NOT NULL in live DB; provide both Python and server defaults so inserts always supply a value.
     api_key_hash = Column("api_key_hash", String(255), nullable=False, default="", server_default="")
     is_active = Column(Boolean, default=True)
+    
+    # User tier and rate limiting
+    tier = Column(String(50), default="free", nullable=False)  # "free" or "premium"
+    translations_today = Column(Integer, default=0, nullable=False)
+    last_reset_date = Column(DateTime, default=datetime.utcnow, nullable=False)
+    
     last_login = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
