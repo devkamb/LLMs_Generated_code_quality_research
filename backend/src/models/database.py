@@ -119,7 +119,6 @@ class OrganizationMember(Base):
     # Relationships
     organization = relationship("Organization", back_populates="members")
     user = relationship("User", back_populates="organization_memberships")
-    
 
 class Project(Base):
     """Project model for organizing translations within an organization."""
