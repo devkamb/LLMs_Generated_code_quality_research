@@ -24,6 +24,8 @@ class UserResponse(UserBase):
     id: UUID
     full_name: Optional[str] = None
     is_active: bool
+    tier: str = "free"
+    translations_today: int = 0
     created_at: datetime
     updated_at: datetime
     

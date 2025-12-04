@@ -4,6 +4,7 @@ from ... import models
 from ...models import schemas
 from ...models.database import get_db, User
 from ...core.security import get_password_hash
+from ...core.rate_limit import get_rate_limit_info
 from ..dependencies import get_current_user
 
 router = APIRouter()
@@ -52,3 +53,31 @@ def update_user_profile(
 def get_all_users(db: Session = Depends(get_db)):
     users = db.query(User).all()
     return users
+
+@router.get("/me/rate-limit")
+def get_user_rate_limit(current_user: models.database.User = Depends(get_current_user)):
+    """
+    Get current user's rate limit information including tier, usage, and remaining translations.
+    """
+    return get_rate_limit_info(current_user)
+
+@router.post("/me/upgrade-tier")
+def upgrade_user_tier(
+    current_user: models.database.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Upgrade user to premium tier.
+    TODO: Add payment integration before production.
+    """
+    if current_user.tier == "premium":
+        raise HTTPException(status_code=400, detail="User is already on premium tier")
+    
+    current_user.tier = "premium"
+    db.commit()
+    db.refresh(current_user)
+    
+    return {
+        "message": "Successfully upgraded to premium tier",
+        "tier": current_user.tier
+    }
