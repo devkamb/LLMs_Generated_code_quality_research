@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '20251130_batch_id'
-down_revision = '20251020_215123_add_password_reset_table'
+down_revision = '20251020_pwd_reset'
 branch_labels = None
 depends_on = None
 
