@@ -38,7 +38,7 @@ export default function Home() {
     { value: "pytorch", sourceLabel: "PyTorch", targetLabel: "JAX", targetValue: "jax", language: "Python", extensions: ['.py'] },
     { value: "python2", sourceLabel: "Python 2", targetLabel: "Python 3", targetValue: "python3", language: "Python", extensions: ['.py'] },
     { value: "java8", sourceLabel: "Java 8", targetLabel: "Java 17", targetValue: "java17", language: "Java", extensions: ['.java'] },
-    { value: "dotnet4", sourceLabel: ".NET 4", targetLabel: ".NET 6", targetValue: ".NET6", language: "C#", extensions: ['.cs'] },
+    { value: "dotnet4", sourceLabel: ".NET 4", targetLabel: ".NET 6", targetValue: "dotnet6", language: "C#", extensions: ['.cs'] },
     { value: "javascript", sourceLabel: "JavaScript", targetLabel: "TypeScript", targetValue: "typescript", language: "JavaScript", extensions: ['.js'] },
     { value: "angularjs", sourceLabel: "AngularJS", targetLabel: "React", targetValue: "react", language: "JavaScript", extensions: ['.js'] },
   ];

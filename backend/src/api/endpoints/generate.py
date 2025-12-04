@@ -25,7 +25,7 @@ TARGET_LANG_CONFIG = {
     "python3": {"language": "python", "model": "gpt-4.1", "temperature": 1.0},
     "react": {"language": "javascript", "model": "gpt-4.1", "temperature": 1.0},
     "java17": {"language": "java", "model": "gpt-4.1", "temperature": 1.0},
-    ".NET6": {"language": "csharp", "model": "gpt-4.1", "temperature": 1.0},
+    "dotnet6": {"language": "csharp", "model": "gpt-4.1", "temperature": 1.0},
     "typescript": {"language": "javascript", "model": "gpt-4.1", "temperature": 1.0},
 }
 
