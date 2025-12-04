@@ -46,34 +46,114 @@ export default function Home() {
   const currentMapping = frameworkMappings.find(m => m.value === sourceLang) || frameworkMappings[0];
 
   const validateCodeLanguage = (code: string, expectedLang: string): boolean => {
-    // Simple validation based on common patterns
-    const validations: Record<string, RegExp[]> = {
-      pytorch: [/import\s+torch/, /torch\./, /nn\.Module/, /\.cuda\(\)/, /\.to\(/],
-      python2: [/print\s+[^(]/, /xrange\(/, /\.iteritems\(\)/],
-      java8: [/public\s+class/, /public\s+static\s+void\s+main/, /System\.out\.println/],
-      dotnet4: [/using\s+System/, /namespace\s+/, /public\s+class/, /Console\.WriteLine/],
-      javascript: [/function\s+\w+/, /var\s+\w+\s*=/, /console\.log/, /\.prototype\./],
-      angularjs: [/angular\.module/, /\$scope/, /ng-/, /\.controller\(/],
-    };
+    // For JavaScript/TypeScript, we can actually validate syntax
+    if (expectedLang === 'javascript' || expectedLang === 'angularjs') {
+      try {
+        // Try to parse as a function body
+        new Function(code);
+        return true;
+      } catch (e) {
+        // If it fails, it might be because it's not a valid function body
+        // but could still be valid code (e.g., import statements)
+        // So we'll be lenient and only fail on clearly invalid syntax
+        const error = (e as Error).message;
+        if (error.includes('Unexpected') || error.includes('Invalid')) {
+          return false;
+        }
+        return true;
+      }
+    }
 
-    const patterns = validations[expectedLang];
-    if (!patterns) return true; // If no validation patterns, allow it
+    // For Python, check basic syntax structure
+    if (expectedLang === 'pytorch' || expectedLang === 'python2') {
+      // Check for balanced parentheses, brackets, and braces
+      const brackets = { '(': ')', '[': ']', '{': '}' };
+      const stack: string[] = [];
+      
+      for (const char of code) {
+        if (char in brackets) {
+          stack.push(brackets[char as keyof typeof brackets]);
+        } else if (Object.values(brackets).includes(char)) {
+          if (stack.pop() !== char) return false;
+        }
+      }
+      
+      if (stack.length > 0) return false;
 
-    // Check if at least one pattern matches
-    return patterns.some(pattern => pattern.test(code));
+      // Check for basic Python syntax indicators
+      const lines = code.split('\n').filter(line => line.trim());
+      if (lines.length === 0) return false;
+
+      // Check for obvious syntax errors like mismatched quotes
+      const singleQuotes = (code.match(/'/g) || []).length;
+      const doubleQuotes = (code.match(/"/g) || []).length;
+      if (singleQuotes % 2 !== 0 || doubleQuotes % 2 !== 0) return false;
+
+      return true;
+    }
+
+    // For Java, check basic syntax structure
+    if (expectedLang === 'java8') {
+      // Check for balanced braces and parentheses
+      let braceCount = 0;
+      let parenCount = 0;
+      
+      for (const char of code) {
+        if (char === '{') braceCount++;
+        if (char === '}') braceCount--;
+        if (char === '(') parenCount++;
+        if (char === ')') parenCount--;
+        
+        if (braceCount < 0 || parenCount < 0) return false;
+      }
+      
+      if (braceCount !== 0 || parenCount !== 0) return false;
+
+      // Check for basic Java syntax
+      if (!code.includes('class') && !code.includes('interface')) return false;
+
+      return true;
+    }
+
+    // For C#/.NET, check basic syntax structure
+    if (expectedLang === 'dotnet4') {
+      // Check for balanced braces and parentheses
+      let braceCount = 0;
+      let parenCount = 0;
+      
+      for (const char of code) {
+        if (char === '{') braceCount++;
+        if (char === '}') braceCount--;
+        if (char === '(') parenCount++;
+        if (char === ')') parenCount--;
+        
+        if (braceCount < 0 || parenCount < 0) return false;
+      }
+      
+      if (braceCount !== 0 || parenCount !== 0) return false;
+
+      // Check for basic C# syntax
+      if (!code.includes('namespace') && !code.includes('class') && !code.includes('using')) {
+        return false;
+      }
+
+      return true;
+    }
+
+    // Default to true if no validation available
+    return true;
   };
 
   const handleTranslate = async () => {
     if (!sourceCode.trim()) {
-      toast.warning("Please enter some code to translate");
+      setValidationError("Please enter some code to translate");
       return;
     }
 
     // Validate code matches selected framework
     if (!validateCodeLanguage(sourceCode, sourceLang)) {
-      const errorMsg = `The code you pasted doesn't appear to be ${currentMapping.sourceLabel}. Please check your code or select the correct source framework.`;
+      const errorMsg = `The code you pasted contains invalid syntax. Please check your code or select the correct source.`;
       setValidationError(errorMsg);
-      toast.error(errorMsg);
       return;
     }
 
@@ -100,22 +180,10 @@ export default function Home() {
       
       setTranslationResult(result);
       setLastError(null);
-      toast.success("Translation completed successfully!");
     } catch (error) {
       console.error("Translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
       setLastError(errorMessage);
-      
-      // Provide more helpful error messages
-      if (errorMessage.includes("API key")) {
-        toast.error("API key error. Please contact support.");
-      } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
-        toast.error("Translation timed out. Your code might be too complex. Try simplifying it.");
-      } else if (errorMessage.includes("Unsupported framework")) {
-        toast.error("The selected framework is not supported. Please choose JAX, TensorFlow, PyTorch, or Scikit-Learn.");
-      } else {
-        toast.error(errorMessage);
-      }
     } finally {
       setIsLoading(false);
     }
@@ -165,19 +233,19 @@ export default function Home() {
         // Check if it matches the expected extension
         const hasValidExtension = validExtensions.some(ext => fileName.endsWith(ext));
         if (!hasValidExtension) {
-          toast.warning(`${file.name} skipped - only ${currentMapping.language} files (${validExtensions.join(', ')}) are supported for ${currentMapping.sourceLabel} translation`);
+          console.log(`${file.name} skipped - invalid extension`);
           return false;
         }
         
         // Validate file size (1MB limit)
         if (file.size > 1024 * 1024) {
-          toast.error(`${file.name} exceeds 1MB limit`);
+          console.log(`${file.name} exceeds 1MB limit`);
           return false;
         }
         
         // Skip empty files
         if (file.size === 0) {
-          toast.warning(`${file.name} skipped - file is empty`);
+          console.log(`${file.name} skipped - file is empty`);
           return false;
         }
         
@@ -245,7 +313,7 @@ export default function Home() {
     console.log('Processed files:', processedFiles);
     
     if (processedFiles.length === 0) {
-      toast.error(`No valid ${currentMapping.language} files found. Please upload ${currentMapping.extensions.join(' or ')} files that match the selected ${currentMapping.sourceLabel} translation.`);
+      setValidationError(`No valid ${currentMapping.language} files found. Please upload ${currentMapping.extensions.join(' or ')} files that match the selected ${currentMapping.sourceLabel} translation.`);
       return;
     }
     
@@ -253,7 +321,6 @@ export default function Home() {
     console.log('Built tree:', tree);
     setUploadedFiles(tree);
     setValidationError(null);
-    toast.success(`${processedFiles.length} ${currentMapping.language} file(s) ready for translation`);
   };
 
   const handleSelectionChange = (path: string, selected: boolean) => {
@@ -294,7 +361,6 @@ export default function Home() {
   };
   const handleClearAll = () => {
     setUploadedFiles([]);
-    toast.success('All files cleared');
   };
 
   // Get count of selected files
@@ -335,7 +401,7 @@ export default function Home() {
     const selectedFiles = getSelectedFiles();
     
     if (selectedFiles.length === 0) {
-      toast.warning("Please select at least one file to translate");
+      setValidationError("Please select at least one file to translate");
       return;
     }
 
@@ -375,12 +441,10 @@ export default function Home() {
 
       setBatchResults(result);
       setLastError(null);
-      toast.success(`Translation completed! ${result.successful} succeeded, ${result.failed} failed`);
     } catch (error) {
       console.error("Batch translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Batch translation failed. Please try again.";
       setLastError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -566,7 +630,7 @@ export default function Home() {
                   {isLoading && (
                     <div className="p-3 bg-purple-500/20 border border-purple-500/30 rounded-lg">
                       <p className="text-sm text-purple-200 text-center">
-                        🤖 AI is analyzing and translating your code...
+                        Translating your code (this may take a moment)...
                       </p>
                     </div>
                   )}
