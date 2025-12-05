@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { detectLanguage } from "@/lib/language-detection";
 import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User } from "lucide-react";
 import Link from "next/link";
 import { translateCode, translateBatch, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RateLimitInfo } from "@/lib/api";
@@ -20,8 +19,7 @@ export default function Home() {
   const { isAuthenticated, logout, token } = useAppStore();
   const toast = useToast();
   const [sourceCode, setSourceCode] = useState("");
-  const [targetLang, setTargetLang] = useState("jax");
-  const [detectedLang, setDetectedLang] = useState("pytorch");
+  const [sourceLang, setSourceLang] = useState("pytorch");
   const [isLoading, setIsLoading] = useState(false);
   const [translationResult, setTranslationResult] = useState<TranslateResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -30,6 +28,7 @@ export default function Home() {
   const [batchResults, setBatchResults] = useState<BatchTranslationResponse | null>(null);
   const [expandedResults, setExpandedResults] = useState<Set<number>>(new Set());
   const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -45,27 +44,126 @@ export default function Home() {
     }
   }, [isAuthenticated, token]);
 
-  const targetLanguages = [
-    { value: "jax", label: "JAX", icon: "🔷" },
-    { value: "tensorflow", label: "TensorFlow", icon: "🧡" },
-    { value: "pytorch", label: "PyTorch", icon: "🔥" },
-    { value: "scikit-learn", label: "Scikit-Learn", icon: "📊" },
+  const frameworkMappings = [
+    { value: "pytorch", sourceLabel: "PyTorch", targetLabel: "JAX", targetValue: "jax", language: "Python", extensions: ['.py'] },
+    { value: "python2", sourceLabel: "Python 2", targetLabel: "Python 3", targetValue: "python3", language: "Python", extensions: ['.py'] },
+    { value: "java8", sourceLabel: "Java 8", targetLabel: "Java 17", targetValue: "java17", language: "Java", extensions: ['.java'] },
+    { value: "dotnet4", sourceLabel: ".NET 4", targetLabel: ".NET 6", targetValue: "dotnet6", language: "C#", extensions: ['.cs'] },
+    { value: "javascript", sourceLabel: "JavaScript", targetLabel: "TypeScript", targetValue: "typescript", language: "JavaScript", extensions: ['.js'] },
+    { value: "angularjs", sourceLabel: "AngularJS", targetLabel: "React", targetValue: "react", language: "JavaScript", extensions: ['.js'] },
   ];
 
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      const language = detectLanguage(sourceCode);
-      setDetectedLang(language);
-    }, 300);
+  const currentMapping = frameworkMappings.find(m => m.value === sourceLang) || frameworkMappings[0];
 
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [sourceCode]);
+  const validateCodeLanguage = (code: string, expectedLang: string): boolean => {
+    // For JavaScript/TypeScript, we can actually validate syntax
+    if (expectedLang === 'javascript') {
+      try {
+        // Try to parse as a function body
+        new Function(code);
+        return true;
+      } catch (e) {
+        // If it fails, it might be because it's not a valid function body
+        // but could still be valid code (e.g., import statements)
+        // So we'll be lenient and only fail on clearly invalid syntax
+        const error = (e as Error).message;
+        if (error.includes('Unexpected') || error.includes('Invalid')) {
+          return false;
+        }
+        return true;
+      }
+    }
+
+    // For Python, check basic syntax structure
+    if (expectedLang === 'pytorch' || expectedLang === 'python2') {
+      // Check for balanced parentheses, brackets, and braces
+      const brackets = { '(': ')', '[': ']', '{': '}' };
+      const stack: string[] = [];
+      
+      for (const char of code) {
+        if (char in brackets) {
+          stack.push(brackets[char as keyof typeof brackets]);
+        } else if (Object.values(brackets).includes(char)) {
+          if (stack.pop() !== char) return false;
+        }
+      }
+      
+      if (stack.length > 0) return false;
+
+      // Check for basic Python syntax indicators
+      const lines = code.split('\n').filter(line => line.trim());
+      if (lines.length === 0) return false;
+
+      // Check for obvious syntax errors like mismatched quotes
+      const singleQuotes = (code.match(/'/g) || []).length;
+      const doubleQuotes = (code.match(/"/g) || []).length;
+      if (singleQuotes % 2 !== 0 || doubleQuotes % 2 !== 0) return false;
+
+      return true;
+    }
+
+    // For Java, check basic syntax structure
+    if (expectedLang === 'java8') {
+      // Check for balanced braces and parentheses
+      let braceCount = 0;
+      let parenCount = 0;
+      
+      for (const char of code) {
+        if (char === '{') braceCount++;
+        if (char === '}') braceCount--;
+        if (char === '(') parenCount++;
+        if (char === ')') parenCount--;
+        
+        if (braceCount < 0 || parenCount < 0) return false;
+      }
+      
+      if (braceCount !== 0 || parenCount !== 0) return false;
+
+      // Check for basic Java syntax
+      if (!code.includes('class') && !code.includes('interface')) return false;
+
+      return true;
+    }
+
+    // For C#/.NET, check basic syntax structure
+    if (expectedLang === 'dotnet4') {
+      // Check for balanced braces and parentheses
+      let braceCount = 0;
+      let parenCount = 0;
+      
+      for (const char of code) {
+        if (char === '{') braceCount++;
+        if (char === '}') braceCount--;
+        if (char === '(') parenCount++;
+        if (char === ')') parenCount--;
+        
+        if (braceCount < 0 || parenCount < 0) return false;
+      }
+      
+      if (braceCount !== 0 || parenCount !== 0) return false;
+
+      // Check for basic C# syntax
+      if (!code.includes('namespace') && !code.includes('class') && !code.includes('using')) {
+        return false;
+      }
+
+      return true;
+    }
+
+    // Default to true if no validation available
+    return true;
+  };
 
   const handleTranslate = async () => {
     if (!sourceCode.trim()) {
-      toast.warning("Please enter some code to translate");
+      setValidationError("Please enter some code to translate");
+      return;
+    }
+
+    // Validate code matches selected framework
+    if (!validateCodeLanguage(sourceCode, sourceLang)) {
+      const errorMsg = `The code you pasted contains invalid syntax. Please check your code or select the correct source.`;
+      setValidationError(errorMsg);
       return;
     }
 
@@ -78,35 +176,24 @@ export default function Home() {
     setIsLoading(true);
     setTranslationResult(null);
     setLastError(null);
+    setValidationError(null);
 
     try {
       const result = await translateCode(
         {
           code: sourceCode,
-          source_framework: detectedLang,
-          target_framework: targetLang,
+          source_framework: currentMapping.value,
+          target_framework: currentMapping.targetValue,
         },
         token
       );
       
       setTranslationResult(result);
       setLastError(null);
-      toast.success("Translation completed successfully!");
     } catch (error) {
       console.error("Translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
       setLastError(errorMessage);
-      
-      // Provide more helpful error messages
-      if (errorMessage.includes("API key")) {
-        toast.error("API key error. Please contact support.");
-      } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
-        toast.error("Translation timed out. Your code might be too complex. Try simplifying it.");
-      } else if (errorMessage.includes("Unsupported framework")) {
-        toast.error("The selected framework is not supported. Please choose JAX, TensorFlow, PyTorch, or Scikit-Learn.");
-      } else {
-        toast.error(errorMessage);
-      }
     } finally {
       setIsLoading(false);
     }
@@ -124,6 +211,7 @@ export default function Home() {
     setSourceCode("");
     setUploadedFiles([]);
     setExpandedResults(new Set());
+    setValidationError(null);
   };
 
   const toggleResultExpansion = (index: number) => {
@@ -140,7 +228,7 @@ export default function Home() {
 
   // File upload handlers
   const processFiles = (files: File[]): FileNode[] => {
-    const validPythonExtensions = ['.py', '.pyx', '.pyw', '.pyi'];
+    const validExtensions = currentMapping.extensions;
     
     return files
       .filter(file => {
@@ -152,22 +240,22 @@ export default function Home() {
           return false;
         }
         
-        // Check if it's a Python file
-        const isPythonFile = validPythonExtensions.some(ext => fileName.endsWith(ext));
-        if (!isPythonFile) {
-          toast.warning(`${file.name} skipped - only Python files (.py) are supported`);
+        // Check if it matches the expected extension
+        const hasValidExtension = validExtensions.some(ext => fileName.endsWith(ext));
+        if (!hasValidExtension) {
+          console.log(`${file.name} skipped - invalid extension`);
           return false;
         }
         
         // Validate file size (1MB limit)
         if (file.size > 1024 * 1024) {
-          toast.error(`${file.name} exceeds 1MB limit`);
+          console.log(`${file.name} exceeds 1MB limit`);
           return false;
         }
         
         // Skip empty files
         if (file.size === 0) {
-          toast.warning(`${file.name} skipped - file is empty`);
+          console.log(`${file.name} skipped - file is empty`);
           return false;
         }
         
@@ -235,14 +323,14 @@ export default function Home() {
     console.log('Processed files:', processedFiles);
     
     if (processedFiles.length === 0) {
-      toast.error('No valid Python files found. Please upload .py files only.');
+      setValidationError(`No valid ${currentMapping.language} files found. Please upload ${currentMapping.extensions.join(' or ')} files that match the selected ${currentMapping.sourceLabel} translation.`);
       return;
     }
     
     const tree = buildFileTree(processedFiles);
     console.log('Built tree:', tree);
     setUploadedFiles(tree);
-    toast.success(`${processedFiles.length} Python file(s) ready for translation`);
+    setValidationError(null);
   };
 
   const handleSelectionChange = (path: string, selected: boolean) => {
@@ -283,7 +371,6 @@ export default function Home() {
   };
   const handleClearAll = () => {
     setUploadedFiles([]);
-    toast.success('All files cleared');
   };
 
   // Get count of selected files
@@ -324,7 +411,7 @@ export default function Home() {
     const selectedFiles = getSelectedFiles();
     
     if (selectedFiles.length === 0) {
-      toast.warning("Please select at least one file to translate");
+      setValidationError("Please select at least one file to translate");
       return;
     }
 
@@ -337,6 +424,7 @@ export default function Home() {
     setIsLoading(true);
     setBatchResults(null);
     setLastError(null);
+    setValidationError(null);
 
     try {
       // Read file contents
@@ -355,20 +443,18 @@ export default function Home() {
       const result = await translateBatch(
         {
           files: fileItems,
-          target_framework: targetLang,
-          source_framework: detectedLang,
+          target_framework: currentMapping.targetValue,
+          source_framework: currentMapping.value,
         },
         token
       );
 
       setBatchResults(result);
       setLastError(null);
-      toast.success(`Translation completed! ${result.successful} succeeded, ${result.failed} failed`);
     } catch (error) {
       console.error("Batch translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Batch translation failed. Please try again.";
       setLastError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -393,8 +479,8 @@ export default function Home() {
                 <Code2 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-white">Code Translator</h1>
-                <p className="text-sm text-purple-300">AI-Powered Framework Translation</p>
+                <h1 className="text-2xl font-bold text-white">Migrately</h1>
+                <p className="text-sm text-purple-300">Migrate your team's code with ease</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -497,21 +583,37 @@ export default function Home() {
                       <FileCode className="w-5 h-5 text-purple-400" />
                       <h2 className="font-semibold text-white">Source Code</h2>
                     </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="text-white/60">Detected:</span>
-                      <span className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full font-medium">
-                        {detectedLang || "Unknown"}
-                      </span>
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="source-lang" className="text-sm text-white/60">Source:</label>
+                      <select
+                        id="source-lang"
+                        className="bg-white/10 border border-white/20 text-white rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        value={sourceLang}
+                        onChange={(e) => {
+                          setSourceLang(e.target.value);
+                          setValidationError(null);
+                        }}
+                        disabled={isLoading}
+                      >
+                        {frameworkMappings.map((mapping) => (
+                          <option key={mapping.value} value={mapping.value} className="bg-slate-800">
+                            {mapping.sourceLabel}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[400px]">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[calc(100vh-280px)] min-h-[400px]">
                   <CodeEditor
                     value={sourceCode}
-                    onChange={setSourceCode}
-                    placeholder="Paste your code here...&#10;&#10;Try pasting PyTorch, TensorFlow, or any ML framework code to translate!"
+                    onChange={(value) => {
+                      setSourceCode(value);
+                      setValidationError(null);
+                    }}
+                    placeholder={`Paste your ${currentMapping.sourceLabel} code here...`}
                     disabled={isLoading}
-                    language={detectedLang}
+                    language={currentMapping.language.toLowerCase()}
                     className="h-full"
                   />
                   {isLoading && (
@@ -520,6 +622,11 @@ export default function Home() {
                     </div>
                   )}
                 </div>
+                {validationError && (
+                  <div className="mt-2 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+                    <p className="text-sm text-red-200">⚠️ {validationError}</p>
+                  </div>
+                )}
               </div>
 
               {/* Right Panel - Settings */}
@@ -530,25 +637,21 @@ export default function Home() {
                     <h2 className="font-semibold text-white">Translation Settings</h2>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[400px] flex flex-col">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[calc(100vh-280px)] min-h-[400px] flex flex-col">
                   <div className="space-y-4 flex-grow">
-                    <div>
-                      <label htmlFor="target-lang" className="block text-white/80 font-medium mb-2">
-                        Target Framework
-                      </label>
-                      <select
-                        id="target-lang"
-                        className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        value={targetLang}
-                        onChange={(e) => setTargetLang(e.target.value)}
-                        disabled={isLoading}
-                      >
-                        {targetLanguages.map((lang) => (
-                          <option key={lang.value} value={lang.value} className="bg-slate-800">
-                            {lang.icon} {lang.label}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-white/60">Translation Path:</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="px-4 py-2 bg-white/10 rounded-lg text-white font-medium">
+                          {currentMapping.sourceLabel}
+                        </div>
+                        <ArrowRight className="w-5 h-5 text-purple-400" />
+                        <div className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg text-white font-medium">
+                          {currentMapping.targetLabel}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="pt-4">
@@ -561,7 +664,7 @@ export default function Home() {
                   {isLoading && (
                     <div className="p-3 bg-purple-500/20 border border-purple-500/30 rounded-lg">
                       <p className="text-sm text-purple-200 text-center">
-                        🤖 AI is analyzing and translating your code...
+                        Translating your code (this may take a moment)...
                       </p>
                     </div>
                   )}
@@ -583,7 +686,7 @@ export default function Home() {
                   <button
                     className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 px-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-purple-500/25"
                     onClick={handleTranslate}
-                    disabled={!sourceCode || isLoading}
+                    disabled={!sourceCode || isLoading || !!validationError}
                   >
                     {isLoading ? (
                       <>
@@ -608,6 +711,33 @@ export default function Home() {
             {/* File Upload Mode */}
             {(uploadMode === 'file' || uploadMode === 'folder') && (
               <div className="space-y-6">
+                {/* Source Framework Selection */}
+                <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                  <label htmlFor="file-source-lang" className="block text-white/80 font-medium mb-3">
+                    Source Framework
+                  </label>
+                  <select
+                    id="file-source-lang"
+                    className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    value={sourceLang}
+                    onChange={(e) => {
+                      setSourceLang(e.target.value);
+                      setUploadedFiles([]);
+                      setValidationError(null);
+                    }}
+                    disabled={isLoading}
+                  >
+                    {frameworkMappings.map((mapping) => (
+                      <option key={mapping.value} value={mapping.value} className="bg-slate-800">
+                        {mapping.sourceLabel} → {mapping.targetLabel}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-sm text-white/60">
+                    Only {currentMapping.language} files ({currentMapping.extensions.join(', ')}) will be accepted
+                  </p>
+                </div>
+
                 <FileUploadButton
                   onFilesSelected={handleFilesSelected}
                   multiple={true}
@@ -622,26 +752,6 @@ export default function Home() {
                       onDeselectAll={handleDeselectAll}
                       onClearAll={handleClearAll}
                     />
-                    
-                    {/* Target Framework Selection */}
-                    <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
-                      <label htmlFor="batch-target-lang" className="block text-white/80 font-medium mb-3">
-                        Target Framework
-                      </label>
-                      <select
-                        id="batch-target-lang"
-                        className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        value={targetLang}
-                        onChange={(e) => setTargetLang(e.target.value)}
-                        disabled={isLoading}
-                      >
-                        {targetLanguages.map((lang) => (
-                          <option key={lang.value} value={lang.value} className="bg-slate-800">
-                            {lang.icon} {lang.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
 
                     {/* Translate Button */}
                     <button
@@ -659,7 +769,7 @@ export default function Home() {
                         </>
                       ) : (
                         <>
-                          <span>Translate {getSelectedFilesCount()} Selected File(s)</span>
+                          <span>Translate {getSelectedFilesCount()} Selected File(s) to {currentMapping.targetLabel}</span>
                           <ArrowRight className="w-5 h-5" />
                         </>
                       )}
@@ -767,13 +877,13 @@ export default function Home() {
                         ) : (
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <div className="text-sm text-white/60 mb-2">Original</div>
+                              <div className="text-sm text-white/60 mb-2">Original ({currentMapping.sourceLabel})</div>
                               <pre className="bg-black/40 p-4 rounded-lg overflow-x-auto text-sm text-white/80 max-h-96 overflow-y-auto">
                                 <code>{result.original_content}</code>
                               </pre>
                             </div>
                             <div>
-                              <div className="text-sm text-white/60 mb-2">Translated ({targetLang})</div>
+                              <div className="text-sm text-white/60 mb-2">Translated ({currentMapping.targetLabel})</div>
                               <pre className="bg-black/40 p-4 rounded-lg overflow-x-auto text-sm text-white/80 max-h-96 overflow-y-auto">
                                 <code>{result.translated_content}</code>
                               </pre>

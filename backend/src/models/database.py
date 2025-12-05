@@ -66,7 +66,7 @@ class Translation(Base):
     
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False)
-    project_id = Column(String(36), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    project_id = Column(String(36), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True)
     batch_id = Column(String(36), nullable=True, index=True)  # Groups batch translations together
     
     # Translation data
@@ -98,6 +98,7 @@ class Translation(Base):
     # Relationships
     user = relationship("User", back_populates="translations")
     project = relationship("Project", back_populates="translations")
+
 
 class Organization(Base):
     """Organization model for team/company accounts."""
