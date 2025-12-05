@@ -469,8 +469,8 @@ export default function Home() {
                 <Code2 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-white">Code Translator</h1>
-                <p className="text-sm text-purple-300">AI-Powered Framework Translation</p>
+                <h1 className="text-2xl font-bold text-white">Migrately</h1>
+                <p className="text-sm text-purple-300">Migrate your team's code with ease</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
