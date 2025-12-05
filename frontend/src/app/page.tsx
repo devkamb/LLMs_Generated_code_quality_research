@@ -47,7 +47,7 @@ export default function Home() {
 
   const validateCodeLanguage = (code: string, expectedLang: string): boolean => {
     // For JavaScript/TypeScript, we can actually validate syntax
-    if (expectedLang === 'javascript' || expectedLang === 'angularjs') {
+    if (expectedLang === 'javascript') {
       try {
         // Try to parse as a function body
         new Function(code);
@@ -570,7 +570,7 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[400px]">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[600px]">
                   <CodeEditor
                     value={sourceCode}
                     onChange={(value) => {
@@ -603,7 +603,7 @@ export default function Home() {
                     <h2 className="font-semibold text-white">Translation Settings</h2>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[400px] flex flex-col">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[600px] flex flex-col">
                   <div className="space-y-4 flex-grow">
                     <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-lg">
                       <div className="flex items-center justify-between mb-2">
