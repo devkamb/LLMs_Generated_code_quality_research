@@ -400,14 +400,18 @@ export default function Home() {
             <div className="flex items-center gap-2">
               {rateLimitInfo && (
                 <div className="flex flex-col items-end gap-1 mr-4 px-4 py-2 bg-white/5 rounded-lg">
-                  <Badge variant={rateLimitInfo.tier === "premium" ? "default" : "secondary"}>
+                  <Badge variant={rateLimitInfo.tier === "pro" ? "default" : rateLimitInfo.tier === "premium" ? "default" : "secondary"}>
                     {rateLimitInfo.tier.toUpperCase()}
                   </Badge>
-                  <span className="text-xs text-purple-300">
-                    {rateLimitInfo.tier === "free" 
-                      ? `${rateLimitInfo.remaining}/${rateLimitInfo.limit} left today`
-                      : "Unlimited translations"}
-                  </span>
+                  <div className="flex flex-col text-xs text-purple-300">
+                    <span>Files: {rateLimitInfo.file.remaining === null ? "∞" : `${rateLimitInfo.file.remaining}/${rateLimitInfo.file.limit}`}</span>
+                    {rateLimitInfo.folder.enabled && (
+                      <span>Folders: {rateLimitInfo.folder.remaining === null ? "∞" : `${rateLimitInfo.folder.remaining}/${rateLimitInfo.folder.limit}`}</span>
+                    )}
+                    {rateLimitInfo.repo.enabled && (
+                      <span>Repos: {rateLimitInfo.repo.remaining === null ? "∞" : `${rateLimitInfo.repo.remaining}/${rateLimitInfo.repo.limit}`}</span>
+                    )}
+                  </div>
                 </div>
               )}
               <Link
@@ -454,23 +458,31 @@ export default function Home() {
               </button>
               <button
                 onClick={() => setUploadMode('file')}
+                disabled={!rateLimitInfo?.folder.enabled}
                 className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
                   uploadMode === 'file'
                     ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : !rateLimitInfo?.folder.enabled
+                    ? 'bg-white/5 text-white/30 cursor-not-allowed'
                     : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
                 }`}
+                title={!rateLimitInfo?.folder.enabled ? 'Upgrade to Premium to upload files' : ''}
               >
-                📄 Upload Files
+                📄 Upload Files {!rateLimitInfo?.folder.enabled && '🔒'}
               </button>
               <button
                 onClick={() => setUploadMode('folder')}
+                disabled={!rateLimitInfo?.folder.enabled}
                 className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
                   uploadMode === 'folder'
                     ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : !rateLimitInfo?.folder.enabled
+                    ? 'bg-white/5 text-white/30 cursor-not-allowed'
                     : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
                 }`}
+                title={!rateLimitInfo?.folder.enabled ? 'Upgrade to Premium to upload folders' : ''}
               >
-                📁 Upload Folder
+                📁 Upload Folder {!rateLimitInfo?.folder.enabled && '🔒'}
               </button>
             </div>
 

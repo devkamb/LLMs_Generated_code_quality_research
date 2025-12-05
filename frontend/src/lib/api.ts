@@ -85,6 +85,8 @@ export interface User {
   is_active: boolean;
   tier: string;
   translations_today: number;
+  folder_translations_today: number;
+  repo_translations_today: number;
   created_at: string;
   updated_at: string;
 }
@@ -399,12 +401,19 @@ export const getTranslationStats = async (token: string): Promise<TranslationSta
   return response.json();
 };
 
-export interface RateLimitInfo {
-  tier: string;
+export interface ResourceLimit {
   limit: number | null;
   used: number;
   remaining: number | null;
-  reset_date: string;
+  reset_at: string;
+  enabled?: boolean;
+}
+
+export interface RateLimitInfo {
+  tier: string;
+  file: ResourceLimit;
+  folder: ResourceLimit;
+  repo: ResourceLimit;
 }
 
 export const getRateLimitInfo = async (token: string): Promise<RateLimitInfo> => {
