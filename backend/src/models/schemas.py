@@ -14,6 +14,7 @@ class UserBase(AppBaseModel):
 class UserCreate(UserBase):
     full_name: Optional[str] = None
     password: str = Field(..., min_length=8)
+    tier: Optional[str] = Field(default="free", pattern="^(free|premium|pro)$")  # For testing only
 
 class UserUpdate(AppBaseModel):
     """Schema for updating user profile"""

@@ -486,9 +486,15 @@ export default function Home() {
             <div className="flex items-center gap-2">
               {rateLimitInfo && (
                 <div className="flex flex-col items-end gap-1 mr-4 px-4 py-2 bg-white/5 rounded-lg">
-                  <Badge variant={rateLimitInfo.tier === "pro" ? "default" : rateLimitInfo.tier === "premium" ? "default" : "secondary"}>
-                    {rateLimitInfo.tier.toUpperCase()}
-                  </Badge>
+                  <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    rateLimitInfo.tier === "pro" 
+                      ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white" 
+                      : rateLimitInfo.tier === "premium"
+                      ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+                      : "bg-gray-600 text-gray-200"
+                  }`}>
+                    {rateLimitInfo.tier === "pro" ? "💎 PRO" : rateLimitInfo.tier === "premium" ? "⭐ PREMIUM" : "🆓 FREE"}
+                  </div>
                   <div className="flex flex-col text-xs text-purple-300">
                     <span>Files: {rateLimitInfo.file.remaining === null ? "∞" : `${rateLimitInfo.file.remaining}/${rateLimitInfo.file.limit}`}</span>
                     {rateLimitInfo.folder.enabled && (

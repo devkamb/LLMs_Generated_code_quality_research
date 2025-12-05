@@ -71,6 +71,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   full_name?: string;
+  tier?: string;  // For testing: 'free', 'premium', or 'pro'
 }
 
 export interface Token {

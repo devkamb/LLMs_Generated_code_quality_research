@@ -159,13 +159,13 @@ def get_rate_limit_info(user: User) -> dict:
             "used": folder_used,
             "remaining": None if folder_limit is None else max(0, folder_limit - folder_used),
             "reset_at": folder_reset.isoformat(),
-            "enabled": folder_limit > 0 or folder_limit is None
+            "enabled": folder_limit is None or folder_limit > 0
         },
         "repo": {
             "limit": repo_limit,
             "used": repo_used,
             "remaining": None if repo_limit is None else max(0, repo_limit - repo_used),
             "reset_at": repo_reset.isoformat(),
-            "enabled": repo_limit > 0 or repo_limit is None
+            "enabled": repo_limit is None or repo_limit > 0
         }
     }
