@@ -15,23 +15,25 @@ from ... import models
 router = APIRouter()
 
 SYSTEM_MSG = (
-    "You are an expert code translator across programming frameworks."
-    "Given source code, emit ONLY the target framework code that is behaviorally equivalent."
+    "You are an expert code translator across programming frameworks and languages."
+    "Given source code, emit ONLY the target framework or language code that is behaviorally equivalent."
     "Do not include explanations, comments, or markdown—output code only."
 )
 
-FRAMEWORK_CONFIG = {
-    "jax": {"language": "python", "group": "ml", "model": "ft:gpt-4.1-2025-04-14:team-12-senior-design-fall-2025:jax-samples-1-10:CPgKnlGn", "temperature": 1.0},
-    "tensorflow": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
-    "pytorch": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
-    "scikit-learn": {"language": "python", "group": "ml", "model": "gpt-4.1", "temperature": 1.0},
+TARGET_LANG_CONFIG = {
+    "jax": {"language": "python", "model": "ft:gpt-4.1-2025-04-14:team-12-senior-design-fall-2025:jax-samples-1-10:CPgKnlGn", "temperature": 1.0},
+    "python3": {"language": "python", "model": "gpt-4.1", "temperature": 1.0},
+    "react": {"language": "javascript", "model": "gpt-4.1", "temperature": 1.0},
+    "java17": {"language": "java", "model": "gpt-4.1", "temperature": 1.0},
+    "dotnet6": {"language": "csharp", "model": "gpt-4.1", "temperature": 1.0},
+    "typescript": {"language": "javascript", "model": "gpt-4.1", "temperature": 1.0},
 }
 
 def get_framework_config(framework_name: str) -> dict:
     """Get framework configuration by name"""
-    config = FRAMEWORK_CONFIG.get(framework_name.lower())
+    config = TARGET_LANG_CONFIG.get(framework_name.lower())
     if not config:
-        supported = list(FRAMEWORK_CONFIG.keys())
+        supported = list(TARGET_LANG_CONFIG.keys())
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unsupported framework: {framework_name}. Supported: {supported}"
@@ -56,7 +58,6 @@ def generate_code_with_openai(
         src_fw = source_framework or "unknown"
         prompt = (
             f"Language: {target_config['language']}\n"
-            f"Framework group: {target_config['group']}\n"
             f"Task: Translate the following {target_config['language']} code from {src_fw} to {target_framework}.\n"
             "Requirements:\n"
             "- Preserve behavior and public API surface when reasonable.\n"
