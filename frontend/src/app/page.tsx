@@ -6,7 +6,7 @@ import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
 import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User } from "lucide-react";
 import Link from "next/link";
-import { translateCode, translateBatch, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RateLimitInfo } from "@/lib/api";
+import { translateCode, translateBatch, translateRepo, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
@@ -23,12 +23,13 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [translationResult, setTranslationResult] = useState<TranslateResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
-  const [uploadMode, setUploadMode] = useState<'text' | 'file' | 'folder'>('text');
+  const [uploadMode, setUploadMode] = useState<'text' | 'file' | 'folder' | 'repo'>('text');
   const [uploadedFiles, setUploadedFiles] = useState<FileNode[]>([]);
   const [batchResults, setBatchResults] = useState<BatchTranslationResponse | null>(null);
   const [expandedResults, setExpandedResults] = useState<Set<number>>(new Set());
   const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [repoUrl, setRepoUrl] = useState<string>('');
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -460,6 +461,55 @@ export default function Home() {
     }
   };
 
+  // Handle repository translation
+  const handleRepoTranslate = async () => {
+    if (!repoUrl.trim()) {
+      setValidationError("Please enter a repository URL");
+      return;
+    }
+
+    if (!token) {
+      toast.error("Please log in to translate code");
+      router.push("/login");
+      return;
+    }
+
+    setIsLoading(true);
+    setBatchResults(null);
+    setLastError(null);
+    setValidationError(null);
+
+    try {
+      const result = await translateRepo(
+        {
+          repo_url: repoUrl,
+          target_framework: currentMapping.targetValue,
+          source_framework: currentMapping.value,
+        },
+        token
+      );
+
+      // Convert RepoTranslationResponse to BatchTranslationResponse for display
+      setBatchResults({
+        results: result.results,
+        total_files: result.total_files,
+        successful: result.successful,
+        failed: result.failed,
+        target_framework: result.target_framework,
+        source_framework: result.source_framework,
+      });
+      setLastError(null);
+      toast.success(`Successfully translated ${result.successful} files from repository`);
+    } catch (error) {
+      console.error("Repository translation error:", error);
+      const errorMessage = error instanceof Error ? error.message : "Repository translation failed. Please try again.";
+      setLastError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -575,6 +625,20 @@ export default function Home() {
                 title={!rateLimitInfo?.folder.enabled ? 'Upgrade to Premium to upload folders' : ''}
               >
                 📁 Upload Folder {!rateLimitInfo?.folder.enabled && '🔒'}
+              </button>
+              <button
+                onClick={() => setUploadMode('repo')}
+                disabled={!rateLimitInfo?.repo.enabled}
+                className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
+                  uploadMode === 'repo'
+                    ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white shadow-lg shadow-yellow-500/25'
+                    : !rateLimitInfo?.repo.enabled
+                    ? 'bg-white/5 text-white/30 cursor-not-allowed'
+                    : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                }`}
+                title={!rateLimitInfo?.repo.enabled ? 'Upgrade to Pro to upload repositories' : ''}
+              >
+                📦 Upload Repository {!rateLimitInfo?.repo.enabled && '🔒'}
               </button>
             </div>
 
@@ -781,6 +845,90 @@ export default function Home() {
                       )}
                     </button>
                   </>
+                )}
+              </div>
+            )}
+
+            {/* Repository Upload Mode */}
+            {uploadMode === 'repo' && (
+              <div className="space-y-6">
+                {/* Source Framework Selection */}
+                <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                  <label htmlFor="repo-source-lang" className="block text-white/80 font-medium mb-3">
+                    Source Framework
+                  </label>
+                  <select
+                    id="repo-source-lang"
+                    className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    value={sourceLang}
+                    onChange={(e) => {
+                      setSourceLang(e.target.value);
+                      setValidationError(null);
+                    }}
+                    disabled={isLoading}
+                  >
+                    {frameworkMappings.map((mapping) => (
+                      <option key={mapping.value} value={mapping.value} className="bg-slate-800">
+                        {mapping.sourceLabel} → {mapping.targetLabel}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-sm text-white/60">
+                    Only {currentMapping.language} files ({currentMapping.extensions.join(', ')}) will be translated
+                  </p>
+                </div>
+
+                {/* Repository URL Input */}
+                <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                  <label htmlFor="repo-url" className="block text-white/80 font-medium mb-3">
+                    Repository URL
+                  </label>
+                  <input
+                    id="repo-url"
+                    type="url"
+                    placeholder="https://github.com/username/repo or https://gitlab.com/username/repo"
+                    className="w-full bg-white/10 border border-white/20 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-yellow-500 placeholder-white/40"
+                    value={repoUrl}
+                    onChange={(e) => {
+                      setRepoUrl(e.target.value);
+                      setValidationError(null);
+                    }}
+                    disabled={isLoading}
+                  />
+                  <p className="mt-2 text-sm text-white/60">
+                    Enter a public GitHub or GitLab repository URL. The repository will be cloned and all matching code files will be translated.
+                  </p>
+                </div>
+
+                {/* Translate Button */}
+                <button
+                  className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-semibold py-4 px-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-yellow-500/25"
+                  onClick={handleRepoTranslate}
+                  disabled={isLoading || !repoUrl.trim()}
+                >
+                  {isLoading ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      <span>Cloning and translating repository...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Translate Repository to {currentMapping.targetLabel}</span>
+                      <ArrowRight className="w-5 h-5" />
+                    </>
+                  )}
+                </button>
+
+                {/* Rate Limit Info */}
+                {rateLimitInfo?.repo && (
+                  <div className="backdrop-blur-sm bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4">
+                    <p className="text-white/80 text-sm text-center">
+                      📊 Repository uploads today: <span className="font-bold text-yellow-400">{rateLimitInfo.repo.used} / {rateLimitInfo.repo.limit}</span>
+                    </p>
+                  </div>
                 )}
               </div>
             )}

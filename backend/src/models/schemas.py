@@ -143,6 +143,23 @@ class BatchTranslationResponse(BaseModel):
     target_framework: str
     source_framework: Optional[str] = None
 
+# Repository upload schemas
+class RepoUploadRequest(BaseModel):
+    """Request to translate entire repository"""
+    repo_url: str = Field(..., description="GitHub or GitLab repository URL")
+    target_framework: str
+    source_framework: Optional[str] = None
+
+class RepoTranslationResponse(BaseModel):
+    """Response from repository translation"""
+    results: List[FileTranslationResult]
+    total_files: int
+    successful: int
+    failed: int
+    target_framework: str
+    source_framework: Optional[str] = None
+    repo_url: str
+
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
     success: bool

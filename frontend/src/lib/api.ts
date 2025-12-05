@@ -62,6 +62,23 @@ export interface BatchTranslationResponse {
   source_framework?: string;
 }
 
+// Repository upload types
+export interface RepoUploadRequest {
+  repo_url: string;
+  target_framework: string;
+  source_framework?: string;
+}
+
+export interface RepoTranslationResponse {
+  results: FileTranslationResult[];
+  total_files: number;
+  successful: number;
+  failed: number;
+  target_framework: string;
+  source_framework?: string;
+  repo_url: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -124,6 +141,24 @@ export const translateBatch = async (req: BatchTranslationRequest, token: string
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.detail || "Failed to translate files");
+  }
+  return response.json();
+};
+
+export const translateRepo = async (req: RepoUploadRequest, token: string): Promise<RepoTranslationResponse> => {
+  const response = await fetch(`${API_BASE_URL}/generate/repo`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(req),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to translate repository");
   }
   return response.json();
 };
