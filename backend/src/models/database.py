@@ -26,9 +26,13 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     
     # User tier and rate limiting
-    tier = Column(String(50), default="free", nullable=False)  # "free" or "premium"
+    tier = Column(String(50), default="free", nullable=False)  # "free", "premium", or "pro"
     translations_today = Column(Integer, default=0, nullable=False)
     last_reset_date = Column(DateTime, default=datetime.utcnow, nullable=False)
+    folder_translations_today = Column(Integer, default=0, nullable=False)
+    last_folder_reset_date = Column(DateTime, default=datetime.utcnow, nullable=False)
+    repo_translations_today = Column(Integer, default=0, nullable=False)
+    last_repo_reset_date = Column(DateTime, default=datetime.utcnow, nullable=False)
     
     last_login = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
