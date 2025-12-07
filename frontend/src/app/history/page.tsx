@@ -288,13 +288,22 @@ export default function HistoryPage() {
                             <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
                               {translation.target_lang}
                             </span>
-                            <span className="px-2 py-1 bg-blue-500/20 text-blue-300 rounded text-xs font-medium">
-                              📁 Batch {batch ? `(${batch.total_files} files)` : ''}
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${
+                              translation.params?.repo_url 
+                                ? 'bg-yellow-500/20 text-yellow-300' 
+                                : 'bg-blue-500/20 text-blue-300'
+                            }`}>
+                              {translation.params?.repo_url ? '📦 Repository' : '📁 Batch'} {batch ? `(${batch.total_files} files)` : ''}
                             </span>
                           </div>
                           <p className="text-white/60 text-sm">
                             {batch ? `${batch.successful} successful, ${batch.failed} failed` : 'Click to load files'}
                           </p>
+                          {translation.params?.repo_url && (
+                            <p className="text-white/40 text-xs mt-1 font-mono">
+                              {translation.params.repo_url}
+                            </p>
+                          )}
                         </div>
                         <div className={`text-white/60 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
                           ▼
