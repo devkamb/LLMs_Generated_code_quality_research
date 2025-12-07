@@ -462,11 +462,9 @@ async def translate_repository(
                     # Translate code
                     start_time = time.time()
                     translated = generate_code_with_openai(
-                        code=content,
+                        framework_code=content,
                         target_framework=request.target_framework,
-                        source_framework=request.source_framework,
-                        model=target_config["model"],
-                        temperature=target_config["temperature"]
+                        source_framework=request.source_framework
                     )
                     duration_ms = int((time.time() - start_time) * 1000)
                     
