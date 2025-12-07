@@ -1,0 +1,41 @@
+Prompt strategy: translate_strict_jax (prompts/translate_strict_jax.md)
+Task: PyTorch → JAX/Flax translation with strict constraints (no fences/prose, preserve shapes/APIs).
+
+Run details:
+- Model: gpt-4o
+- Seed: 8
+- Limit: 100 samples
+- Log file: prompt_experiments/logs/run_translate_jax_100.jsonl
+- Level distribution: level_1 = 53, level_2 = 47
+
+Scoring pipeline:
+- Runtime via auto_eval.src.runcode.run_code
+- Structure via auto_eval.src.structure_analyzer.score_file
+- ICE via auto_eval.src.llm_ice_evaluator.score_pair
+- AQS via auto_eval.src.evaluate_metrics.compute_aqs (normalized to 0–1 in logs)
+
+Results (AQS normalized 0–1):
+- Count: 100
+- Mean: ~0.690
+- Median: ~0.760
+- Min/Max: 0.0 / ~0.778
+
+Reference baseline (locked, scored copy prompt_experiments/results/kernelbench_inline_scored.jsonl):
+- Mean AQS: ~0.673
+- Median AQS: ~0.626
+
+Comparison:
+- Mean: +0.017 vs baseline
+- Median: +0.134 vs baseline
+- Upper tail similar (max ~0.778)
+
+Why it performed better:
+- Aligned to evaluation (PyTorch→JAX) so ICE compares correct modalities.
+- Hard constraints on output: JAX imports, no torch APIs, preserve signatures/shapes, no markdown.
+- Self-check step encourages shape/broadcasting sanity, reducing ICE penalties.
+- Same model family (gpt-4o) used for generation and ICE scoring.
+
+Files to keep:
+- Prompt: prompts/translate_strict_jax.md
+- Run log: prompt_experiments/logs/run_translate_jax_100.jsonl
+- Scored reference: prompt_experiments/results/kernelbench_inline_scored.jsonl

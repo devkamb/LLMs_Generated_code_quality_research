@@ -1,304 +1,264 @@
-from pathlib import Path
-import os, datetime
+# src/visualize_results.py
+
+import argparse
+import csv
+import json
+import math
+import os
+from collections import defaultdict
+
 import matplotlib.pyplot as plt
-import pandas as pd
-import json, re
-from typing import Tuple
 
-BASE = Path(__file__).resolve().parent
-RESULTS_ROOT = BASE.parent / "results"
 
-# will be set at runtime in __main__
-OUTDIR: Path = RESULTS_ROOT
+def load_metrics_csv(path):
+    rows = []
+    if not path or not os.path.exists(path):
+        print(f"[visualize] metrics CSV not found: {path}")
+        return rows
 
-def make_timestamped_outdir(tag: str = "run") -> Path:
-    now = datetime.datetime.now().strftime("%Y-%m-%d-%Hh%M")
-    outdir = RESULTS_ROOT / "runs" / f"{now}_{tag}"
-    outdir.mkdir(parents=True, exist_ok=True)
-    # refresh convenient pointer
-    os.system(f"ln -sfn {outdir} {RESULTS_ROOT/'latest'}")
-    return outdir
-def _write(path: Path, text: str):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    with open(path, "r", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            # best effort cast of numeric fields
+            for k, v in list(row.items()):
+                if v is None:
+                    continue
+                v = v.strip()
+                if v == "":
+                    continue
+                try:
+                    row[k] = float(v)
+                except ValueError:
+                    pass
+            rows.append(row)
 
-def _savefig(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"[visualize] Loaded {len(rows)} metric rows.")
+    return rows
+
+
+def load_pairs_jsonl(path):
+    pairs = []
+    if not path or not os.path.exists(path):
+        print(f"[visualize] pairs JSONL not found: {path}")
+        return pairs
+
+    with open(path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                pairs.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+
+    print(f"[visualize] Loaded {len(pairs)} pairs from {path}.")
+    return pairs
+
+
+# ---------- PLOTS ----------
+
+
+def plot_success_rate_by_level(metrics_rows, outdir):
+    """
+    Compute success rate per KernelBench level from metrics CSV.
+    Works whether rows are per-file or per-run, as long as there
+    is a 'level' and 'success' numeric column.
+    """
+    if not metrics_rows:
+        print("[plot_success_rate_by_level] No metrics rows, skipping.")
+        return
+
+    per_level = defaultdict(lambda: {"success_sum": 0.0, "count": 0})
+
+    for row in metrics_rows:
+        level = str(row.get("level", "")).strip()
+        if not level:
+            continue
+        success = row.get("success")
+        try:
+            success = float(success)
+        except (TypeError, ValueError):
+            continue
+        per_level[level]["success_sum"] += success
+        per_level[level]["count"] += 1
+
+    levels = sorted(per_level.keys())
+    if not levels:
+        print("[plot_success_rate_by_level] No levels found, skipping.")
+        return
+
+    success_rates = []
+    for lvl in levels:
+        s = per_level[lvl]["success_sum"]
+        c = per_level[lvl]["count"]
+        success_rates.append(s / c if c > 0 else 0.0)
+
+    plt.figure(figsize=(6, 3))
+    plt.bar(levels, success_rates)
+    plt.ylim(0.0, 1.0)
+    plt.ylabel("Success rate")
+    plt.xlabel("KernelBench level")
+    plt.title("Execution success rate by level")
     plt.tight_layout()
-    plt.savefig(path)
+
+    out_path = os.path.join(outdir, "success_rate_by_level.png")
+    plt.savefig(out_path, dpi=150)
     plt.close()
-
-def _ecdf(vals):
-    import numpy as np
-    x = np.sort(vals)
-    y = np.arange(1, len(x) + 1) / len(x)
-    return x, y
-
-def _error_type(err: str) -> str:
-    if not err:
-        return "None"
-    tail = err.splitlines()[-1] if "\n" in err else err
-    m = re.search(r"([A-Za-z_]*Error)", tail)
-    return m.group(1) if m else "Other"
-
-def _file_size_map(jax_folder: Path) -> dict:
-    sizes = {}
-    if jax_folder.is_dir():
-        for p in jax_folder.glob("*.py"):
-            sizes[p.name] = p.stat().st_size
-    return sizes
-
-def _load_df(json_path: Path) -> pd.DataFrame:
-    data = json.loads(json_path.read_text())
-    df = pd.DataFrame(data)
-    for col in ["file", "status", "runtime", "error", "output"]:
-        if col not in df.columns:
-            df[col] = None
-    return df
-
-def _annotate_bars(ax, values):
-    total = sum(values)
-    for p, v in zip(ax.patches, values):
-        pct = (v / total * 100) if total else 0.0
-        ax.annotate(f"{v} ({pct:.0f}%)",
-                    (p.get_x() + p.get_width() / 2, v),
-                    ha="center", va="bottom", fontsize=9)
+    print(f"[visualize] wrote {out_path}")
 
 
-# -------------- single run (baseline) --------------
-def visualize_single(json_file: Path):
-    df = _load_df(json_file)
+def plot_pairs_count_by_level(pairs, outdir):
+    if not pairs:
+        print("[plot_pairs_count_by_level] No pairs, skipping.")
+        return
 
-    # Status counts
-    counts = df["status"].value_counts().sort_index()
-    plt.figure(figsize=(5, 3))
-    ax = counts.plot(kind="bar")
-    _annotate_bars(ax, counts.values.tolist())
-    plt.title("Execution Outcomes")
-    plt.ylabel("Count")
-    plt.xlabel("Status")
-    _savefig(OUTDIR / "status_counts.png")
+    per_level = defaultdict(int)
+    for p in pairs:
+        lvl = str(p.get("level", "")).strip()
+        if lvl:
+            per_level[lvl] += 1
 
-    # Error types (failures)
-    errs = df[df["status"] != "success"].copy()
-    if not errs.empty:
-        errs["etype"] = errs["error"].map(_error_type)
-        top = errs["etype"].value_counts().head(10)
-        plt.figure(figsize=(6, 3))
-        top.plot(kind="bar")
-        plt.title("Top Error Types (failures)")
-        plt.ylabel("Count")
-        plt.xlabel("Error")
-        _savefig(OUTDIR / "error_types.png")
+    levels = sorted(per_level.keys())
+    counts = [per_level[lvl] for lvl in levels]
 
-    # Runtime visuals (successes)
-    ok = df[df["status"] == "success"]["runtime"].dropna()
-    if not ok.empty:
-        # ECDF
-        x, y = _ecdf(ok.values)
-        plt.figure(figsize=(5, 3))
-        plt.plot(x, y)
-        plt.title("Runtime ECDF (Successes)")
-        plt.xlabel("Seconds")
-        plt.ylabel("F(x)")
-        _savefig(OUTDIR / "runtime_ecdf.png")
+    plt.figure(figsize=(6, 3))
+    plt.bar(levels, counts)
+    plt.ylabel("Pairs")
+    plt.xlabel("KernelBench level")
+    plt.title("Number of high-quality pairs by level")
+    plt.tight_layout()
 
-        # Histogram
-        plt.figure(figsize=(5, 3))
-        ok.plot(kind="hist", bins=12)
-        plt.title("Runtime Distribution (Successes)")
-        plt.xlabel("Seconds")
-        plt.ylabel("Frequency")
-        _savefig(OUTDIR / "runtime_hist.png")
-
-        # Box
-        plt.figure(figsize=(4, 3))
-        ok.plot(kind="box")
-        plt.title("Runtime (Successes)")
-        plt.ylabel("Seconds")
-        _savefig(OUTDIR / "runtime_box.png")
-
-    # Success rate by filename group (prefix of up to 3 tokens)
-    grp = df.copy()
-    grp["group"] = grp["file"].astype(str).str.split("_").str[:3].str.join("_")
-    rates = grp.groupby("group")["status"].apply(lambda s: (s == "success").mean()).sort_values(ascending=False)
-    if not rates.empty:
-        plt.figure(figsize=(6, 3))
-        rates.plot(kind="bar")
-        plt.title("Success Rate by Group")
-        plt.ylabel("Rate")
-        plt.ylim(0, 1)
-        _savefig(OUTDIR / "success_by_group.png")
-
-    # Runtime vs JAX file size
-    jax_folder = BASE.parent / "data" / "jax_outputs"
-    sizes = _file_size_map(jax_folder)
-    if sizes:
-        dd = df[df["status"] == "success"].copy()
-        dd["size"] = dd["file"].map(sizes)
-        dd = dd.dropna(subset=["size", "runtime"])
-        if not dd.empty:
-            plt.figure(figsize=(5, 3))
-            plt.scatter(dd["size"], dd["runtime"], s=12)
-            plt.title("Runtime vs. JAX File Size (Successes)")
-            plt.xlabel("Bytes")
-            plt.ylabel("Seconds")
-            _savefig(OUTDIR / "runtime_vs_size.png")
-
-    # Summary
-    total = len(df)
-    succ = int((df["status"] == "success").sum())
-    rate = (succ / total * 100) if total else 0
-    lines = [f"Total: {total}",
-             f"Success: {succ} ({rate:.1f}%)"]
-    if not ok.empty:
-        lines += [f"Runtime (s) — mean: {ok.mean():.3f}, median: {ok.median():.3f}, "
-                  f"min: {ok.min():.3f}, max: {ok.max():.3f}"]
-    _write(OUTDIR / "summary.txt", "\n".join(lines))
-    print(f"✅ Single-run charts + summary → {OUTDIR}")
-
-    # If structure_scores.json exists alongside run_results.json, create extra visuals
-scores_path = (OUTDIR.parent / "structure_scores.json") if OUTDIR.name else None
-# Better: look next to the run_results.json provided by --file
-try:
-    rr = Path(args.file) if args.file else None
-except NameError:
-    rr = None
-
-cand = []
-if rr:
-    # assume structure scores live in same folder as run_results.json
-    cand.append(rr.parent / "structure_scores.json")
-for c in cand:
-    if c.exists():
-        import json, numpy as np, matplotlib.pyplot as plt
-        ss = json.loads(c.read_text())
-        vals = [s.get("score", 0.0) for s in ss]
-        if len(vals):
-            plt.figure(figsize=(5,3))
-            plt.hist(vals, bins=20)
-            plt.title("Structure Score Distribution"); plt.xlabel("score"); plt.ylabel("count")
-            _savefig(OUTDIR / "structure_score_hist.png")
-        break
+    out_path = os.path.join(outdir, "pairs_count_by_level.png")
+    plt.savefig(out_path, dpi=150)
+    plt.close()
+    print(f"[visualize] wrote {out_path}")
 
 
-# -------------- compare before vs after --------------
-def _align(before: pd.DataFrame, after: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    b = before.copy(); a = after.copy()
-    b["file"] = b["file"].astype(str); a["file"] = a["file"].astype(str)
-    b = b.drop_duplicates(subset=["file"], keep="last")
-    a = a.drop_duplicates(subset=["file"], keep="last")
-    common = sorted(set(b["file"]) & set(a["file"]))
-    return b[b["file"].isin(common)].set_index("file"), a[a["file"].isin(common)].set_index("file")
+def plot_aqs_hist_by_level_from_pairs(pairs, outdir):
+    """
+    Histogram of AQS, split by level, using ONLY the 256 high-quality pairs.
+    This is what you asked for: see distribution inside each level.
+    """
+    if not pairs:
+        print("[plot_aqs_hist_by_level_from_pairs] No pairs, skipping.")
+        return
 
-def visualize_compare(before_path: Path, after_path: Path):
-    before = _load_df(before_path)
-    after = _load_df(after_path)
-    b, a = _align(before, after)
+    # Collect AQS per level
+    aqs_by_level = defaultdict(list)
+    for p in pairs:
+        lvl = str(p.get("level", "")).strip()
+        if not lvl:
+            continue
+        aqs = p.get("aqs")
+        try:
+            aqs = float(aqs)
+        except (TypeError, ValueError):
+            continue
+        aqs_by_level[lvl].append(aqs)
 
-    # Success counts
-    b_succ = int((b["status"] == "success").sum()); b_tot = len(b)
-    a_succ = int((a["status"] == "success").sum()); a_tot = len(a)
-    plt.figure(figsize=(5, 3))
-    ax = plt.gca()
-    ax.bar(["Before", "After"], [b_succ, a_succ])
-    _annotate_bars(ax, [b_succ, a_succ])
-    plt.title("Success Count (Before vs After)")
-    plt.ylabel("Count")
-    _savefig(OUTDIR / "compare_success.png")
+    levels = sorted(aqs_by_level.keys())
+    if not levels:
+        print("[plot_aqs_hist_by_level_from_pairs] No AQS values, skipping.")
+        return
 
-    # Percentages + delta
-    rate_b = (b_succ / b_tot * 100) if b_tot else 0.0
-    rate_a = (a_succ / a_tot * 100) if a_tot else 0.0
-    delta = rate_a - rate_b
-    _write(OUTDIR / "compare_success.txt",
-           f"Before: {b_succ}/{b_tot} = {rate_b:.1f}%\n"
-           f"After : {a_succ}/{a_tot} = {rate_a:.1f}%\n"
-           f"Delta : {delta:+.1f} percentage points\n")
+    # Global min/max to keep x-axis comparable
+    all_aqs = [v for lst in aqs_by_level.values() for v in lst]
+    xmin = min(all_aqs)
+    xmax = max(all_aqs)
 
-    # Error type comparison
-    def err_counts(df):
-        return df[df["status"] != "success"]["error"].map(_error_type).value_counts()
+    n_levels = len(levels)
+    ncols = 2
+    nrows = int(math.ceil(n_levels / ncols))
 
-    e_b = err_counts(b); e_a = err_counts(a)
-    top_keys = list((e_b.add(e_a, fill_value=0)).sort_values(ascending=False).head(8).index)
-    if top_keys:
-        eb = e_b.reindex(top_keys, fill_value=0)
-        ea = e_a.reindex(top_keys, fill_value=0)
-        plt.figure(figsize=(7, 3))
-        width = 0.38
-        xs = range(len(top_keys))
-        plt.bar([x - width/2 for x in xs], eb.values, width=width, label="Before")
-        plt.bar([x + width/2 for x in xs], ea.values, width=width, label="After")
-        plt.xticks(list(xs), top_keys, rotation=45, ha="right")
-        plt.title("Error Types (Before vs After)")
-        plt.ylabel("Count")
-        plt.legend()
-        _savefig(OUTDIR / "compare_error_types.png")
+    plt.figure(figsize=(8, 3 * nrows))
 
-    # Runtime boxplot on successes
-    rb = b[b["status"] == "success"]["runtime"].dropna()
-    ra = a[a["status"] == "success"]["runtime"].dropna()
-    if not rb.empty and not ra.empty:
-        plt.figure(figsize=(5, 3))
-        plt.boxplot([rb.values, ra.values], labels=["Before", "After"], showfliers=True)
-        plt.title("Runtime (Successes) — Before vs After")
-        plt.ylabel("Seconds")
-        _savefig(OUTDIR / "compare_runtime_box.png")
+    for idx, lvl in enumerate(levels):
+        ax = plt.subplot(nrows, ncols, idx + 1)
+        vals = aqs_by_level[lvl]
+        ax.hist(vals, bins=10)
+        ax.set_title(f"{lvl} (n={len(vals)})")
+        ax.set_xlim(xmin, xmax)
+        ax.set_xlabel("AQS")
+        ax.set_ylabel("Count")
 
-    # Per-file delta CSV
-    cmp = pd.DataFrame({
-        "status_before": b["status"],
-        "status_after": a["status"],
-        "runtime_before": b["runtime"],
-        "runtime_after": a["runtime"],
-        "error_before": b["error"],
-        "error_after": a["error"],
-    })
-    cmp["status_delta"] = cmp.apply(
-        lambda r: "improved" if (r.status_before != "success" and r.status_after == "success")
-        else ("regressed" if (r.status_before == "success" and r.status_after != "success")
-              else "same"),
-        axis=1)
-    cmp.to_csv(OUTDIR / "compare_deltas.csv")
-    print(f"✅ Compare charts + CSV → {OUTDIR}")
+    plt.suptitle("AQS distribution by level (high-quality pairs)")
+    plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+
+    out_path = os.path.join(outdir, "aqs_hist_by_level.png")
+    plt.savefig(out_path, dpi=150)
+    plt.close()
+    print(f"[visualize] wrote {out_path}")
 
 
-# -------------- CLI --------------
+def plot_aqs_box_by_level_from_pairs(pairs, outdir):
+    """
+    Boxplot of AQS by level using the 256 high-quality pairs.
+    """
+    if not pairs:
+        print("[plot_aqs_box_by_level_from_pairs] No pairs, skipping.")
+        return
+
+    aqs_by_level = defaultdict(list)
+    for p in pairs:
+        lvl = str(p.get("level", "")).strip()
+        if not lvl:
+            continue
+        aqs = p.get("aqs")
+        try:
+            aqs = float(aqs)
+        except (TypeError, ValueError):
+            continue
+        aqs_by_level[lvl].append(aqs)
+
+    levels = sorted(aqs_by_level.keys())
+    if not levels:
+        print("[plot_aqs_box_by_level_from_pairs] No AQS values, skipping.")
+        return
+
+    data = [aqs_by_level[lvl] for lvl in levels]
+
+    plt.figure(figsize=(6, 3))
+    # one box per level
+    plt.boxplot(data, tick_labels=levels, showmeans=True)
+    plt.xlabel("KernelBench level")
+    plt.ylabel("AQS")
+    plt.title("AQS by level (high-quality pairs)")
+    plt.tight_layout()
+
+    out_path = os.path.join(outdir, "aqs_box_by_level.png")
+    plt.savefig(out_path, dpi=150)
+    plt.close()
+    print(f"[visualize] wrote {out_path}")
+
+
+# ---------- CLI ----------
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--metrics_csv", required=False, help="all_runs_metrics.csv")
+    parser.add_argument("--pairs_jsonl", required=False, help="kernelbench_pytorch_jax_pairs.jsonl")
+    parser.add_argument("--outdir", required=True)
+    args = parser.parse_args()
+
+    os.makedirs(args.outdir, exist_ok=True)
+
+    metrics_rows = load_metrics_csv(args.metrics_csv) if args.metrics_csv else []
+    pairs = load_pairs_jsonl(args.pairs_jsonl) if args.pairs_jsonl else []
+
+    # 1) success rate across the full evaluation (uses metrics CSV)
+    plot_success_rate_by_level(metrics_rows, args.outdir)
+
+    # 2) AQS distribution + boxplot, using ONLY the accepted 256 pairs
+    plot_aqs_hist_by_level_from_pairs(pairs, args.outdir)
+    plot_aqs_box_by_level_from_pairs(pairs, args.outdir)
+
+    # 3) count of pairs by level
+    plot_pairs_count_by_level(pairs, args.outdir)
+
+    print(f"[visualize] All done. Figures in: {args.outdir}")
+
+
 if __name__ == "__main__":
-    import argparse
-
-    ap = argparse.ArgumentParser(description="Visualize AutoEval results.")
-    ap.add_argument("--file", default=None,
-                    help="Path to single run_results.json")
-    ap.add_argument("--compare", nargs=2, metavar=("BEFORE_JSON", "AFTER_JSON"),
-                    help="Compare two runs (e.g., baseline vs autorefine)")
-    ap.add_argument("--tag", default=None,
-                    help="Optional label for the run folder (e.g., l1_50, refine_v1)")
-    args = ap.parse_args()
-
-    # create a timestamped output directory and record it globally
-    tag = args.tag or ("autorefine" if args.compare else "baseline")
-    OUTDIR = make_timestamped_outdir(tag)
-    globals()["OUTDIR"] = OUTDIR
-
-    # fallback for single-run when --file isn't provided
-    def _default_json() -> Path:
-        candidates = [
-            RESULTS_ROOT / "latest" / "run_results.json",
-            RESULTS_ROOT / "run_results.json",
-        ]
-        for p in candidates:
-            if p.exists():
-                return p
-        raise FileNotFoundError(
-            "No run_results.json found. Pass --file or make sure "
-            f"{RESULTS_ROOT/'latest'/'run_results.json'} exists."
-        )
-
-    if args.compare:
-        b, a = map(Path, args.compare)
-        visualize_compare(b, a)
-    else:
-        jf = Path(args.file) if args.file else _default_json()
-        visualize_single(jf)
+    main()

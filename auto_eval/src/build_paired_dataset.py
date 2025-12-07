@@ -1,185 +1,183 @@
-#!/usr/bin/env python
-import json
-import csv
-from pathlib import Path
+# src/build_paired_dataset.py
+
 import argparse
+import json
+import os
+import re
+from glob import glob
+from typing import Any, Dict, List, Optional
 
 
-def infer_metadata(stem: str):
+def load_json(path: str, default: Any) -> Any:
+    if not os.path.exists(path):
+        return default
+    with open(path, "r") as f:
+        return json.load(f)
+
+
+def infer_level(run_dir: str) -> Optional[str]:
+    """Grab 'level_1'..'level_4' from the run directory name."""
+    m = re.search(r"(level_[0-9]+)", os.path.basename(run_dir))
+    return m.group(1) if m else None
+
+
+def infer_prompt_tag(run_dir: str) -> Optional[str]:
     """
-    Examples:
-      kb_level_1_0009 -> level=1, index=9
-      ok_hello        -> level=None, index=None
+    From: 2025-11-23-18h09_level_1_gpt41_strict_full_v2_n100
+    → prompt_tag = gpt41_strict_full_v2
     """
-    parts = stem.split("_")
-    level = None
-    idx = None
+    base = os.path.basename(run_dir)
+    parts = base.split("_")
+    # [timestamp parts] [level] [prompt_tag ...] [nXXX]
+    try:
+        level_idx = parts.index("level")  # ["2025-11-23-18h09","level","1",...]
+    except ValueError:
+        # Simpler: find token that matches 'level_[0-9]'
+        for i, p in enumerate(parts):
+            if p.startswith("level") and (i + 1 < len(parts) and parts[i + 1].isdigit()):
+                level_idx = i
+                break
+        else:
+            return None
 
-    if len(parts) >= 4 and parts[0] == "kb" and parts[1] == "level":
-        try:
-            level = int(parts[2])
-        except ValueError:
-            level = None
-        try:
-            idx = int(parts[3])
-        except ValueError:
-            idx = None
-
-    return level, idx
+    # everything after the "level_x" tokens up to the last token (nXXX)
+    # example parts: ['2025-11-23-18h09','level','1','gpt41','strict','full','v2','n100']
+    # prompt_tag_parts = ['gpt41','strict','full','v2']
+    prompt_tag_parts = parts[level_idx + 2 : -1]
+    if not prompt_tag_parts:
+        return None
+    return "_".join(prompt_tag_parts)
 
 
-def build_dataset(pytorch_dir: Path,
-                  jax_dir: Path,
-                  run_results_path: Path,
-                  out_jsonl: Path,
-                  out_csv: Path):
+def kb_id_from_file(filename: str) -> Optional[str]:
+    """
+    kb_level_1_0000_jax.py → kb_level_1_0000
+    kb_level_2_0042_jax.py → kb_level_2_0042
+    """
+    if not filename.endswith("_jax.py"):
+        return None
+    return filename[:-len("_jax.py")]
 
-    # ---- 1. Load eval-only results and collect successful JAX files ----
-    if not run_results_path.exists():
-        raise FileNotFoundError(f"run_results.json not found at {run_results_path}")
 
-    eval_data = json.loads(run_results_path.read_text())
-    success_files = {
-        d["file"] for d in eval_data
-        if d.get("status") == "success"
-    }
+def build_dataset(
+    runs_root: str,
+    out_jsonl: str,
+    aqs_threshold: float,
+    require_success: bool,
+) -> None:
+    run_dirs = sorted(
+        d for d in glob(os.path.join(runs_root, "*")) if os.path.isdir(d)
+    )
+    print(f"[builder] Found {len(run_dirs)} run directories")
 
-    print(f"[info] Loaded {len(eval_data)} eval entries, "
-          f"{len(success_files)} files with status=='success'")
+    rows: List[Dict[str, Any]] = []
 
-    # ---- 2. Iterate PyTorch files, pair with JAX, filter by success ----
-    records = []
-    missing_jax = []
-    skipped_non_kernelbench = 0
-    skipped_not_success = 0
+    for run_dir in run_dirs:
+        run_name = os.path.basename(run_dir)
+        print(f"[builder] Scanning: {run_dir}")
 
-    pytorch_files = sorted(pytorch_dir.glob("*.py"))
+        level = infer_level(run_dir)
+        prompt_tag = infer_prompt_tag(run_dir)
 
-    if not pytorch_files:
-        raise FileNotFoundError(f"No .py files found in {pytorch_dir}")
+        metrics_path = os.path.join(run_dir, "metrics_per_file.json")
+        metrics: List[Dict[str, Any]] = load_json(metrics_path, [])
 
-    for pt_path in pytorch_files:
-        stem = pt_path.stem  # e.g., "kb_level_2_0042" or "ok_hello"
-
-        # Only keep proper KernelBench samples (kb_...)
-        if not stem.startswith("kb_"):
-            skipped_non_kernelbench += 1
+        if not metrics:
+            print(
+                f"[builder]   {run_dir} missing metrics_per_file.json or empty, skipping..."
+            )
             continue
 
-        jax_name = f"{stem}_jax.py"
-        jax_path = jax_dir / jax_name
+        for m in metrics:
+            file_name = m.get("file")
+            if not file_name:
+                continue
 
-        # Filter by eval success
-        if jax_name not in success_files:
-            skipped_not_success += 1
-            continue
+            kb_id = kb_id_from_file(file_name)
+            if kb_id is None:
+                # not a standard KB JAX file
+                continue
 
-        if not jax_path.exists():
-            missing_jax.append(jax_path)
-            continue
+            success = bool(m.get("success", False))
+            aqs = float(m.get("aqs", 0.0))
 
-        pt_code = pt_path.read_text()
-        jax_code = jax_path.read_text()
+            if require_success and not success:
+                continue
+            if aqs_threshold is not None and aqs < aqs_threshold:
+                continue
 
-        level, idx = infer_metadata(stem)
+            # Build paths to the code files
+            pytorch_fname = f"{kb_id}.py"        # kb_level_1_0000.py
+            jax_fname = f"{kb_id}_jax.py"        # kb_level_1_0000_jax.py
 
-        record = {
-            "id": stem,
-            "pytorch_file": str(pt_path),
-            "jax_file": str(jax_path),
-            "level": level,
-            "index": idx,
-            "pytorch_code": pt_code,
-            "jax_code": jax_code,
-            "model": "gpt-4.1",
-            "tag": "gpt41_base_reference"
-        }
-        records.append(record)
+            pytorch_path = os.path.join(run_dir, "pytorch_samples", pytorch_fname)
+            jax_path = os.path.join(run_dir, "jax_outputs", jax_fname)
 
-    print(f"[info] Total PyTorch files:        {len(pytorch_files)}")
-    print(f"[info] Skipped non-kb_* files:     {skipped_non_kernelbench}")
-    print(f"[info] Skipped (not success):      {skipped_not_success}")
-    print(f"[info] Paired records in dataset:  {len(records)}")
-    if missing_jax:
-        print(f"[warn] Missing {len(missing_jax)} JAX files "
-              f"(present in success list but file not found).")
+            # It’s fine if a path is missing, but warn so you know.
+            if not os.path.exists(pytorch_path):
+                print(f"[builder]   WARNING: missing PyTorch file: {pytorch_path}")
+            if not os.path.exists(jax_path):
+                print(f"[builder]   WARNING: missing JAX file: {jax_path}")
 
-    # ---- 3. Ensure output directory exists ----
-    out_jsonl.parent.mkdir(parents=True, exist_ok=True)
-    out_csv.parent.mkdir(parents=True, exist_ok=True)
+            row = {
+                "kb_id": kb_id,
+                "level": level,
+                "prompt_tag": prompt_tag,
+                "file": file_name,
+                "aqs": aqs,
+                "success": success,
+                "runtime_norm": float(m.get("runtime_norm", 0.0)),
+                "structure_score": float(m.get("structure_score", 0.0)),
+                "ice_total": float(m.get("ice_total", 0.0)),
+                "ice_usefulness": float(m.get("ice_usefulness", 0.0)),
+                "ice_correctness": float(m.get("ice_correctness", 0.0)),
+                "pytorch_path": pytorch_path,
+                "jax_path": jax_path,
+            }
 
-    # ---- 4. Write JSONL ----
-    with out_jsonl.open("w", encoding="utf-8") as f:
-        for rec in records:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            rows.append(row)
 
-    print(f"[ok] Wrote JSONL dataset -> {out_jsonl}")
+    print(f"[builder] Final dataset contains {len(rows)} rows.")
 
-    # ---- 5. Write CSV ----
-    csv_fields = [
-        "id",
-        "level",
-        "index",
-        "pytorch_code",
-        "jax_code",
-        "pytorch_file",
-        "jax_file",
-        "model",
-        "tag",
-    ]
-    with out_csv.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=csv_fields)
-        writer.writeheader()
-        for rec in records:
-            writer.writerow(rec)
-
-    print(f"[ok] Wrote CSV dataset   -> {out_csv}")
+    os.makedirs(os.path.dirname(out_jsonl), exist_ok=True)
+    with open(out_jsonl, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    print(f"[builder] Wrote → {out_jsonl}")
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Build paired PyTorch↔JAX reference dataset "
-                    "from existing translations and eval-only results."
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--runs_root",
+        type=str,
+        required=True,
+        help="Root directory containing per-run folders under results/runs",
     )
-    parser.add_argument(
-        "--pytorch_dir",
-        type=Path,
-        default=Path("..") / "data" / "pytorch_samples",
-        help="Directory containing PyTorch .py files"
-    )
-    parser.add_argument(
-        "--jax_dir",
-        type=Path,
-        default=Path("data") / "jax_outputs",
-        help="Directory containing JAX .py files"
-    )
-    parser.add_argument(
-        "--run_results",
-        type=Path,
-        default=Path("results/runs/2025-11-18_evalonly_gpt41_base_full/run_results.json"),
-        help="Eval-only run_results.json with status for each JAX file"
-    )
-    parser.add_argument(
+    ap.add_argument(
         "--out_jsonl",
-        type=Path,
-        default=Path("data/reference/kernelbench_gpt41_base_reference.jsonl"),
-        help="Output JSONL file path"
+        type=str,
+        required=True,
+        help="Output JSONL path for the paired dataset",
     )
-    parser.add_argument(
-        "--out_csv",
-        type=Path,
-        default=Path("data/reference/kernelbench_gpt41_base_reference.csv"),
-        help="Output CSV file path"
+    ap.add_argument(
+        "--aqs_threshold",
+        type=float,
+        default=0.0,
+        help="Minimum AQS required to keep an example (0–100 scale)",
     )
-
-    args = parser.parse_args()
+    ap.add_argument(
+        "--require_success",
+        action="store_true",
+        help="If set, only keep rows where success==True",
+    )
+    args = ap.parse_args()
 
     build_dataset(
-        pytorch_dir=args.pytorch_dir,
-        jax_dir=args.jax_dir,
-        run_results_path=args.run_results,
+        runs_root=args.runs_root,
         out_jsonl=args.out_jsonl,
-        out_csv=args.out_csv,
+        aqs_threshold=args.aqs_threshold,
+        require_success=args.require_success,
     )
 
 

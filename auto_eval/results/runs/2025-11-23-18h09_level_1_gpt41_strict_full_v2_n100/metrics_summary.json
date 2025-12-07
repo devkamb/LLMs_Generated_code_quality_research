@@ -1,0 +1,9 @@
+{
+  "num_files": 100,
+  "num_success": 96,
+  "success_rate": 0.96,
+  "avg_aqs": 61.31304884413893,
+  "avg_ice_total": 0.0,
+  "avg_structure_score": 0.0,
+  "runtime_baseline": 0.46
+}

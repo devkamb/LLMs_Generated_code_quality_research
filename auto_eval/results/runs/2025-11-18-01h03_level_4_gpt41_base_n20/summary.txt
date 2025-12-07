@@ -1,3 +1,0 @@
-Total: 272
-Success: 1 (0.4%)
-Runtime (s) — mean: 0.019, median: 0.019, min: 0.019, max: 0.019

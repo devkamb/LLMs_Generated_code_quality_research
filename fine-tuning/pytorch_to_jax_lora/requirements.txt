@@ -1,0 +1,8 @@
+transformers>=4.40.0
+peft>=0.11.0
+datasets
+accelerate
+bitsandbytes
+torch>=2.2.0
+sentencepiece
+protobuf<5

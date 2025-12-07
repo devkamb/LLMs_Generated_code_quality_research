@@ -1,7 +1,7 @@
 # src/translator_gpt41_strict.py
 
 import os
-from typing import Optional
+from typing import Optional, Iterable, List
 
 from openai import OpenAI
 
@@ -9,7 +9,7 @@ from openai import OpenAI
 def _extract_code_block(text: str) -> str:
     """
     Return plain code from a chat response with or without ``` fences.
-    We still keep this as a safety net in case the model ignores instructions.
+    We still support fenced output just in case the model ignores instructions.
     """
     t = text.strip()
     if "```" not in t:
@@ -31,13 +31,8 @@ def strict_translate(
     temperature: float = 0.0,
 ) -> str:
     """
-    Translate a single PyTorch snippet into JAX/Flax using a prompt that is
-    explicitly optimized for:
-      1) High runtime success rate (no import/syntax/runtime errors),
-      2) Fast execution on CPU (avoid timeouts),
-      3) Reasonably faithful structure/behavior on *small* test inputs.
-
-    This is what powers the 'gpt41_strict_*' runs in the quality pipeline.
+    Translate a single PyTorch snippet into JAX/Flax using a strict prompt
+    aimed at maximizing runtime success + structural quality.
     """
     if client is None:
         client = OpenAI()
@@ -46,107 +41,47 @@ def strict_translate(
         model = os.getenv("TRANSLATE_MODEL", "gpt-4.1")
 
     system = (
-        "You are an expert ML engineer who translates small PyTorch kernels "
-        "into JAX/Flax for an automated code-quality benchmark.\n\n"
-        "Your HIGHEST PRIORITY is that the generated JAX file is a "
-        "self-contained Python module that:\n"
-        "  1) Imports without errors,\n"
-        "  2) Executes quickly on CPU (well under 10 seconds),\n"
-        "  3) Preserves the behavior of the original code on small test inputs.\n\n"
-        "Never generate markdown or ``` fences. Always return plain Python code."
+        "You are an expert in PyTorch-to-JAX/Flax code translation. "
+        "Your goal is to produce JAX/Flax code that RUNS without errors, "
+        "preserves tensor logic and shapes, and looks like code a human "
+        "would actually maintain."
     )
 
-    # This prompt is tuned to:
-    #   - Kill long training loops / big tensors (main source of timeouts),
-    #   - Keep signatures / class names the same (helps structure metrics),
-    #   - Avoid heavy I/O or downloads (which can hang or fail),
-    #   - Keep the script small, deterministic, and fast to run.
     user = f"""
 You will be given a single PyTorch code snippet.
 
-Convert it into **runnable JAX/Flax code** with the following constraints.
+Convert it into **runnable JAX/Flax code** with these constraints:
 
-============================================================
-A. IMPORTS & LIBRARIES
-============================================================
-1. Use exactly these JAX-related imports when needed:
-   - `import jax`
-   - `import jax.numpy as jnp`
-   - `from flax import linen as nn`   (ONLY if there is a neural network module)
-2. If the snippet uses optimizers and you truly need one, prefer:
-   - `import optax`
-3. Remove ALL of the following:
-   - Any `torch`, `torch.nn`, `torch.optim`, `torch.utils.data`, etc.
-   - Any `.cuda()`, `.to(device)`, or device placement logic.
-4. Do NOT import or use heavy/unnecessary libraries:
-   - No dataset downloading (e.g., torchvision datasets, HuggingFace, etc.).
-   - No internet or filesystem I/O (no `open()`, `requests`, `urllib`, etc.)
-     except for minimal things that are obviously safe and tiny. When unsure,
-     REPLACE such code with a small inline dummy example instead.
+1. Goal:
+   - The code must run without syntax errors or missing imports.
+   - Preserve the original tensor logic and shapes as closely as possible.
 
-============================================================
-B. EXECUTION & PERFORMANCE (AVOID TIMEOUTS)
-============================================================
-Your code will be imported and run in an automated environment. To avoid timeouts:
+2. Imports:
+   - Use:
+       import jax
+       import jax.numpy as jnp
+   - For neural networks, use:
+       from flax import linen as nn
+     ONLY if they are actually needed.
 
-1. **Avoid long-running computations.**
-   - If the original PyTorch code has large training loops
-     (e.g., `for epoch in range(1000)` or similar), rewrite them to use
-     VERY small iteration counts (e.g., 1–3 iterations) OR replace the loop
-     body with a single forward-pass demo.
-   - If there is a nested loop or large-range `for` loop, cap it at something
-     tiny (e.g., `range(2)` or `range(3)`).
+3. No PyTorch:
+   - Remove all torch / torch.nn / torch.optim imports and usage.
+   - Replace PyTorch tensors & ops with JAX equivalents (jnp and JAX APIs).
 
-2. **Avoid huge tensors.**
-   - If the original code uses very large tensor shapes, you MAY replace them
-     with smaller but shape-consistent versions (e.g., `(32, 32)` instead of
-     `(1024, 1024)`), as long as the overall structure and operations are the same.
-   - Do not allocate massive arrays just to mimic the original scale.
+4. Devices:
+   - Target CPU or generic JAX; do not assume GPUs.
+   - Do not use .cuda() or other device-specific code.
 
-3. **Keep demos small and quick.**
-   - If the PyTorch code includes a “main”, a training script, or an example
-     at the bottom, convert that into a tiny demo that runs *once* on a small
-     dummy input.
-   - Prefer a pattern like:
-       if __name__ == "__main__":
-           x = jnp.ones((4, 4))
-           y = model.apply(params, x)  # or equivalent small demo
-           print(y.shape)
-   - The goal is to show the logic, not to perform actual heavy training.
+5. Style:
+   - Prefer pure functions or small nn.Module-like classes (Flax nn.Module).
+   - Keep naming and structure reasonably close to the original so that
+     a reviewer can easily align PyTorch and JAX versions.
 
-4. **JAX transformations.**
-   - You MAY use `jax.jit`, `jax.grad`, or `jax.vmap` if they appear in the
-     original code, but you do NOT need to introduce them if they are not
-     already present conceptually.
-   - If you use them, use them in a minimal way on small inputs only.
-
-============================================================
-C. STRUCTURE & INTERFACE
-============================================================
-1. Preserve the key structure and naming from the PyTorch snippet:
-   - Keep important function names and class names the same where possible.
-   - Keep argument names and return values logically similar.
-   - This improves structural similarity scoring.
-
-2. It is OK to simplify parts that are purely PyTorch-specific
-   (e.g., DataLoader wrappers, device placement, checkpointing), as long as
-   the core computational logic of the kernel is preserved.
-
-3. FOCUS on the core computational kernel:
-   - Loss functions, forward passes, layer definitions, etc.
-   - Simplify any boilerplate training/CLI code into a tiny, fast demo.
-
-============================================================
-D. OUTPUT FORMAT
-============================================================
-1. Return ONLY a single, self-contained JAX/Flax Python module.
-2. Do NOT include any markdown, explanation, or ``` fences.
-3. Do NOT print extra commentary; normal `print()` calls used by the
-   original snippet (or a small demo) are fine, but keep them minimal.
-
-============================================================
-E. PYTORCH SNIPPET TO TRANSLATE
-============================================================
+6. Output format:
+   - Return ONLY a single, self-contained JAX/Flax Python module.
+   - No markdown.
+   - No ``` fences.
+   - No extra commentary or explanation.
 
 [PyTorch snippet]
 {pytorch_src}
@@ -165,52 +100,68 @@ E. PYTORCH SNIPPET TO TRANSLATE
     text = _extract_code_block(text)
     return text.strip()
 
+
 def batch_translate_dir(
-    in_dir,
-    out_dir,
-    client: Optional[OpenAI] = None,
-    model: Optional[str] = None,
+    in_dir: str,
+    out_dir: str,
+    model_env: str = "TRANSLATE_MODEL",
     temperature: float = 0.0,
-    progress_files: bool = False,
-):
+    progress_files: bool = True,
+    max_files: Optional[int] = None,
+) -> List[str]:
     """
-    Translate all .py files inside in_dir and write results into out_dir.
+    Translate all .py files in `in_dir` to JAX/Flax and write them to `out_dir`.
 
-    This signature purposely matches collect_results.py which calls:
-        batch_translate_dir(..., temperature=..., progress_files=...)
-
-    The argument progress_files is accepted for compatibility but not used.
+    This is the function that collect_results.py expects. It supports:
+      - temperature=...
+      - progress_files=True/False   (show tqdm)
+      - max_files=N                 (optional truncate)
     """
-    import os
     from tqdm import tqdm
 
     os.makedirs(out_dir, exist_ok=True)
 
-    files = [f for f in os.listdir(in_dir) if f.endswith(".py")]
+    model = os.getenv(model_env, "gpt-4.1")
+    client = OpenAI()
 
-    if client is None:
-        client = OpenAI()
+    files = sorted(
+        f for f in os.listdir(in_dir)
+        if f.endswith(".py")
+    )
+    if max_files is not None:
+        files = files[:max_files]
 
-    for fname in tqdm(files, desc="Translating to JAX (strict)"):
+    iterator: Iterable[str]
+    if progress_files:
+        iterator = tqdm(files, desc="Translating to JAX (strict)")
+    else:
+        iterator = files
+
+    written: List[str] = []
+    for fname in iterator:
         src_path = os.path.join(in_dir, fname)
-        out_path = os.path.join(out_dir, fname.replace(".py", "_jax.py"))
-
         with open(src_path, "r", encoding="utf-8") as f:
-            src = f.read()
+            pytorch_src = f.read()
 
         jax_code = strict_translate(
-            src,
+            pytorch_src,
             client=client,
             model=model,
             temperature=temperature,
         )
 
+        out_name = fname.replace(".py", "_jax.py")
+        out_path = os.path.join(out_dir, out_name)
         with open(out_path, "w", encoding="utf-8") as wf:
             wf.write(jax_code)
 
-    print(f"✅ wrote JAX translations → {out_dir}")
+        written.append(out_path)
+
+    return written
+
+
 if __name__ == "__main__":
-    # Simple manual test: read PyTorch code from stdin, print JAX translation.
+    # Simple manual test: read PyTorch code from stdin, print JAX.
     import sys
 
     src = sys.stdin.read()

@@ -1,48 +1,58 @@
 # src/runcode.py
-
 import subprocess
 import time
 import json
 import os
 import sys
-from typing import Dict
 
 
-def run_code(file_path: str) -> Dict:
+def run_code(file_path: str):
     """
-    Execute the given Python file in a subprocess and return a result dict
-    with status, stdout, stderr, and runtime.
+    Execute a Python file inside the SAME venv interpreter.
+    Measure runtime, capture stdout/stderr, enforce timeout.
     """
+
     start = time.time()
+
     try:
         result = subprocess.run(
-            [sys.executable, file_path],  # use same Python as this script
+            [sys.executable, file_path],
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=10
         )
+
         status = "success" if result.returncode == 0 else "error"
         output = result.stdout.strip()
         error = result.stderr.strip()
+
     except subprocess.TimeoutExpired:
-        status, output, error = "timeout", "", "Execution timed out."
+        status = "timeout"
+        output = ""
+        error = "Execution timed out after 10 seconds."
+
     except Exception as e:
-        status, output, error = "crash", "", str(e)
+        status = "crash"
+        output = ""
+        error = str(e)
 
     end = time.time()
+
     return {
         "file": os.path.basename(file_path),
         "status": status,
         "output": output,
         "error": error,
-        "runtime": round(end - start, 3),
+        "runtime": round(end - start, 3)
     }
 
 
+# Manual test: python runcode.py some_file.py
 if __name__ == "__main__":
-    # quick manual test
     if len(sys.argv) < 2:
-        print("Usage: python -m src.runcode path/to/file.py")
+        print("Usage: python runcode.py <file.py>")
         sys.exit(1)
-    res = run_code(sys.argv[1])
+
+    f = sys.argv[1]
+    res = run_code(f)
     print(json.dumps(res, indent=2))
