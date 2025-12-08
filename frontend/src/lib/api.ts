@@ -358,6 +358,24 @@ export const updateUserProfile = async (token: string, updates: UpdateUserReques
   return response.json();
 };
 
+export const updateUserTier = async (token: string, tier: string): Promise<User> => {
+  const response = await fetch(`${API_BASE_URL}/users/me/tier`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ tier }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update tier");
+  }
+  return response.json();
+};
+
 export const requestPasswordReset = async (email: string): Promise<{ message: string }> => {
   const response = await fetch(`${API_BASE_URL}/auth/request-password-reset`,
     {

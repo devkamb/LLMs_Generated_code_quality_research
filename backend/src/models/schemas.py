@@ -21,6 +21,10 @@ class UserUpdate(AppBaseModel):
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
 
+class TierUpdate(AppBaseModel):
+    """Schema for updating user tier"""
+    tier: str = Field(..., pattern="^(free|premium|pro)$")
+
 class UserResponse(UserBase):
     id: UUID
     full_name: Optional[str] = None

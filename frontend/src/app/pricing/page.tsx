@@ -1,20 +1,47 @@
 'use client';
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
+import { useToast } from "@/components/Toast";
+import { updateUserTier } from "@/lib/api";
 import { Code2, ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 
 export default function Pricing() {
   const router = useRouter();
-  const { isAuthenticated } = useAppStore();
+  const { isAuthenticated, token, user } = useAppStore();
+  const toast = useToast();
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
       router.push("/login");
     }
   }, [isAuthenticated, router]);
+
+  const handleTierChange = async (newTier: string) => {
+    if (!token || !user) return;
+    
+    if (user.tier === newTier) {
+      toast.info(`You're already on the ${newTier} plan`);
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      const updatedUser = await updateUserTier(token, newTier);
+      useAppStore.setState({ user: updatedUser });
+      toast.success(`Successfully switched to ${newTier} tier!`);
+      
+      // Refresh rate limit info
+      window.location.reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update tier");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   const tiers = [
     {
@@ -160,16 +187,19 @@ export default function Pricing() {
               </ul>
 
               {/* CTA Button */}
-              <Link
-                href="/profile"
-                className={`block w-full text-center px-6 py-3 rounded-lg font-semibold transition-all ${
-                  tier.popular
+              <button
+                onClick={() => handleTierChange(tier.name.toLowerCase())}
+                disabled={isUpdating || user?.tier === tier.name.toLowerCase()}
+                className={`w-full px-6 py-3 rounded-lg font-semibold transition-all ${
+                  user?.tier === tier.name.toLowerCase()
+                    ? 'bg-white/5 text-white/40 cursor-not-allowed'
+                    : tier.popular
                     ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg hover:shadow-purple-500/50'
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
-                {tier.price === "$0" ? "Current Plan" : "Upgrade Now"}
-              </Link>
+                {isUpdating ? 'Updating...' : user?.tier === tier.name.toLowerCase() ? 'Current Plan' : `Switch to ${tier.name}`}
+              </button>
             </div>
           ))}
         </div>

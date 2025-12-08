@@ -66,23 +66,24 @@ def get_user_rate_limit(current_user: models.database.User = Depends(get_current
     """
     return get_rate_limit_info(current_user)
 
-@router.post("/me/upgrade-tier")
-def upgrade_user_tier(
+@router.patch("/me/tier", response_model=schemas.UserResponse)
+def update_user_tier(
+    tier_update: schemas.TierUpdate,
     current_user: models.database.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Upgrade user to premium tier.
-    TODO: Add payment integration before production.
+    Update user tier (free/premium/pro).
+    TODO: Add payment integration and validation before production.
+    For now, allows free switching for testing purposes.
     """
-    if current_user.tier == "premium":
-        raise HTTPException(status_code=400, detail="User is already on premium tier")
+    # Validate tier
+    if tier_update.tier not in ["free", "premium", "pro"]:
+        raise HTTPException(status_code=400, detail="Invalid tier. Must be free, premium, or pro")
     
-    current_user.tier = "premium"
+    # Update tier
+    current_user.tier = tier_update.tier
     db.commit()
     db.refresh(current_user)
     
-    return {
-        "message": "Successfully upgraded to premium tier",
-        "tier": current_user.tier
-    }
+    return current_user
