@@ -53,7 +53,7 @@ export default function LoginPage() {
             <Code2 className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-4xl font-bold text-white mb-2">Welcome Back</h1>
-          <p className="text-purple-300">Sign in to continue to Code Translator</p>
+          <p className="text-purple-300">Sign in to continue to Migrately</p>
         </div>
 
         {/* Login Form */}

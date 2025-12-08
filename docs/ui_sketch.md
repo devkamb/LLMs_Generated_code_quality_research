@@ -1,5 +1,5 @@
 
-# UI Sketch for Code Translator
+# UI Sketch for Migrately
 
 This document contains bubbly, text-based sketches of the web application UI.
 

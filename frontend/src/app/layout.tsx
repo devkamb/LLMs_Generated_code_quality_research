@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Code Translator",
+  title: "Migrately",
   description: "Translate code between different programming languages",
 };
 

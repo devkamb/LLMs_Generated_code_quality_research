@@ -11,7 +11,7 @@ export default function Navbar() {
   return (
     <header className="flex items-center justify-between p-4 bg-white shadow-md">
       <Link href="/" className="text-2xl font-bold text-gray-800">
-        Code Translator
+        Migrately
       </Link>
       <nav>
         {isAuthenticated ? (
