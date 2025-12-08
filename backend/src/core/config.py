@@ -1,6 +1,9 @@
 from pydantic_settings import BaseSettings
 from typing import Optional
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class Settings(BaseSettings):
     database_url: Optional[str] = None
@@ -47,7 +50,7 @@ class Settings(BaseSettings):
                 f"@{self.db_host.strip()}:3306/{self.db_name.strip()}"
             )
     
-        return "mysql+pymysql://root:password@localhost:3306/code_translator"
+        return f"mysql+pymysql://{os.getenv('DATABASE_USER')}:{os.getenv('DATABASE_PASSWORD')}@{os.getenv('DATABASE_HOST')}:3306/code_translator"
 
 
 
