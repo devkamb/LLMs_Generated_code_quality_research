@@ -475,6 +475,13 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-2">
               <Link
+                href="/about"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                About
+              </Link>
+              <Link
                 href="/profile"
                 className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               >
