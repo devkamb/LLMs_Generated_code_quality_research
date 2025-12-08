@@ -191,10 +191,55 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            {/* Current Tier Card */}
+            <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+              <h3 className="text-lg font-bold text-white mb-4">Current Plan</h3>
+              <div className={`p-4 rounded-lg mb-4 ${
+                user.tier === 'pro' 
+                  ? 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border border-yellow-500/30'
+                  : user.tier === 'premium'
+                  ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-500/30'
+                  : 'bg-gray-500/20 border border-gray-500/30'
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-2xl">
+                    {user.tier === 'pro' ? '💎' : user.tier === 'premium' ? '⭐' : '🆓'}
+                  </span>
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    user.tier === 'pro'
+                      ? 'bg-gradient-to-r from-yellow-500 to-orange-500'
+                      : user.tier === 'premium'
+                      ? 'bg-gradient-to-r from-purple-500 to-pink-500'
+                      : 'bg-gray-500'
+                  } text-white`}>
+                    {user.tier?.toUpperCase()}
+                  </span>
+                </div>
+                <p className="text-white/80 text-sm">
+                  {user.tier === 'pro' && 'Unlimited translations + 3 repos/day'}
+                  {user.tier === 'premium' && 'Unlimited files + 5 folders/day'}
+                  {user.tier === 'free' && '10 files/day'}
+                </p>
+              </div>
+              <Link
+                href="/pricing"
+                className="block w-full text-center px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold rounded-lg transition-all"
+              >
+                {user.tier === 'free' ? 'Upgrade Plan' : 'Change Plan'}
+              </Link>
+            </div>
+
             {/* Quick Actions */}
             <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
               <h3 className="text-lg font-bold text-white mb-4">Quick Actions</h3>
               <div className="space-y-2">
+                <Link
+                  href="/pricing"
+                  className="flex items-center gap-3 p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-all"
+                >
+                  <TrendingUp className="w-5 h-5 text-purple-300" />
+                  <span className="text-white">View Pricing</span>
+                </Link>
                 <Link
                   href="/history"
                   className="flex items-center gap-3 p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-all"

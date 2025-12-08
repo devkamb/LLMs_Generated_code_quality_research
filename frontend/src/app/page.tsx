@@ -564,6 +564,13 @@ export default function Home() {
                 Profile
               </Link>
               <Link
+                href="/pricing"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                Pricing
+              </Link>
+              <Link
                 href="/history"
                 className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               >

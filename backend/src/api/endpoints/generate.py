@@ -122,18 +122,48 @@ def generate_code(
             )
         
         # Perform generation
+        start_time = time.time()
         generated_code = generate_code_with_openai(
             framework_code=request.code,
             target_framework=request.target_framework,
             source_framework=request.source_framework
         )
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Get target config for model info
+        target_config = get_framework_config(request.target_framework)
+        
+        # Save translation to database
+        translation = Translation(
+            id=str(uuid.uuid4()),
+            user_id=current_user.id,
+            batch_id=None,  # Single translation, not part of a batch
+            source_code=request.code,
+            source_lang=request.source_framework,
+            target_lang=request.target_framework,
+            translated_code=generated_code,
+            model_used=target_config["model"],
+            temperature=target_config["temperature"],
+            duration_ms=duration_ms,
+            status="completed",
+            params={"single": True},
+            created_at=datetime.utcnow()
+        )
+        db.add(translation)
+        
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print(f"Error saving translation to database: {e}")
+            # Continue anyway, don't fail the request
         
         return schemas.GenerationResponse(
             generated_code=generated_code,
             target_framework=request.target_framework,
             source_framework=request.source_framework,
-            model=get_framework_config(request.target_framework)["model"],
-            temperature=get_framework_config(request.target_framework)["temperature"]
+            model=target_config["model"],
+            temperature=target_config["temperature"]
         )
         
     except HTTPException:
