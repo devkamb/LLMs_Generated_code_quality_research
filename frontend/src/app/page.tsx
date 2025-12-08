@@ -577,7 +577,7 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[calc(100vh-280px)] min-h-[400px]">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl overflow-hidden relative h-[calc(100vh-350px)] min-h-[350px]">
                   <CodeEditor
                     value={sourceCode}
                     onChange={(value) => {
@@ -610,7 +610,7 @@ export default function Home() {
                     <h2 className="font-semibold text-white">Translation Settings</h2>
                   </div>
                 </div>
-                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[calc(100vh-280px)] min-h-[400px] flex flex-col">
+                <div className="backdrop-blur-sm bg-black/20 border-x border-b border-white/10 rounded-b-xl p-6 h-[calc(100vh-350px)] min-h-[350px] flex flex-col">
                   <div className="space-y-4 flex-grow">
                     <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-lg">
                       <div className="flex items-center justify-between mb-2">
