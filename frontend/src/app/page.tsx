@@ -10,6 +10,7 @@ import { translateCode, translateBatch, translateRepo, getRateLimitInfo, type Tr
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
+import { detectLanguage } from "@/lib/language-detection";
 import FileUploadButton from "@/components/FileUploadButton";
 import FileTreeView, { FileNode } from "@/components/FileTreeView";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,18 @@ export default function Home() {
   const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [repoUrl, setRepoUrl] = useState<string>('');
+
+  // Auto-detect framework when code is pasted
+  useEffect(() => {
+    if (sourceCode && uploadMode === 'text') {
+      const detectedFramework = detectLanguage(sourceCode);
+      if (detectedFramework !== '—' && detectedFramework !== sourceLang) {
+        // Only auto-switch if we're confident about the detection
+        setSourceLang(detectedFramework);
+        setValidationError(null);
+      }
+    }
+  }, [sourceCode, uploadMode]);
 
   useEffect(() => {
     if (!isAuthenticated) {
