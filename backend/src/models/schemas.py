@@ -42,6 +42,7 @@ class TokenData(BaseModel):
 
 class TranslationResponse(AppBaseModel):
     id: UUID
+    project_id: Optional[str]
     batch_id: Optional[str]  # Added for batch translation grouping
     source_code: str
     source_lang: Optional[str]
