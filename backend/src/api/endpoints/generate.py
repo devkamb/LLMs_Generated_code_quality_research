@@ -178,6 +178,7 @@ def generate_batch(
                     translation = Translation(
                         id=str(uuid.uuid4()),
                         user_id=current_user.id,
+                        project_id=None,
                         batch_id=batch_id,
                         source_code=file_item.content or "",
                         source_lang=request.source_framework,
@@ -219,6 +220,7 @@ def generate_batch(
                 translation = Translation(
                     id=str(uuid.uuid4()),
                     user_id=current_user.id,
+                    project_id=None,
                     batch_id=batch_id,
                     source_code=file_item.content,
                     source_lang=request.source_framework,
@@ -253,6 +255,7 @@ def generate_batch(
                 translation = Translation(
                     id=str(uuid.uuid4()),
                     user_id=current_user.id,
+                    project_id=None,
                     batch_id=batch_id,
                     source_code=file_item.content,
                     source_lang=request.source_framework,

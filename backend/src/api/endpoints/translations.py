@@ -180,6 +180,7 @@ async def create_translation(
     translation = Translation(
         id=uuid.uuid4(),
         user_id=current_user.id,
+        project_id=None,
         source_code=translation_data.source_code,
         source_lang=translation_data.source_lang,
         target_lang=translation_data.target_lang,
