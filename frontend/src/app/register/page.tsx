@@ -30,7 +30,8 @@ export default function RegisterPage() {
     await registerUser({ 
       email: data.email, 
       password: data.password, 
-      full_name: data.fullName 
+      full_name: data.fullName,
+      tier: data.tier
     });
     
     // Check if registration was successful
@@ -144,6 +145,27 @@ export default function RegisterPage() {
               {errors.confirmPassword && (
                 <p className="text-red-400 text-sm mt-1">{errors.confirmPassword.message}</p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="tier" className="text-sm font-medium text-white">
+                Account Tier (Testing Only)
+              </label>
+              <select
+                id="tier"
+                {...register("tier")}
+                className="w-full bg-white/5 border-white/20 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+              >
+                <option value="free" className="bg-slate-800">🆓 Free - 10 files/day</option>
+                <option value="premium" className="bg-slate-800">⭐ Premium - Unlimited files + 5 folders/day</option>
+                <option value="pro" className="bg-slate-800">💎 Pro - Unlimited everything + 3 repos/day</option>
+              </select>
+              {errors.tier && (
+                <p className="text-red-400 text-sm mt-1">{errors.tier.message}</p>
+              )}
+              <p className="text-xs text-white/50">
+                ⚠️ For testing purposes only. In production, users start as Free.
+              </p>
             </div>
 
             <Button

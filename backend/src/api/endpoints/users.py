@@ -4,6 +4,7 @@ from ... import models
 from ...models import schemas
 from ...models.database import get_db, User
 from ...core.security import get_password_hash
+from ...core.rate_limit import get_rate_limit_info
 from ..dependencies import get_current_user
 
 router = APIRouter()
@@ -14,7 +15,12 @@ def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     if db_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     hashed_password = get_password_hash(user.password)
-    db_user = User(email=user.email, hashed_password=hashed_password, full_name=user.full_name)
+    db_user = User(
+        email=user.email,
+        hashed_password=hashed_password,
+        full_name=user.full_name,
+        tier=user.tier if user.tier else "free"  # Allow tier selection for testing
+    )
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
@@ -52,3 +58,32 @@ def update_user_profile(
 def get_all_users(db: Session = Depends(get_db)):
     users = db.query(User).all()
     return users
+
+@router.get("/me/rate-limit")
+def get_user_rate_limit(current_user: models.database.User = Depends(get_current_user)):
+    """
+    Get current user's rate limit information including tier, usage, and remaining translations.
+    """
+    return get_rate_limit_info(current_user)
+
+@router.patch("/me/tier", response_model=schemas.UserResponse)
+def update_user_tier(
+    tier_update: schemas.TierUpdate,
+    current_user: models.database.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Update user tier (free/premium/pro).
+    TODO: Add payment integration and validation before production.
+    For now, allows free switching for testing purposes.
+    """
+    # Validate tier
+    if tier_update.tier not in ["free", "premium", "pro"]:
+        raise HTTPException(status_code=400, detail="Invalid tier. Must be free, premium, or pro")
+    
+    # Update tier
+    current_user.tier = tier_update.tier
+    db.commit()
+    db.refresh(current_user)
+    
+    return current_user

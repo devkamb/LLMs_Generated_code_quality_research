@@ -62,6 +62,23 @@ export interface BatchTranslationResponse {
   source_framework?: string;
 }
 
+// Repository upload types
+export interface RepoUploadRequest {
+  repo_url: string;
+  target_framework: string;
+  source_framework?: string;
+}
+
+export interface RepoTranslationResponse {
+  results: FileTranslationResult[];
+  total_files: number;
+  successful: number;
+  failed: number;
+  target_framework: string;
+  source_framework?: string;
+  repo_url: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -71,6 +88,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   full_name?: string;
+  tier?: string;  // For testing: 'free', 'premium', or 'pro'
 }
 
 export interface Token {
@@ -83,6 +101,10 @@ export interface User {
   email: string;
   full_name: string | null;
   is_active: boolean;
+  tier: string;
+  translations_today: number;
+  folder_translations_today: number;
+  repo_translations_today: number;
   created_at: string;
   updated_at: string;
 }
@@ -119,6 +141,24 @@ export const translateBatch = async (req: BatchTranslationRequest, token: string
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.detail || "Failed to translate files");
+  }
+  return response.json();
+};
+
+export const translateRepo = async (req: RepoUploadRequest, token: string): Promise<RepoTranslationResponse> => {
+  const response = await fetch(`${API_BASE_URL}/generate/repo`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(req),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to translate repository");
   }
   return response.json();
 };
@@ -318,6 +358,24 @@ export const updateUserProfile = async (token: string, updates: UpdateUserReques
   return response.json();
 };
 
+export const updateUserTier = async (token: string, tier: string): Promise<User> => {
+  const response = await fetch(`${API_BASE_URL}/users/me/tier`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ tier }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update tier");
+  }
+  return response.json();
+};
+
 export const requestPasswordReset = async (email: string): Promise<{ message: string }> => {
   const response = await fetch(`${API_BASE_URL}/auth/request-password-reset`,
     {
@@ -393,6 +451,35 @@ export const getTranslationStats = async (token: string): Promise<TranslationSta
   );
   if (!response.ok) {
     throw new Error("Failed to fetch translation statistics");
+  }
+  return response.json();
+};
+
+export interface ResourceLimit {
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  reset_at: string;
+  enabled?: boolean;
+}
+
+export interface RateLimitInfo {
+  tier: string;
+  file: ResourceLimit;
+  folder: ResourceLimit;
+  repo: ResourceLimit;
+}
+
+export const getRateLimitInfo = async (token: string): Promise<RateLimitInfo> => {
+  const response = await fetch(`${API_BASE_URL}/users/me/rate-limit`,
+    {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Failed to fetch rate limit info");
   }
   return response.json();
 };

@@ -6,11 +6,17 @@ import os
 import uuid
 from datetime import datetime
 import time
+import tempfile
+import shutil
+import subprocess
+from pathlib import Path
+from urllib.parse import urlparse
 
 from ...models import schemas
 from ...models.database import get_db, Translation
 from ..dependencies import get_current_user
 from ... import models
+from ...core.rate_limit import check_and_update_rate_limit
 
 router = APIRouter()
 
@@ -98,6 +104,9 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
+        # Check rate limit before processing (single file translation)
+        check_and_update_rate_limit(current_user, db, resource_type="file")
+        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -113,18 +122,48 @@ def generate_code(
             )
         
         # Perform generation
+        start_time = time.time()
         generated_code = generate_code_with_openai(
             framework_code=request.code,
             target_framework=request.target_framework,
             source_framework=request.source_framework
         )
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Get target config for model info
+        target_config = get_framework_config(request.target_framework)
+        
+        # Save translation to database
+        translation = Translation(
+            id=str(uuid.uuid4()),
+            user_id=current_user.id,
+            batch_id=None,  # Single translation, not part of a batch
+            source_code=request.code,
+            source_lang=request.source_framework,
+            target_lang=request.target_framework,
+            translated_code=generated_code,
+            model_used=target_config["model"],
+            temperature=target_config["temperature"],
+            duration_ms=duration_ms,
+            status="completed",
+            params={"single": True},
+            created_at=datetime.utcnow()
+        )
+        db.add(translation)
+        
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print(f"Error saving translation to database: {e}")
+            # Continue anyway, don't fail the request
         
         return schemas.GenerationResponse(
             generated_code=generated_code,
             target_framework=request.target_framework,
             source_framework=request.source_framework,
-            model=get_framework_config(request.target_framework)["model"],
-            temperature=get_framework_config(request.target_framework)["temperature"]
+            model=target_config["model"],
+            temperature=target_config["temperature"]
         )
         
     except HTTPException:
@@ -145,6 +184,10 @@ def generate_batch(
     Translate multiple files in batch using OpenAI API
     """
     try:
+        # Check rate limit for batch/folder upload
+        # This counts as 1 folder translation, not per file
+        check_and_update_rate_limit(current_user, db, resource_type="folder")
+        
         # Validate framework
         if not request.target_framework:
             raise HTTPException(
@@ -305,4 +348,254 @@ def generate_batch(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Batch generation failed: {str(e)}"
+        )
+
+
+# Map framework to file extensions
+FRAMEWORK_EXTENSIONS = {
+    "jax": [".py"],
+    "pytorch": [".py"],
+    "tensorflow": [".py"],
+    "keras": [".py"],
+    "scikit-learn": [".py"],
+    "react": [".js", ".jsx", ".ts", ".tsx"],
+    "vue": [".js", ".vue", ".ts"],
+    "angular": [".js", ".ts"],
+    "django": [".py"],
+    "flask": [".py"],
+    "fastapi": [".py"],
+    "express": [".js", ".ts"],
+    "spring": [".java"],
+    "dotnet": [".cs"],
+    "ruby": [".rb"],
+    "go": [".go"],
+    "rust": [".rs"],
+}
+
+
+def validate_repo_url(url: str) -> bool:
+    """Validate that URL is a GitHub or GitLab repository"""
+    try:
+        parsed = urlparse(url)
+        return parsed.netloc in ["github.com", "gitlab.com"] and len(parsed.path.split("/")) >= 3
+    except:
+        return False
+
+
+def clone_repository(repo_url: str, target_dir: str) -> None:
+    """Clone a git repository using subprocess"""
+    try:
+        result = subprocess.run(
+            ["git", "clone", "--depth", "1", repo_url, target_dir],
+            capture_output=True,
+            text=True,
+            timeout=60
+        )
+        if result.returncode != 0:
+            raise Exception(f"Git clone failed: {result.stderr}")
+    except subprocess.TimeoutExpired:
+        raise Exception("Repository clone timed out (60s limit)")
+    except FileNotFoundError:
+        raise Exception("Git command not found - ensure git is installed")
+
+
+def find_code_files(directory: str, extensions: list) -> list:
+    """Recursively find all code files matching extensions"""
+    code_files = []
+    path = Path(directory)
+    
+    # Skip common directories
+    skip_dirs = {".git", "node_modules", "__pycache__", "venv", ".venv", "env", "dist", "build", ".next", "target"}
+    
+    for file_path in path.rglob("*"):
+        if file_path.is_file() and file_path.suffix in extensions:
+            # Check if any parent directory should be skipped
+            if not any(skip_dir in file_path.parts for skip_dir in skip_dirs):
+                try:
+                    relative_path = file_path.relative_to(path)
+                    code_files.append({
+                        "filename": file_path.name,
+                        "path": str(relative_path),
+                        "absolute_path": str(file_path)
+                    })
+                except:
+                    pass
+    
+    return code_files
+
+
+@router.post("/repo", response_model=schemas.RepoTranslationResponse)
+async def translate_repository(
+    request: schemas.RepoUploadRequest,
+    current_user: models.database.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Translate entire repository (Pro tier only - 3 repos/day)
+    Clones repo, finds code files, and translates all files
+    """
+    try:
+        # Check rate limit for repo uploads (Pro tier only)
+        check_and_update_rate_limit(current_user, db, "repo")
+        
+        # Validate repository URL
+        if not validate_repo_url(request.repo_url):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid repository URL. Only GitHub and GitLab are supported."
+            )
+        
+        # Get target framework config
+        target_config = get_framework_config(request.target_framework)
+        
+        # Determine file extensions to look for
+        extensions = FRAMEWORK_EXTENSIONS.get(request.source_framework.lower() if request.source_framework else request.target_framework.lower(), [".py", ".js", ".ts", ".java", ".go"])
+        
+        # Create temporary directory for cloning
+        temp_dir = tempfile.mkdtemp(prefix="repo_translation_")
+        
+        try:
+            # Clone repository
+            clone_repository(request.repo_url, temp_dir)
+            
+            # Find all code files
+            code_files = find_code_files(temp_dir, extensions)
+            
+            if not code_files:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"No code files found with extensions {extensions}"
+                )
+            
+            # Limit to reasonable number of files
+            if len(code_files) > 100:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Repository has {len(code_files)} files - maximum is 100 per upload"
+                )
+            
+            # Generate batch ID for grouping
+            batch_id = str(uuid.uuid4())
+            
+            results = []
+            successful = 0
+            failed = 0
+            
+            # Translate each file
+            for file_info in code_files:
+                try:
+                    # Read file content
+                    with open(file_info["absolute_path"], "r", encoding="utf-8") as f:
+                        content = f.read()
+                    
+                    # Skip empty files
+                    if not content.strip():
+                        continue
+                    
+                    # Translate code
+                    start_time = time.time()
+                    translated = generate_code_with_openai(
+                        framework_code=content,
+                        target_framework=request.target_framework,
+                        source_framework=request.source_framework
+                    )
+                    duration_ms = int((time.time() - start_time) * 1000)
+                    
+                    # Save successful translation
+                    translation = Translation(
+                        id=str(uuid.uuid4()),
+                        user_id=current_user.id,
+                        batch_id=batch_id,
+                        source_code=content,
+                        source_lang=request.source_framework,
+                        target_lang=request.target_framework,
+                        translated_code=translated,
+                        model_used=target_config["model"],
+                        temperature=target_config["temperature"],
+                        duration_ms=duration_ms,
+                        status="completed",
+                        params={"filename": file_info["filename"], "path": file_info["path"], "repo_url": request.repo_url, "batch": True},
+                        created_at=datetime.utcnow()
+                    )
+                    db.add(translation)
+                    
+                    results.append(schemas.FileTranslationResult(
+                        filename=file_info["filename"],
+                        path=file_info["path"],
+                        original_content=content,
+                        translated_content=translated,
+                        success=True,
+                        model=target_config["model"],
+                        temperature=target_config["temperature"]
+                    ))
+                    successful += 1
+                    
+                except Exception as e:
+                    # Save failed translation
+                    try:
+                        with open(file_info["absolute_path"], "r", encoding="utf-8") as f:
+                            content = f.read()
+                    except:
+                        content = ""
+                    
+                    translation = Translation(
+                        id=str(uuid.uuid4()),
+                        user_id=current_user.id,
+                        batch_id=batch_id,
+                        source_code=content,
+                        source_lang=request.source_framework,
+                        target_lang=request.target_framework,
+                        translated_code="",
+                        model_used=target_config["model"],
+                        temperature=target_config["temperature"],
+                        duration_ms=0,
+                        status="error",
+                        error_message=str(e),
+                        params={"filename": file_info["filename"], "path": file_info["path"], "repo_url": request.repo_url, "batch": True},
+                        created_at=datetime.utcnow()
+                    )
+                    db.add(translation)
+                    
+                    results.append(schemas.FileTranslationResult(
+                        filename=file_info["filename"],
+                        path=file_info["path"],
+                        original_content=content,
+                        translated_content="",
+                        success=False,
+                        error_message=str(e),
+                        model=target_config["model"],
+                        temperature=target_config["temperature"]
+                    ))
+                    failed += 1
+            
+            # Commit all translations
+            try:
+                db.commit()
+            except Exception as e:
+                db.rollback()
+                print(f"Error saving repo translations to database: {e}")
+            
+            return schemas.RepoTranslationResponse(
+                results=results,
+                total_files=len(results),
+                successful=successful,
+                failed=failed,
+                target_framework=request.target_framework,
+                source_framework=request.source_framework,
+                repo_url=request.repo_url
+            )
+            
+        finally:
+            # Clean up temporary directory
+            try:
+                shutil.rmtree(temp_dir)
+            except:
+                pass
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Repository translation failed: {str(e)}"
         )

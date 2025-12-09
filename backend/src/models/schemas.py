@@ -14,16 +14,25 @@ class UserBase(AppBaseModel):
 class UserCreate(UserBase):
     full_name: Optional[str] = None
     password: str = Field(..., min_length=8)
+    tier: Optional[str] = Field(default="free", pattern="^(free|premium|pro)$")  # For testing only
 
 class UserUpdate(AppBaseModel):
     """Schema for updating user profile"""
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
 
+class TierUpdate(AppBaseModel):
+    """Schema for updating user tier"""
+    tier: str = Field(..., pattern="^(free|premium|pro)$")
+
 class UserResponse(UserBase):
     id: UUID
     full_name: Optional[str] = None
     is_active: bool
+    tier: str = "free"
+    translations_today: int = 0
+    folder_translations_today: int = 0
+    repo_translations_today: int = 0
     created_at: datetime
     updated_at: datetime
     
@@ -139,6 +148,23 @@ class BatchTranslationResponse(BaseModel):
     failed: int
     target_framework: str
     source_framework: Optional[str] = None
+
+# Repository upload schemas
+class RepoUploadRequest(BaseModel):
+    """Request to translate entire repository"""
+    repo_url: str = Field(..., description="GitHub or GitLab repository URL")
+    target_framework: str
+    source_framework: Optional[str] = None
+
+class RepoTranslationResponse(BaseModel):
+    """Response from repository translation"""
+    results: List[FileTranslationResult]
+    total_files: int
+    successful: int
+    failed: int
+    target_framework: str
+    source_framework: Optional[str] = None
+    repo_url: str
 
 # Auth response for CLI
 class AuthResponse(AppBaseModel):
