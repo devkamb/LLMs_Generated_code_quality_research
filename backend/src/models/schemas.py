@@ -78,6 +78,7 @@ class TranslationListResponse(AppBaseModel):
 
 class TranslationCreate(AppBaseModel):
     """Schema for creating a new translation"""
+    project_id: Optional[str] = None
     source_code: str
     source_lang: Optional[str] = None
     target_lang: str
