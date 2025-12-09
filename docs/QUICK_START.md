@@ -1,4 +1,4 @@
-# Quick Start Guide - Iowa State University Code Translator
+# Quick Start Guide - Iowa State University Migrately
 
 ## 🚀 Option 1: Run Frontend Only (UI Testing)
 
