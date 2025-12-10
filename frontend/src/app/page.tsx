@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User } from "lucide-react";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign } from "lucide-react";
 import Link from "next/link";
 import { translateCode, translateBatch, translateRepo, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
@@ -587,7 +587,7 @@ export default function Home() {
                 href="/pricing"
                 className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               >
-                <Sparkles className="w-4 h-4" />
+                <DollarSign className="w-4 h-4" />
                 Pricing
               </Link>
               <Link
