@@ -483,3 +483,18 @@ export const getRateLimitInfo = async (token: string): Promise<RateLimitInfo> =>
   }
   return response.json();
 };
+
+export const deleteUserAccount = async (token: string): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/users/me`,
+    {
+      method: "DELETE",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete account");
+  }
+};

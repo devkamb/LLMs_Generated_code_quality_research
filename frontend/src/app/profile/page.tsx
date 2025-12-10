@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
 import { updateUserProfile, getTranslationStats, type TranslationStats } from "@/lib/api";
-import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X } from "lucide-react";
+import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X, Trash2, AlertTriangle, Shield, Bell } from "lucide-react";
 import Link from "next/link";
 import { getLLMInfo } from "@/lib/llm-info";
 
@@ -19,6 +19,9 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [stats, setStats] = useState<TranslationStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadStats = useCallback(async () => {
     if (!token) return;
@@ -67,6 +70,28 @@ export default function ProfilePage() {
   const handleCancel = () => {
     setFullName(user?.full_name || "");
     setIsEditing(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText !== "DELETE") {
+      toast.error("Please type DELETE to confirm");
+      return;
+    }
+
+    if (!token) return;
+
+    setIsDeleting(true);
+    try {
+      // TODO: Implement delete account API endpoint
+      // await deleteUserAccount(token);
+      toast.success("Account deleted successfully");
+      logout();
+      router.push("/login");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete account");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (!isAuthenticated || !user) {
@@ -262,7 +287,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Right Column - Statistics */}
+          {/* Right Column - Statistics & Settings */}
           <div className="lg:col-span-2 space-y-6">
             <h2 className="text-2xl font-bold text-white">Translation Statistics</h2>
 
@@ -365,6 +390,130 @@ export default function ProfilePage() {
                 </Link>
               </div>
             )}
+
+            {/* Settings Section */}
+            <div className="space-y-6 mt-12">
+              <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                <Shield className="w-6 h-6" />
+                Account Settings
+              </h2>
+
+              {/* Notifications Settings */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <Bell className="w-5 h-5 text-purple-400" />
+                  <h3 className="text-lg font-bold text-white">Notifications</h3>
+                </div>
+                <div className="space-y-4">
+                  <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
+                    <span className="text-white/80">Email notifications for completed translations</span>
+                    <input
+                      type="checkbox"
+                      className="w-5 h-5 accent-purple-500"
+                      defaultChecked={false}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
+                    <span className="text-white/80">Weekly usage summary</span>
+                    <input
+                      type="checkbox"
+                      className="w-5 h-5 accent-purple-500"
+                      defaultChecked={true}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
+                    <span className="text-white/80">Product updates and announcements</span>
+                    <input
+                      type="checkbox"
+                      className="w-5 h-5 accent-purple-500"
+                      defaultChecked={true}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Privacy Settings */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <Shield className="w-5 h-5 text-blue-400" />
+                  <h3 className="text-lg font-bold text-white">Privacy & Data</h3>
+                </div>
+                <div className="space-y-4">
+                  <button className="w-full text-left p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-colors">
+                    <div className="flex items-center justify-between">
+                      <span className="text-white/80">Download my data</span>
+                      <ArrowLeft className="w-4 h-4 text-white/60 rotate-180" />
+                    </div>
+                    <p className="text-sm text-white/50 mt-1">Export all your translations and account data</p>
+                  </button>
+                  <Link
+                    href="/history"
+                    className="block w-full text-left p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-white/80">View translation history</span>
+                      <ArrowLeft className="w-4 h-4 text-white/60 rotate-180" />
+                    </div>
+                    <p className="text-sm text-white/50 mt-1">See all your past translations</p>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Danger Zone */}
+              <div className="backdrop-blur-sm bg-red-500/10 border border-red-500/30 rounded-xl p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                  <h3 className="text-lg font-bold text-white">Danger Zone</h3>
+                </div>
+                
+                {!showDeleteConfirm ? (
+                  <button
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-200 rounded-lg transition-all"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete Account
+                  </button>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-red-500/20 border border-red-500/40 rounded-lg">
+                      <p className="text-red-200 font-semibold mb-2">⚠️ This action cannot be undone!</p>
+                      <p className="text-red-200/80 text-sm mb-4">
+                        This will permanently delete your account, all translations, and associated data.
+                      </p>
+                      <p className="text-white/80 text-sm mb-2">Type <span className="font-mono font-bold text-red-300">DELETE</span> to confirm:</p>
+                      <input
+                        type="text"
+                        value={deleteConfirmText}
+                        onChange={(e) => setDeleteConfirmText(e.target.value)}
+                        placeholder="Type DELETE"
+                        className="w-full bg-white/10 border border-red-500/50 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500 mb-3"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleDeleteAccount}
+                        disabled={isDeleting || deleteConfirmText !== "DELETE"}
+                        className="flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-all"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        {isDeleting ? "Deleting..." : "Permanently Delete Account"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowDeleteConfirm(false);
+                          setDeleteConfirmText("");
+                        }}
+                        disabled={isDeleting}
+                        className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </main>

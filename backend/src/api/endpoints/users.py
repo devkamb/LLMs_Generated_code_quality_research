@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from ... import models
 from ...models import schemas
@@ -87,3 +87,28 @@ def update_user_tier(
     db.refresh(current_user)
     
     return current_user
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Delete the current user's account and all associated data.
+    This action is irreversible.
+    """
+    try:
+        # All translations will be deleted via cascade
+        db.delete(current_user)
+        db.commit()
+        print(f"✅ Successfully deleted user account: {current_user.id}")
+        return None
+    except Exception as e:
+        db.rollback()
+        print(f"❌ ERROR deleting user account: {e}")
+        import traceback
+        print(traceback.format_exc())
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete account: {str(e)}"
+        )
