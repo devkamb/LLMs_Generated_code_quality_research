@@ -9,6 +9,12 @@ from ..dependencies import get_current_user
 
 router = APIRouter()
 
+TIER_PROJECT_LIMITS = {
+    "free": 0,        
+    "premium": 5,     
+    "pro": None     
+}
+
 
 @router.post("/", response_model=schemas.OrganizationResponse, status_code=status.HTTP_201_CREATED)
 def create_organization(
@@ -17,6 +23,14 @@ def create_organization(
     current_user: database.User = Depends(get_current_user)
 ):
     """Create a new organization and set the creator as owner."""
+    
+    # Check if user has at least Premium tier
+    if current_user.tier == "free":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Organizations require at least a Premium subscription. Please upgrade your account."
+        )
+
     existing_org = db.query(database.Organization).filter(
         database.Organization.slug == org_in.slug
     ).first()

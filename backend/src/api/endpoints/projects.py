@@ -9,6 +9,12 @@ from ..dependencies import get_current_user
 
 router = APIRouter()
 
+TIER_PROJECT_LIMITS = {
+    "free": 0,
+    "premium": 5,
+    "pro": None  
+}
+
 
 def verify_org_membership(org_id: str, user_id: str, db: Session) -> database.OrganizationMember:
     
@@ -32,11 +38,12 @@ def create_project(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
+    """Create a new project within an organization."""
     
     # Verify user is a member of the organization
     verify_org_membership(str(project_in.organization_id), current_user.id, db)
     
-    # Verify organization exists
+    # Get organization
     org = db.query(database.Organization).filter(
         database.Organization.id == str(project_in.organization_id)
     ).first()
@@ -46,6 +53,24 @@ def create_project(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Organization not found"
         )
+    
+    # Check project limit based on OWNER's tier (not current user's tier)
+    owner = db.query(database.User).filter(database.User.id == org.owner_id).first()
+    if owner:
+        limit = TIER_PROJECT_LIMITS.get(owner.tier, 0)
+        
+        if limit is not None:  
+            
+            project_count = db.query(database.Project).filter(
+                database.Project.organization_id == str(project_in.organization_id),
+                database.Project.is_archived == False
+            ).count()
+            
+            if project_count >= limit:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Project limit reached. {owner.tier.capitalize()} tier allows {limit} projects per organization."
+                )
     
     # Create project
     new_project = database.Project(
