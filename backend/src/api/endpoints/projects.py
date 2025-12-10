@@ -1,0 +1,196 @@
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from datetime import datetime
+
+from ...models import database, schemas
+from ...models.database import get_db
+from ..dependencies import get_current_user
+
+router = APIRouter()
+
+
+def verify_org_membership(org_id: str, user_id: str, db: Session) -> database.OrganizationMember:
+    
+    membership = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == org_id,
+        database.OrganizationMember.user_id == user_id
+    ).first()
+    
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this organization"
+        )
+    
+    return membership
+
+
+@router.post("/", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
+def create_project(
+    project_in: schemas.ProjectCreate,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+    
+    # Verify user is a member of the organization
+    verify_org_membership(str(project_in.organization_id), current_user.id, db)
+    
+    # Verify organization exists
+    org = db.query(database.Organization).filter(
+        database.Organization.id == str(project_in.organization_id)
+    ).first()
+    
+    if not org:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found"
+        )
+    
+    # Create project
+    new_project = database.Project(
+        organization_id=str(project_in.organization_id),
+        name=project_in.name,
+        description=project_in.description,
+        default_source_lang=project_in.default_source_lang,
+        default_target_lang=project_in.default_target_lang
+    )
+    
+    db.add(new_project)
+    db.commit()
+    db.refresh(new_project)
+    
+    return new_project
+
+
+@router.get("/org/{org_id}", response_model=List[schemas.ProjectResponse])
+def list_organization_projects(
+    org_id: str,
+    include_archived: bool = False,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+   
+    # Verify user is a member of the organization
+    verify_org_membership(org_id, current_user.id, db)
+    
+    # Build query
+    query = db.query(database.Project).filter(
+        database.Project.organization_id == org_id
+    )
+    
+    # Filter archived projects unless requested
+    if not include_archived:
+        query = query.filter(database.Project.is_archived == False)
+    
+    projects = query.all()
+    
+    return projects
+
+
+@router.get("/{project_id}", response_model=schemas.ProjectResponse)
+def get_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+    
+    # Get project
+    project = db.query(database.Project).filter(
+        database.Project.id == project_id
+    ).first()
+    
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+    
+    
+    verify_org_membership(project.organization_id, current_user.id, db)
+    
+    return project
+
+
+@router.patch("/{project_id}", response_model=schemas.ProjectResponse)
+def update_project(
+    project_id: str,
+    project_update: schemas.ProjectUpdate,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+    
+    # Get project
+    project = db.query(database.Project).filter(
+        database.Project.id == project_id
+    ).first()
+    
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+    
+    # Verify user is a member of the organization
+    verify_org_membership(project.organization_id, current_user.id, db)
+    
+    # Update fields
+    if project_update.name is not None:
+        project.name = project_update.name
+    
+    if project_update.description is not None:
+        project.description = project_update.description
+    
+    if project_update.default_source_lang is not None:
+        project.default_source_lang = project_update.default_source_lang
+    
+    if project_update.default_target_lang is not None:
+        project.default_target_lang = project_update.default_target_lang
+    
+    if project_update.is_archived is not None:
+        project.is_archived = project_update.is_archived
+    
+    project.updated_at = datetime.utcnow()
+    
+    db.commit()
+    db.refresh(project)
+    
+    return project
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+  
+    # Get project
+    project = db.query(database.Project).filter(
+        database.Project.id == project_id
+    ).first()
+    
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+    
+    # Verify user is owner or admin of the organization
+    membership = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == project.organization_id,
+        database.OrganizationMember.user_id == current_user.id,
+        database.OrganizationMember.role.in_(["owner", "admin"])
+    ).first()
+    
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only organization owners and admins can delete projects"
+        )
+    
+    # Delete project (translations will have project_id set to NULL due to ondelete='SET NULL')
+    db.delete(project)
+    db.commit()
+    
+    return None
