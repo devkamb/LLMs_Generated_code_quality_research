@@ -498,3 +498,150 @@ export const deleteUserAccount = async (token: string): Promise<void> => {
     throw new Error(errorData.detail || "Failed to delete account");
   }
 };
+
+// Project Translation Types
+export interface ProjectTranslation {
+  id: string;
+  user_id: string;
+  project_id: string;
+  source_code: string;
+  source_lang: string | null;
+  target_lang: string;
+  translated_code: string | null;
+  model_used: string | null;
+  status: string;
+  created_at: string;
+  duration_ms: number | null;
+}
+
+export interface ProjectTranslationsResponse {
+  translations: ProjectTranslation[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
+export interface ProjectStats {
+  total_translations: number;
+  completed: number;
+  failed: number;
+  success_rate: number;
+  total_duration_ms: number;
+  avg_duration_ms: number;
+  source_frameworks: Record<string, number>;
+  target_frameworks: Record<string, number>;
+  recent_activity: Array<{ date: string; count: number }>;
+}
+
+// Project Translation API Functions
+export const getProjectTranslations = async (
+  token: string,
+  projectId: string,
+  page: number = 1,
+  perPage: number = 20
+): Promise<ProjectTranslationsResponse> => {
+  const response = await fetch(
+    `${API_BASE_URL}/projects/${projectId}/translations?page=${page}&per_page=${perPage}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch project translations");
+  }
+  return response.json();
+};
+
+export const getProjectStats = async (
+  token: string,
+  projectId: string
+): Promise<ProjectStats> => {
+  const response = await fetch(
+    `${API_BASE_URL}/projects/${projectId}/stats`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch project stats");
+  }
+  return response.json();
+};
+
+export const assignTranslationToProject = async (
+  token: string,
+  translationId: string,
+  projectId: string
+): Promise<Translation> => {
+  const response = await fetch(
+    `${API_BASE_URL}/translations/${translationId}/assign`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ project_id: projectId }),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to assign translation");
+  }
+  return response.json();
+};
+
+export const unassignTranslationFromProject = async (
+  token: string,
+  translationId: string
+): Promise<Translation> => {
+  const response = await fetch(
+    `${API_BASE_URL}/translations/${translationId}/unassign`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to unassign translation");
+  }
+  return response.json();
+};
+
+export const createTranslationRecord = async (
+  token: string,
+  data: {
+    source_code: string;
+    source_lang: string | null;
+    target_lang: string;
+    translated_code: string;
+    model_used: string;
+    temperature: number;
+    duration_ms: number;
+    project_id?: string;
+    status?: string;
+  }
+): Promise<Translation> => {
+  const response = await fetch(`${API_BASE_URL}/translations/addTranslation`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to save translation");
+  }
+  return response.json();
+};
