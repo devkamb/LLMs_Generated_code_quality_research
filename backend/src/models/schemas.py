@@ -228,6 +228,7 @@ class OrganizationCreate(AppBaseModel):
 class OrganizationUpdate(AppBaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     billing_email: Optional[EmailStr] = None
+    slug: Optional[str] = Field(None, min_length=1, max_length=255, pattern=r'^[a-z0-9-]+$')
 
 
 class OrganizationResponse(AppBaseModel):
@@ -249,7 +250,13 @@ class OrganizationMemberCreate(AppBaseModel):
     email: EmailStr
     role: str = Field(default="member", pattern=r'^(owner|admin|member)$')
 
+class UserBasic(AppBaseModel):
+    id: UUID
+    email: EmailStr
+    full_name: Optional[str] = None
 
+    class Config:
+        from_attributes = True
 class OrganizationMemberResponse(AppBaseModel):
     id: UUID
     organization_id: UUID
@@ -257,9 +264,19 @@ class OrganizationMemberResponse(AppBaseModel):
     role: str
     invited_at: datetime
     accepted_at: Optional[datetime]
+    user: Optional[UserBasic] = None
 
     class Config:
         from_attributes = True
+
+class MemberRoleUpdate(AppBaseModel):
+    """Schema for updating a member's role"""
+    role: str = Field(..., pattern=r'^(admin|member)$')
+
+
+class OwnershipTransfer(AppBaseModel):
+    """Schema for transferring organization ownership"""
+    new_owner_id: UUID
 
 # Project schemas
 class ProjectCreate(AppBaseModel):
@@ -288,6 +305,26 @@ class ProjectResponse(AppBaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+
+    class Config:
+        from_attributes = True
+        
+class InviteLinkCreate(AppBaseModel):
+    role: str = Field(default="member", pattern=r'^(admin|member)$')
+    max_uses: Optional[int] = Field(default=None, ge=1)
+    expires_in_days: Optional[int] = Field(default=7, ge=1, le=90)
+
+
+class InviteLinkResponse(AppBaseModel):
+    id: UUID
+    organization_id: UUID
+    code: str
+    created_by: UUID
+    role: str
+    max_uses: Optional[int]
+    uses: int
+    expires_at: Optional[datetime]
+    created_at: datetime
 
     class Config:
         from_attributes = True

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign } from "lucide-react";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2 } from "lucide-react";
 import Link from "next/link";
 import { translateCode, translateBatch, translateRepo, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
@@ -546,7 +546,7 @@ export default function Home() {
                 <p className="text-sm text-purple-300">Migrate your team's code with ease</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {rateLimitInfo && (
                 <div className="flex flex-col items-end gap-1 mr-4 px-4 py-2 bg-white/5 rounded-lg">
                   <div className={`px-3 py-1 rounded-full text-xs font-bold ${
@@ -596,6 +596,13 @@ export default function Home() {
               >
                 <History className="w-4 h-4" />
                 History
+              </Link>
+              <Link
+                href="/organizations"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <Building2 className="w-4 h-4" />
+                Organizations
               </Link>
               <button
                 onClick={handleLogout}

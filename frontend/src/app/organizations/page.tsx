@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
-import { 
-  Users, 
-  Plus, 
-  Settings, 
-  FolderOpen, 
-  Trash2, 
-  Crown, 
+import {
+  Users,
+  Plus,
+  Settings,
+  FolderOpen,
+  Trash2,
+  Crown,
   Calendar,
   Mail,
   Search,
@@ -35,7 +35,10 @@ interface Organization {
 interface OrganizationMember {
   id: string;
   user_id: string;
+  organization_id: string;
   role: string;
+  invited_at: string;
+  accepted_at: string | null;
 }
 
 export default function OrganizationsPage() {
@@ -71,17 +74,14 @@ export default function OrganizationsPage() {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      // Don't close if clicking inside a dropdown menu
       if (target.closest('[data-dropdown-menu]')) {
         return;
       }
-      // Don't close if clicking on a dropdown trigger (the toggle will handle it)
       if (target.closest('[data-dropdown-trigger]')) {
         return;
       }
       setActiveDropdown(null);
     };
-    // Use mousedown instead of click to capture before the button's onClick
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -91,13 +91,13 @@ export default function OrganizationsPage() {
       setIsLoading(false);
       return;
     }
-    
+
     setIsLoading(true);
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setOrganizations(data);
@@ -126,7 +126,7 @@ export default function OrganizationsPage() {
 
   const handleCreateOrg = async () => {
     if (!token) return;
-    
+
     if (user?.tier === 'free') {
       toast.error('Organizations require at least a Premium subscription');
       router.push('/pricing');
@@ -207,11 +207,31 @@ export default function OrganizationsPage() {
     }
   };
 
+
   const handleLeaveOrg = async (orgId: string) => {
     if (!token || !user) return;
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members/${user.id}`, {
+      // First, get members to find current user's membership ID
+      const membersResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (!membersResponse.ok) {
+        toast.error('Failed to fetch membership info');
+        return;
+      }
+
+      const members: OrganizationMember[] = await membersResponse.json();
+      const currentMember = members.find(m => m.user_id === user.id);
+
+      if (!currentMember) {
+        toast.error('You are not a member of this organization');
+        return;
+      }
+
+      // Now delete using the member ID
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members/${currentMember.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -280,13 +300,12 @@ export default function OrganizationsPage() {
             </div>
             <div className="flex items-center gap-3">
               {/* Tier Badge */}
-              <div className={`px-3 py-1 rounded-full text-xs font-bold ${
-                user?.tier === 'pro' 
+              <div className={`px-3 py-1 rounded-full text-xs font-bold ${user?.tier === 'pro'
                   ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white'
                   : user?.tier === 'premium'
-                  ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white'
-                  : 'bg-gray-600 text-gray-200'
-              }`}>
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white'
+                    : 'bg-gray-600 text-gray-200'
+                }`}>
                 {user?.tier === 'pro' ? '💎 PRO' : user?.tier === 'premium' ? '⭐ PREMIUM' : '🆓 FREE'}
               </div>
             </div>
@@ -308,15 +327,14 @@ export default function OrganizationsPage() {
               className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 text-white placeholder:text-white/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
-          
+
           {/* Create Button */}
           <button
             onClick={() => canCreateOrg ? setShowCreateModal(true) : router.push('/pricing')}
-            className={`px-6 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all ${
-              canCreateOrg
+            className={`px-6 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all ${canCreateOrg
                 ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg hover:shadow-purple-500/25'
                 : 'bg-gray-500/50 text-gray-300 cursor-not-allowed'
-            }`}
+              }`}
           >
             <Plus className="w-5 h-5" />
             {canCreateOrg ? 'Create Organization' : '🔒 Premium Required'}
@@ -372,7 +390,7 @@ export default function OrganizationsPage() {
               {searchQuery ? 'No Organizations Found' : 'No Organizations Yet'}
             </h3>
             <p className="text-white/60 mb-6">
-              {searchQuery 
+              {searchQuery
                 ? 'Try adjusting your search query'
                 : 'Create your first organization to start collaborating with your team'
               }
@@ -405,7 +423,7 @@ export default function OrganizationsPage() {
                       activeDropdown={activeDropdown}
                       setActiveDropdown={setActiveDropdown}
                       onDelete={() => setShowDeleteModal(org.id)}
-                      onLeave={() => {}}
+                      onLeave={() => { }}
                     />
                   ))}
                 </div>
@@ -427,7 +445,7 @@ export default function OrganizationsPage() {
                       isOwner={false}
                       activeDropdown={activeDropdown}
                       setActiveDropdown={setActiveDropdown}
-                      onDelete={() => {}}
+                      onDelete={() => { }}
                       onLeave={() => handleLeaveOrg(org.id)}
                     />
                   ))}
@@ -447,7 +465,7 @@ export default function OrganizationsPage() {
                 </div>
                 <h2 className="text-2xl font-bold text-white">Create Organization</h2>
               </div>
-              
+
               <div className="space-y-4">
                 <div>
                   <label className="text-white text-sm mb-2 block font-medium">
@@ -464,7 +482,7 @@ export default function OrganizationsPage() {
                     placeholder="Acme Inc"
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-white text-sm mb-2 block font-medium">
                     Slug (URL) <span className="text-red-400">*</span>
@@ -541,7 +559,7 @@ export default function OrganizationsPage() {
                 </div>
                 <h2 className="text-2xl font-bold text-white">Delete Org</h2>
               </div>
-              
+
               <p className="text-white/70 mb-6">
                 Are you sure you want to delete this organization? This action cannot be undone and will permanently delete all projects and data associated with it.
               </p>
@@ -589,13 +607,13 @@ interface OrganizationCardProps {
   onLeave: () => void;
 }
 
-function OrganizationCard({ 
-  org, 
-  isOwner, 
-  activeDropdown, 
-  setActiveDropdown, 
-  onDelete, 
-  onLeave 
+function OrganizationCard({
+  org,
+  isOwner,
+  activeDropdown,
+  setActiveDropdown,
+  onDelete,
+  onLeave
 }: OrganizationCardProps) {
   const handleToggleDropdown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -616,7 +634,7 @@ function OrganizationCard({
             <p className="text-white/60 text-sm">@{org.slug}</p>
           </div>
         </div>
-        
+
         {/* Dropdown Menu */}
         <div className="relative">
           <button
@@ -626,9 +644,9 @@ function OrganizationCard({
           >
             <MoreVertical className="w-5 h-5 text-white/60 hover:text-white" />
           </button>
-          
+
           {activeDropdown === org.id && (
-            <div 
+            <div
               data-dropdown-menu
               className="absolute right-0 top-full mt-1 w-48 bg-slate-800 border border-white/10 rounded-lg shadow-xl z-50 overflow-hidden"
             >
@@ -660,7 +678,7 @@ function OrganizationCard({
                   className="w-full flex items-center gap-2 px-4 py-3 text-yellow-400 hover:bg-yellow-500/10 transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
-                  Leave Organization
+                  Leave Org
                 </button>
               )}
             </div>

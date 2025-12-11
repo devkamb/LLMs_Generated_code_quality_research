@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { FolderOpen, Plus, Settings, Trash2, Archive, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -26,6 +27,12 @@ interface Organization {
   owner_id: string;
 }
 
+interface Member {
+  id: string;
+  user_id: string;
+  role: 'owner' | 'admin' | 'member';
+}
+
 export default function ProjectsPage() {
   const router = useRouter();
   const params = useParams();
@@ -33,11 +40,25 @@ export default function ProjectsPage() {
   const { isAuthenticated, token, user } = useAppStore();
   const toast = useToast();
   
+  const toastRef = useRef(toast);
+  
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
+  
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [userMembership, setUserMembership] = useState<Member | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [hasCheckedAuth, setHasCheckedAuth] = useState(false);
+  
+  // Delete confirmation state
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
+  const hasFetchedRef = useRef(false);
   
   // Form state
   const [newProjectName, setNewProjectName] = useState('');
@@ -56,8 +77,7 @@ export default function ProjectsPage() {
 
     return () => clearTimeout(timer);
   }, [isAuthenticated, router]);
-
-  // Fetch organization details
+  
   const fetchOrganization = useCallback(async () => {
     if (!token || !orgId) return;
 
@@ -70,14 +90,33 @@ export default function ProjectsPage() {
         const data = await response.json();
         setOrganization(data);
       } else if (response.status === 403) {
-        toast.error('You are not a member of this organization');
+        toastRef.current.error('You are not a member of this organization');
         router.push('/organizations');
       }
     } catch (error) {
       console.error('Failed to fetch organization:', error);
-      toast.error('Failed to load organization');
+      toastRef.current.error('Failed to load organization');
     }
-  }, [token, orgId, router, toast]);
+  }, [token, orgId, router]); 
+
+  // Fetch current user's membership
+  const fetchUserMembership = useCallback(async () => {
+    if (!token || !orgId || !user?.id) return;
+
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const members: Member[] = await response.json();
+        const currentUserMembership = members.find(m => m.user_id === user.id);
+        setUserMembership(currentUserMembership || null);
+      }
+    } catch (error) {
+      console.error('Failed to fetch membership:', error);
+    }
+  }, [token, orgId, user?.id]);
 
   // Fetch projects
   const fetchProjects = useCallback(async () => {
@@ -97,19 +136,21 @@ export default function ProjectsPage() {
       }
     } catch (error) {
       console.error('Failed to fetch projects:', error);
-      toast.error('Failed to load projects');
+      toastRef.current.error('Failed to load projects');
     } finally {
       setIsLoading(false);
     }
-  }, [token, orgId, router, toast]);
+  }, [token, orgId, router]);  
 
   // Load data when authenticated
   useEffect(() => {
-    if (isAuthenticated && token && orgId) {
+    if (hasCheckedAuth && isAuthenticated && token && orgId && !hasFetchedRef.current) {
+      hasFetchedRef.current = true;
       fetchOrganization();
+      fetchUserMembership();
       fetchProjects();
     }
-  }, [isAuthenticated, token, orgId, fetchOrganization, fetchProjects]);
+  }, [hasCheckedAuth, isAuthenticated, token, orgId, fetchOrganization, fetchUserMembership, fetchProjects]);
 
   // Handle create project
   const handleCreateProject = async () => {
@@ -137,13 +178,13 @@ export default function ProjectsPage() {
       });
 
       if (response.ok) {
-        toast.success('Project created successfully!');
         setShowCreateModal(false);
         setNewProjectName('');
         setNewProjectDescription('');
         setNewProjectSourceLang('');
         setNewProjectTargetLang('');
-        fetchProjects();
+        await fetchProjects();  
+        toast.success('Project created successfully!');  
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to create project');
@@ -153,34 +194,42 @@ export default function ProjectsPage() {
     }
   };
 
-  // Handle delete project
-  const handleDeleteProject = async (projectId: string, projectName: string) => {
-    if (!confirm(`Are you sure you want to delete "${projectName}"? This action cannot be undone.`)) {
-      return;
-    }
+  // Handle delete project 
+  const handleDeleteProject = (projectId: string, projectName: string) => {
+    setProjectToDelete({ id: projectId, name: projectName });
+    setDeleteConfirmOpen(true);
+  };
 
-    if (!token) return;
+  // Handle confirmed deletion
+  const handleDeleteConfirm = async () => {
+    if (!token || !projectToDelete) return;
 
+    setIsDeleting(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${projectToDelete.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok || response.status === 204) {
         toast.success('Project deleted successfully');
-        fetchProjects();
+        setDeleteConfirmOpen(false);
+        setProjectToDelete(null);
+        await fetchProjects();
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to delete project');
       }
     } catch (error) {
       toast.error('Failed to delete project');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  const canCreateProject = organization?.owner_id === user?.id || user?.tier !== 'free';
   const isOwner = organization?.owner_id === user?.id;
+  const isAdmin = userMembership?.role === 'admin' || isOwner;
+  const canCreateProject = isOwner || (isAdmin && user?.tier !== 'free');
 
   if (!hasCheckedAuth || !isAuthenticated) {
     return null;
@@ -376,6 +425,22 @@ export default function ProjectsPage() {
           </div>
         )}
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={() => {
+          setDeleteConfirmOpen(false);
+          setProjectToDelete(null);
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Project"
+        message={`Are you sure you want to delete "${projectToDelete?.name}"? This action cannot be undone and will remove all associated data.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDestructive={true}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }
