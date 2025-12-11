@@ -4,7 +4,7 @@ Rate limiting utilities for user tiers
 from datetime import datetime, timedelta
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from ..models.database import User
+from ..models.database import User, Project, Organization
 from typing import Literal
 
 ResourceType = Literal["file", "folder", "repo"]
@@ -169,3 +169,42 @@ def get_rate_limit_info(user: User) -> dict:
             "enabled": repo_limit is None or repo_limit > 0
         }
     }
+
+
+def get_billing_user_for_project(project_id: str, db) -> User:
+    """
+    Get the user whose rate limits should be checked for a project.
+    Returns the organization owner.
+    """
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        return None
+    
+    org = db.query(Organization).filter(Organization.id == project.organization_id).first()
+    if not org:
+        return None
+    
+    owner = db.query(User).filter(User.id == org.owner_id).first()
+    return owner
+
+
+def check_and_update_rate_limit_for_project(
+    current_user: User, 
+    project_id: str, 
+    db, 
+    resource_type: ResourceType = "file"
+) -> None:
+    """
+    Check and update rate limit for project-based translations.
+    Uses the organization owner's rate limits.
+    """
+    # Get the billing user (org owner)
+    billing_user = get_billing_user_for_project(project_id, db)
+    
+    if not billing_user:
+        # Fall back to current user if project not found
+        check_and_update_rate_limit(current_user, db, resource_type)
+        return
+    
+    # Use org owner's rate limits
+    check_and_update_rate_limit(billing_user, db, resource_type)

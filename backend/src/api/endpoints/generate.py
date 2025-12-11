@@ -16,7 +16,7 @@ from ...models import schemas
 from ...models.database import get_db, Translation
 from ..dependencies import get_current_user
 from ... import models
-from ...core.rate_limit import check_and_update_rate_limit
+from ...core.rate_limit import check_and_update_rate_limit, check_and_update_rate_limit_for_project
 
 router = APIRouter()
 
@@ -104,8 +104,13 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
-        # Check rate limit before processing (single file translation)
-        check_and_update_rate_limit(current_user, db, resource_type="file")
+        
+        project_id = request.params.get("project_id") if request.params else None
+        
+        if project_id:
+            check_and_update_rate_limit_for_project(current_user, project_id, db, "file")
+        else:
+            check_and_update_rate_limit(current_user, db, "file")
         
         # Validate framework
         if not request.target_framework:
@@ -133,11 +138,11 @@ def generate_code(
         # Get target config for model info
         target_config = get_framework_config(request.target_framework)
         
-        # Save translation to database
         translation = Translation(
             id=str(uuid.uuid4()),
             user_id=current_user.id,
-            batch_id=None,  # Single translation, not part of a batch
+            project_id=project_id,  
+            batch_id=None,
             source_code=request.code,
             source_lang=request.source_framework,
             target_lang=request.target_framework,
@@ -146,7 +151,7 @@ def generate_code(
             temperature=target_config["temperature"],
             duration_ms=duration_ms,
             status="completed",
-            params={"single": True},
+            params={"single": True, "project_id": project_id} if project_id else {"single": True},
             created_at=datetime.utcnow()
         )
         db.add(translation)

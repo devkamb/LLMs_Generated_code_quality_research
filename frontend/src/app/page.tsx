@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link"; 
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2 } from "lucide-react";
-import Link from "next/link";
-import { translateCode, translateBatch, translateRepo, getRateLimitInfo, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2, FolderOpen } from "lucide-react";import { translateCode, translateBatch, translateRepo, getRateLimitInfo, createTranslationRecord, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
@@ -15,8 +14,17 @@ import FileUploadButton from "@/components/FileUploadButton";
 import FileTreeView, { FileNode } from "@/components/FileTreeView";
 import { Badge } from "@/components/ui/badge";
 
+interface ProjectContext {
+  projectId: string;
+  orgId: string;
+  projectName?: string;
+  defaultSourceLang?: string;
+  defaultTargetLang?: string;
+}
+
 export default function Home() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isAuthenticated, logout, token } = useAppStore();
   const toast = useToast();
   const [sourceCode, setSourceCode] = useState("");
@@ -31,6 +39,9 @@ export default function Home() {
   const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [repoUrl, setRepoUrl] = useState<string>('');
+
+  // Project context state
+  const [projectContext, setProjectContext] = useState<ProjectContext | null>(null);
 
   // Auto-detect framework when code is pasted
   useEffect(() => {
@@ -57,6 +68,41 @@ export default function Home() {
         .catch(console.error);
     }
   }, [isAuthenticated, token]);
+
+  // Load project context from URL or sessionStorage
+  useEffect(() => {
+    const projectIdFromUrl = searchParams.get('project');
+    
+    if (projectIdFromUrl) {
+      // Try to get full context from sessionStorage
+      const storedContext = sessionStorage.getItem('translationContext');
+      if (storedContext) {
+        try {
+          const context = JSON.parse(storedContext);
+          if (context.projectId === projectIdFromUrl) {
+            setProjectContext(context);
+            // Set default frameworks if available
+            if (context.defaultSourceLang) {
+              setSourceLang(context.defaultSourceLang);
+            }
+            return;
+          }
+        } catch (e) {
+          console.error('Failed to parse project context:', e);
+        }
+      }
+      // Just use project ID if no full context
+      setProjectContext({ projectId: projectIdFromUrl, orgId: '' });
+    }
+  }, [searchParams]);
+
+  // Clear project context
+  const handleClearProjectContext = () => {
+    setProjectContext(null);
+    sessionStorage.removeItem('translationContext');
+    // Remove project param from URL
+    router.replace('/');
+  };
 
   const frameworkMappings = [
     { value: "pytorch", sourceLabel: "PyTorch", targetLabel: "JAX", targetValue: "jax", language: "Python", extensions: ['.py'] },
@@ -196,18 +242,40 @@ export default function Home() {
       const result = await translateCode(
         {
           code: sourceCode,
-          source_framework: currentMapping.value,
+          source_framework: sourceLang === '—' ? null : sourceLang,
           target_framework: currentMapping.targetValue,
         },
         token
       );
-      
+
+      // If translating for a project, save translation with project_id
+      if (projectContext?.projectId && result.generated_code) {
+        try {
+          await createTranslationRecord(token, {
+            source_code: sourceCode,
+            source_lang: sourceLang === '—' ? null : sourceLang,
+            target_lang: currentMapping.targetValue,
+            translated_code: result.generated_code,
+            model_used: result.model,
+            temperature: result.temperature,
+            duration_ms: 0, // Duration is tracked server-side
+            project_id: projectContext.projectId,
+            status: 'completed'
+          });
+          toast.success(`Translation saved to project "${projectContext.projectName || 'Project'}"`);
+        } catch (saveError) {
+          console.error('Failed to save translation to project:', saveError);
+          // Still show the result even if saving fails
+        }
+      }
+
       setTranslationResult(result);
       setLastError(null);
     } catch (error) {
       console.error("Translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
       setLastError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -616,8 +684,40 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-1 container mx-auto px-4 py-8">
+        {/* Project Context Banner */}
+        {projectContext && (
+          <div className="mb-6 backdrop-blur-sm bg-purple-500/20 border border-purple-500/30 rounded-xl p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FolderOpen className="w-5 h-5 text-purple-400" />
+                <div>
+                  <p className="text-white font-medium">
+                    Translating for: <span className="text-purple-300">{projectContext.projectName || 'Project'}</span>
+                  </p>
+                  <p className="text-white/60 text-sm">
+                    Translations will be saved to this project
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/organizations/${projectContext.orgId}/projects/${projectContext.projectId}`}
+                  className="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 text-sm"
+                >
+                  View Project
+                </Link>
+                <button
+                  onClick={handleClearProjectContext}
+                  className="px-4 py-2 bg-white/5 text-white/60 rounded-lg hover:bg-white/10 text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {!translationResult && !batchResults ? (
           <>
             {/* Upload Mode Selector */}

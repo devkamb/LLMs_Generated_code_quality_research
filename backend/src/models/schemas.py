@@ -104,10 +104,26 @@ class TranslationCreate(AppBaseModel):
     cyclomatic_complexity: Optional[int] = None
     readability_score: Optional[str] = None
 
+class TranslationAssign(AppBaseModel):
+    """Schema for assigning a translation to a project"""
+    project_id: str
+
+class ProjectStats(AppBaseModel):
+    """Statistics for a project"""
+    total_translations: int
+    completed: int
+    failed: int
+    success_rate: float
+    total_duration_ms: int
+    avg_duration_ms: float
+    frameworks_used: Dict[str, int]
+    recent_activity: List[Dict[str, Any]]
+
 class GenerationRequest(BaseModel):
     code: str
     target_framework: str
     source_framework: Optional[str] = None
+    params: Optional[Dict[str, Any]] = None
 
 class GenerationResponse(BaseModel):
     generated_code: str
