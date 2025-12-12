@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link"; 
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2, FolderOpen } from "lucide-react";import { translateCode, translateBatch, translateRepo, getRateLimitInfo, createTranslationRecord, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2, FolderOpen } from "lucide-react";import { translateCode, translateBatch, translateRepo, getRateLimitInfo, createTranslationRecord, sendTranslationEmail, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
@@ -271,11 +271,25 @@ export default function Home() {
 
       setTranslationResult(result);
       setLastError(null);
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        sourceLang === '—' ? null : sourceLang,
+        currentMapping.targetValue,
+        true
+      );
     } catch (error) {
       console.error("Translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
       setLastError(errorMessage);
       toast.error(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        sourceLang === '—' ? null : sourceLang,
+        currentMapping.targetValue,
+        false
+      );
     } finally {
       setIsLoading(false);
     }
@@ -533,10 +547,26 @@ export default function Home() {
 
       setBatchResults(result);
       setLastError(null);
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        result.successful > 0,
+        result.total_files
+      );
     } catch (error) {
       console.error("Batch translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Batch translation failed. Please try again.";
       setLastError(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        false,
+        selectedFiles.length
+      );
     } finally {
       setIsLoading(false);
     }
@@ -581,13 +611,68 @@ export default function Home() {
       });
       setLastError(null);
       toast.success(`Successfully translated ${result.successful} files from repository`);
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        result.successful > 0,
+        result.total_files
+      );
     } catch (error) {
       console.error("Repository translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Repository translation failed. Please try again.";
       setLastError(errorMessage);
       toast.error(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        false
+      );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Helper function to check if email notifications are enabled
+  const shouldSendEmail = (): boolean => {
+    try {
+      const saved = localStorage.getItem('notification-preferences');
+      if (saved) {
+        const prefs = JSON.parse(saved);
+        return prefs.emailOnComplete === true;
+      }
+    } catch (e) {
+      console.error('Failed to check notification preferences');
+    }
+    return false;
+  };
+
+  // Helper function to send email notification
+  const sendEmailNotification = async (
+    sourceFramework: string | null,
+    targetFramework: string,
+    success: boolean,
+    fileCount?: number
+  ) => {
+    if (!shouldSendEmail() || !token) return;
+    
+    const user = useAppStore.getState().user;
+    if (!user?.email) return;
+
+    try {
+      await sendTranslationEmail(token, {
+        user_email: user.email,
+        source_framework: sourceFramework,
+        target_framework: targetFramework,
+        success,
+        file_count: fileCount,
+      });
+    } catch (error) {
+      // Email sending is non-critical, just log the error
+      console.error('Failed to send email notification:', error);
     }
   };
 

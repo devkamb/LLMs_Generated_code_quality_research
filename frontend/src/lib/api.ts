@@ -499,6 +499,32 @@ export const deleteUserAccount = async (token: string): Promise<void> => {
   }
 };
 
+export interface SendTranslationEmailRequest {
+  user_email: string;
+  source_framework: string | null;
+  target_framework: string;
+  success: boolean;
+  file_count?: number;
+}
+
+export const sendTranslationEmail = async (token: string, emailData: SendTranslationEmailRequest): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/notifications/translation-complete`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify(emailData),
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    // Don't throw error - email notification is non-critical
+    console.error("Failed to send notification email:", errorData.detail || "Unknown error");
+  }
+};
+
 // Project Translation Types
 export interface ProjectTranslation {
   id: string;

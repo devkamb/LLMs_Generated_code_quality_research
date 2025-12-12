@@ -27,7 +27,6 @@ export default function ProfilePage() {
   const [notifications, setNotifications] = useState({
     emailOnComplete: false,
     weeklyRummary: true,
-    productUpdates: true,
   });
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -107,7 +106,12 @@ export default function ProfilePage() {
     const saved = localStorage.getItem('notification-preferences');
     if (saved) {
       try {
-        setNotifications(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        // Ensure we only use valid keys
+        setNotifications({
+          emailOnComplete: parsed.emailOnComplete || false,
+          weeklyRummary: parsed.weeklyRummary !== undefined ? parsed.weeklyRummary : true,
+        });
       } catch (e) {
         console.error('Failed to load notification preferences');
       }
@@ -521,15 +525,6 @@ export default function ProfilePage() {
                       className="w-5 h-5 accent-purple-500 cursor-pointer"
                       checked={notifications.weeklyRummary}
                       onChange={() => handleNotificationChange('weeklyRummary')}
-                    />
-                  </label>
-                  <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
-                    <span className="text-white/80">Product updates and announcements</span>
-                    <input
-                      type="checkbox"
-                      className="w-5 h-5 accent-purple-500 cursor-pointer"
-                      checked={notifications.productUpdates}
-                      onChange={() => handleNotificationChange('productUpdates')}
                     />
                   </label>
                 </div>
