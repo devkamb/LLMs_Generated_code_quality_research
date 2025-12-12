@@ -4,8 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { updateUserProfile, getTranslationStats, type TranslationStats } from "@/lib/api";
-import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X, Trash2, AlertTriangle, Shield, Bell } from "lucide-react";
+import { updateUserProfile, getTranslationStats, getTranslationHistory, type TranslationStats } from "@/lib/api";
+import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X, Trash2, AlertTriangle, Shield, Bell, Download } from "lucide-react";
 import Link from "next/link";
 import { getLLMInfo } from "@/lib/llm-info";
 
@@ -22,6 +22,14 @@ export default function ProfilePage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  
+  // Notification settings
+  const [notifications, setNotifications] = useState({
+    emailOnComplete: false,
+    weeklyRummary: true,
+    productUpdates: true,
+  });
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const loadStats = useCallback(async () => {
     if (!token) return;
@@ -91,6 +99,98 @@ export default function ProfilePage() {
       toast.error(error instanceof Error ? error.message : "Failed to delete account");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  // Load notification preferences from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('notification-preferences');
+    if (saved) {
+      try {
+        setNotifications(JSON.parse(saved));
+      } catch (e) {
+        console.error('Failed to load notification preferences');
+      }
+    }
+  }, []);
+
+  // Save notification preferences
+  const handleNotificationChange = (key: keyof typeof notifications) => {
+    const updated = { ...notifications, [key]: !notifications[key] };
+    setNotifications(updated);
+    localStorage.setItem('notification-preferences', JSON.stringify(updated));
+    toast.success("Notification preferences updated");
+    
+    // TODO: Send to backend API
+    // if (token) {
+    //   updateNotificationPreferences(token, updated);
+    // }
+  };
+
+  // Download user data
+  const handleDownloadData = async () => {
+    if (!user || !token) return;
+    
+    setIsDownloading(true);
+    try {
+      // Fetch all translations (we'll get them in batches)
+      let allTranslations: any[] = [];
+      let page = 1;
+      let hasMore = true;
+      const perPage = 100; // Fetch 100 at a time
+      
+      while (hasMore) {
+        const historyData = await getTranslationHistory(token, page, perPage);
+        allTranslations = [...allTranslations, ...historyData.translations];
+        hasMore = historyData.translations.length === perPage;
+        page++;
+      }
+
+      // Gather all user data
+      const userData = {
+        profile: {
+          email: user.email,
+          full_name: user.full_name,
+          tier: user.tier,
+          created_at: user.created_at,
+          updated_at: user.updated_at,
+        },
+        statistics: stats,
+        notification_preferences: notifications,
+        translations: allTranslations.map(t => ({
+          id: t.id,
+          source_language: t.source_lang,
+          target_language: t.target_lang,
+          status: t.status,
+          created_at: t.created_at,
+          duration_ms: t.duration_ms,
+          model_used: t.model_used,
+          batch_id: t.batch_id,
+          run_id: t.run_id,
+          source_code: t.source_code,
+          translated_code: t.translated_code,
+        })),
+        total_translations: allTranslations.length,
+        exported_at: new Date().toISOString(),
+      };
+
+      // Create and download JSON file
+      const blob = new Blob([JSON.stringify(userData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `code-translator-data-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast.success(`Data downloaded successfully (${allTranslations.length} translations)`);
+    } catch (error) {
+      toast.error("Failed to download data");
+      console.error(error);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -409,24 +509,27 @@ export default function ProfilePage() {
                     <span className="text-white/80">Email notifications for completed translations</span>
                     <input
                       type="checkbox"
-                      className="w-5 h-5 accent-purple-500"
-                      defaultChecked={false}
+                      className="w-5 h-5 accent-purple-500 cursor-pointer"
+                      checked={notifications.emailOnComplete}
+                      onChange={() => handleNotificationChange('emailOnComplete')}
                     />
                   </label>
                   <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
                     <span className="text-white/80">Weekly usage summary</span>
                     <input
                       type="checkbox"
-                      className="w-5 h-5 accent-purple-500"
-                      defaultChecked={true}
+                      className="w-5 h-5 accent-purple-500 cursor-pointer"
+                      checked={notifications.weeklyRummary}
+                      onChange={() => handleNotificationChange('weeklyRummary')}
                     />
                   </label>
                   <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
                     <span className="text-white/80">Product updates and announcements</span>
                     <input
                       type="checkbox"
-                      className="w-5 h-5 accent-purple-500"
-                      defaultChecked={true}
+                      className="w-5 h-5 accent-purple-500 cursor-pointer"
+                      checked={notifications.productUpdates}
+                      onChange={() => handleNotificationChange('productUpdates')}
                     />
                   </label>
                 </div>
@@ -439,10 +542,16 @@ export default function ProfilePage() {
                   <h3 className="text-lg font-bold text-white">Privacy & Data</h3>
                 </div>
                 <div className="space-y-4">
-                  <button className="w-full text-left p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-colors">
+                  <button 
+                    onClick={handleDownloadData}
+                    disabled={isDownloading}
+                    className="w-full text-left p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
                     <div className="flex items-center justify-between">
-                      <span className="text-white/80">Download my data</span>
-                      <ArrowLeft className="w-4 h-4 text-white/60 rotate-180" />
+                      <span className="text-white/80">
+                        {isDownloading ? 'Preparing download...' : 'Download my data'}
+                      </span>
+                      <Download className={`w-4 h-4 text-white/60 ${isDownloading ? 'animate-pulse' : ''}`} />
                     </div>
                     <p className="text-sm text-white/50 mt-1">Export all your translations and account data</p>
                   </button>
