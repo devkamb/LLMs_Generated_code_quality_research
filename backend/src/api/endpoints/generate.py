@@ -104,8 +104,7 @@ def generate_code(
     Generate code from one framework to another using OpenAI API
     """
     try:
-        
-        project_id = request.params.get("project_id") if request.params else None
+        project_id = request.project_id
         
         if project_id:
             check_and_update_rate_limit_for_project(current_user, project_id, db, "file")
@@ -226,7 +225,7 @@ def generate_batch(
                     translation = Translation(
                         id=str(uuid.uuid4()),
                         user_id=current_user.id,
-                        project_id=None,
+                        project_id=request.project_id,
                         batch_id=batch_id,
                         source_code=file_item.content or "",
                         source_lang=request.source_framework,

@@ -244,29 +244,12 @@ export default function Home() {
           code: sourceCode,
           source_framework: sourceLang === '—' ? null : sourceLang,
           target_framework: currentMapping.targetValue,
+          project_id: projectContext?.projectId || undefined,
         },
         token
       );
-
-      // If translating for a project, save translation with project_id
-      if (projectContext?.projectId && result.generated_code) {
-        try {
-          await createTranslationRecord(token, {
-            source_code: sourceCode,
-            source_lang: sourceLang === '—' ? null : sourceLang,
-            target_lang: currentMapping.targetValue,
-            translated_code: result.generated_code,
-            model_used: result.model,
-            temperature: result.temperature,
-            duration_ms: 0, // Duration is tracked server-side
-            project_id: projectContext.projectId,
-            status: 'completed'
-          });
-          toast.success(`Translation saved to project "${projectContext.projectName || 'Project'}"`);
-        } catch (saveError) {
-          console.error('Failed to save translation to project:', saveError);
-          // Still show the result even if saving fails
-        }
+      if (projectContext?.projectId) {
+        toast.success(`Translation saved to project "${projectContext.projectName || 'Project'}"`);
       }
 
       setTranslationResult(result);
@@ -527,6 +510,7 @@ export default function Home() {
           files: fileItems,
           target_framework: currentMapping.targetValue,
           source_framework: currentMapping.value,
+          project_id: projectContext?.projectId,
         },
         token
       );
@@ -566,6 +550,7 @@ export default function Home() {
           repo_url: repoUrl,
           target_framework: currentMapping.targetValue,
           source_framework: currentMapping.value,
+          project_id: projectContext?.projectId,
         },
         token
       );
