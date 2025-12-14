@@ -15,8 +15,6 @@ COPY package*.json ./
 # Install all dependencies (including dev dependencies needed for build)
 RUN npm install
 
-RUN export NEXT_PUBLIC_API_URL="https://code-translation-api-283805296028.us-central1.run.app/api/v1"
-
 # Copy the rest of the application code
 COPY . .
 

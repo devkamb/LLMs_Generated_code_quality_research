@@ -40,7 +40,7 @@ export default function JoinOrganizationPage() {
     setIsLoading(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'https://code-translation-api-283805296028.us-central1.run.app/api/v1'}/organizations/join/${code}/info`,
+        `${'https://code-translation-api-283805296028.us-central1.run.app/api/v1'}/organizations/join/${code}/info`,
         {
           headers: { Authorization: `Bearer ${token}` }
         }
@@ -72,7 +72,7 @@ export default function JoinOrganizationPage() {
     setIsJoining(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'https://code-translation-api-283805296028.us-central1.run.app/api/v1'}/organizations/join/${code}`,
+        `${'https://code-translation-api-283805296028.us-central1.run.app/api/v1'}/organizations/join/${code}`,
         {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` }
