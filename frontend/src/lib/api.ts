@@ -161,7 +161,19 @@ export const translateRepo = async (req: RepoUploadRequest, token: string): Prom
   );
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || "Failed to translate repository");
+    
+    // Handle structured error response
+    if (errorData.detail) {
+      if (typeof errorData.detail === 'object') {
+        // Extract message from structured error
+        const message = errorData.detail.message || errorData.detail.error || 'Failed to translate repository';
+        throw new Error(message);
+      } else if (typeof errorData.detail === 'string') {
+        throw new Error(errorData.detail);
+      }
+    }
+    
+    throw new Error("Failed to translate repository");
   }
   return response.json();
 };

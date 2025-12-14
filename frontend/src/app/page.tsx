@@ -563,6 +563,18 @@ export default function Home() {
       return;
     }
 
+    // Basic URL validation
+    try {
+      const url = new URL(repoUrl);
+      if (!['github.com', 'gitlab.com'].includes(url.hostname)) {
+        setValidationError("Only GitHub and GitLab repositories are supported");
+        return;
+      }
+    } catch (e) {
+      setValidationError("Please enter a valid repository URL");
+      return;
+    }
+
     if (!token) {
       toast.error("Please log in to translate code");
       router.push("/login");
@@ -595,7 +607,12 @@ export default function Home() {
         source_framework: result.source_framework,
       });
       setLastError(null);
-      toast.success(`Successfully translated ${result.successful} files from repository`);
+      
+      if (result.successful > 0) {
+        toast.success(`Successfully translated ${result.successful} of ${result.total_files} files from repository`);
+      } else {
+        toast.error(`Failed to translate files from repository`);
+      }
 
       // Send email notification if enabled
       await sendEmailNotification(
@@ -606,7 +623,23 @@ export default function Home() {
       );
     } catch (error) {
       console.error("Repository translation error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Repository translation failed. Please try again.";
+      let errorMessage = "Repository translation failed. Please try again.";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+        
+        // Provide helpful error messages for common issues
+        if (errorMessage.includes('rate limit') || errorMessage.includes('limit reached')) {
+          errorMessage = `${errorMessage} You've reached your daily limit for repository translations.`;
+        } else if (errorMessage.includes('not found') || errorMessage.includes('404')) {
+          errorMessage = "Repository not found or is private. Please check the URL and ensure the repository is public.";
+        } else if (errorMessage.includes('timeout')) {
+          errorMessage = "Repository clone timed out. The repository may be too large or the connection is slow.";
+        } else if (errorMessage.includes('No code files found')) {
+          errorMessage = `No ${currentMapping.language} files (${currentMapping.extensions.join(', ')}) found in the repository.`;
+        }
+      }
+      
       setLastError(errorMessage);
       toast.error(errorMessage);
 
