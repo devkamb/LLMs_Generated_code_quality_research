@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
@@ -29,7 +29,7 @@ import InvitesTab from './components/InvitesTab';
 import DangerZoneTab from './components/DangerZoneTab';
 import TransferOwnershipModal from './components/TransferOwnershipModal';
 
-export default function OrganizationSettingsPage() {
+function OrganizationSettingsContent() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -329,11 +329,7 @@ export default function OrganizationSettingsPage() {
   );
 
   if (!hasCheckedAuth || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
-      </div>
-    );
+    return null;
   }
 
   if (!isAuthenticated || !token || !organization) return null;
@@ -508,5 +504,18 @@ export default function OrganizationSettingsPage() {
         onTransfer={handleTransferOwnership}
       />
     </div>
+  );
+}
+
+// Main export with Suspense
+export default function OrganizationSettingsPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <OrganizationSettingsContent />
+    </Suspense>
   );
 }

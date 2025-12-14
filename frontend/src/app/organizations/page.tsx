@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-export default function OrganizationsPage() {
+function OrganizationsContent() {
   const router = useRouter();
   const { isAuthenticated, token, user, logout } = useAppStore();
   const toast = useToast();
@@ -664,5 +664,18 @@ function OrganizationCard({
         )}
       </div>
     </div>
+  );
+}
+
+// Main export with Suspense
+export default function OrganizationsPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <OrganizationsContent />
+    </Suspense>
   );
 }

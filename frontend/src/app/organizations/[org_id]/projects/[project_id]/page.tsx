@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
@@ -36,7 +36,9 @@ import {
 import Link from 'next/link';
 import CodeBlock from '@/components/CodeBlock';
 
-export default function ProjectDetailPage() {
+
+// Extract main component
+function ProjectDetailContent() {
   const router = useRouter();
   const params = useParams();
   const orgId = params.org_id as string;
@@ -699,5 +701,18 @@ export default function ProjectDetailPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// Main export with Suspense
+export default function ProjectDetailPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <ProjectDetailContent />
+    </Suspense>
   );
 }
