@@ -24,6 +24,9 @@ export default function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    defaultValues: {
+      tier: 'free',
+    },
   });
 
   const onSubmit = async (data: RegisterFormData) => {
