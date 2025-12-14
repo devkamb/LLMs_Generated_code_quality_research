@@ -41,7 +41,7 @@ export default function Navbar() {
                 </div>
                 <span className="text-gray-600 text-xs">
                   {rateLimitInfo.tier === "free" 
-                    ? `${rateLimitInfo.remaining}/${rateLimitInfo.limit} translations left today`
+                    ? `${rateLimitInfo.file.remaining}/${rateLimitInfo.file.limit} translations left today`
                     : "Unlimited translations"}
                 </span>
               </div>

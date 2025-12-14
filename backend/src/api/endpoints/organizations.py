@@ -3,6 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 from datetime import datetime, timedelta
 import secrets
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import os
 
 from ...models import database, schemas
 from ...models.database import get_db
@@ -15,6 +19,123 @@ TIER_PROJECT_LIMITS = {
     "premium": 5,     
     "pro": None     
 }
+
+def send_organization_invite_email(
+    to_email: str,
+    organization_name: str,
+    inviter_name: str,
+    role: str,
+    invite_code: str
+) -> bool:
+    """Send organization invitation email"""
+    try:
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        smtp_user = "eitantuchin@gmail.com"
+        smtp_password = os.environ.get("SMTP_PASSWORD")
+        from_email = "no-reply@migrately.com"
+        
+        if not smtp_user or not smtp_password:
+            print("Warning: SMTP credentials not configured")
+            return False
+        
+        # Create join URL
+        join_url = f"https://code-translation-frontend-283805296028.us-central1.run.app/join/{invite_code}"
+        
+        subject = f"You've been invited to join {organization_name} on Migrately"
+        
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+                .content {{ background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }}
+                .invite-box {{ background: white; border: 2px solid #667eea; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }}
+                .button {{ display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 5px; margin-top: 20px; font-weight: bold; }}
+                .role-badge {{ display: inline-block; background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; text-transform: uppercase; margin-top: 10px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>🏢 Organization Invitation</h1>
+                    <p>Migrately - Code Translation Service</p>
+                </div>
+                <div class="content">
+                    <div class="invite-box">
+                        <h2>You've Been Invited!</h2>
+                        <p><strong>{inviter_name}</strong> has invited you to join:</p>
+                        <h3 style="color: #667eea; margin: 15px 0;">{organization_name}</h3>
+                        <div class="role-badge">Role: {role.upper()}</div>
+                    </div>
+                    
+                    <p>Join your team on Migrately to collaborate on code translations and projects.</p>
+                    
+                    <h3>What you can do as a {role}:</h3>
+                    <ul style="color: #555;">
+                        {'<li>View and manage projects</li><li>Invite new members</li><li>Manage organization settings</li>' if role == 'admin' else '<li>View projects</li><li>Create translations</li><li>Collaborate with team members</li>'}
+                    </ul>
+                    
+                    <center>
+                        <a href="{join_url}" class="button">Accept Invitation</a>
+                    </center>
+                    
+                    <p style="margin-top: 30px; font-size: 14px; color: #666;">
+                        This invitation will expire in 7 days. If the button doesn't work, copy and paste this link:<br>
+                        <code style="background: #f0f0f0; padding: 5px 10px; border-radius: 3px; display: inline-block; margin-top: 5px;">{join_url}</code>
+                    </p>
+                </div>
+                <div class="footer">
+                    <p>This invitation was sent by {inviter_name} on behalf of {organization_name}.</p>
+                    <p>If you weren't expecting this invitation, you can safely ignore this email.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        text_content = f"""
+        Organization Invitation - Migrately
+        
+        You've been invited to join {organization_name}!
+        
+        {inviter_name} has invited you to join their organization as a {role}.
+        
+        What you can do as a {role}:
+        {"- View and manage projects\n- Invite new members\n- Manage organization settings" if role == 'admin' else "- View projects\n- Create translations\n- Collaborate with team members"}
+        
+        Accept this invitation by clicking here: {join_url}
+        
+        This invitation will expire in 7 days.
+        
+        ---
+        This invitation was sent by {inviter_name} on behalf of {organization_name}.
+        If you weren't expecting this invitation, you can safely ignore this email.
+        """
+        
+        message = MIMEMultipart("alternative")
+        message["Subject"] = subject
+        message["From"] = from_email
+        message["To"] = to_email
+        
+        part1 = MIMEText(text_content, "plain")
+        part2 = MIMEText(html_content, "html")
+        message.attach(part1)
+        message.attach(part2)
+        
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
+            server.sendmail(from_email, to_email, message.as_string())
+            
+        return True
+    except Exception as e:
+        print(f"Failed to send organization invite email: {str(e)}")
+        return False
 
 
 @router.post("/", response_model=schemas.OrganizationResponse, status_code=status.HTTP_201_CREATED)
@@ -235,11 +356,12 @@ def get_organization_members(
             detail="You are not a member of this organization"
         )
     
-    # Get all members with user data using eager loading
+    # Get all accepted members with user data using eager loading
     members = db.query(database.OrganizationMember).options(
         joinedload(database.OrganizationMember.user)
     ).filter(
-        database.OrganizationMember.organization_id == org_id
+        database.OrganizationMember.organization_id == org_id,
+        database.OrganizationMember.accepted_at != None  # Only show accepted members
     ).all()
     
     return members
@@ -576,6 +698,17 @@ def invite_member_by_email(
             detail="Only organization owners and admins can invite members"
         )
     
+    # Get organization details for email
+    organization = db.query(database.Organization).filter(
+        database.Organization.id == org_id
+    ).first()
+    
+    if not organization:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found"
+        )
+    
     # Find user by email
     invited_user = db.query(database.User).filter(
         database.User.email == invite.email
@@ -584,13 +717,14 @@ def invite_member_by_email(
     if not invited_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No user found with email {invite.email}"
+            detail=f"No user found with email {invite.email}. They must create an account first."
         )
     
     # Check if already a member
     existing_member = db.query(database.OrganizationMember).filter(
         database.OrganizationMember.organization_id == org_id,
-        database.OrganizationMember.user_id == invited_user.id
+        database.OrganizationMember.user_id == invited_user.id,
+        database.OrganizationMember.accepted_at != None
     ).first()
     
     if existing_member:
@@ -599,20 +733,184 @@ def invite_member_by_email(
             detail=f"{invite.email} is already a member of this organization"
         )
     
-    # Create membership
-    new_member = database.OrganizationMember(
+    # Check if there's already a pending invite for this user
+    existing_invite_link = db.query(database.OrganizationInvite).filter(
+        database.OrganizationInvite.organization_id == org_id,
+        database.OrganizationInvite.created_by == current_user.id,
+        database.OrganizationInvite.max_uses == 1
+    ).first()
+    
+    # Generate an invite link code (single-use, expires in 7 days)
+    invite_link = database.OrganizationInvite(
         organization_id=org_id,
-        user_id=invited_user.id,
+        code=secrets.token_urlsafe(16),
+        created_by=current_user.id,
         role=invite.role,
-        invited_at=datetime.utcnow(),
-        accepted_at=datetime.utcnow()  # Auto-accept for now
+        max_uses=1,  # Single use for this specific user
+        expires_at=datetime.utcnow() + timedelta(days=7)
+    )
+    db.add(invite_link)
+    db.commit()
+    db.refresh(invite_link)
+    
+    # Send invitation email with the join link
+    inviter_name = current_user.full_name or current_user.email
+    email_sent = send_organization_invite_email(
+        to_email=invite.email,
+        organization_name=organization.name,
+        inviter_name=inviter_name,
+        role=invite.role,
+        invite_code=invite_link.code
     )
     
-    db.add(new_member)
-    db.commit()
-    db.refresh(new_member)
+    if not email_sent:
+        print(f"Warning: Failed to send invitation email to {invite.email}")
+        # Don't fail the request if email fails - they can still be invited via link
     
     return {
-        "message": f"Successfully invited {invite.email} to the organization",
-        "member": new_member
+        "message": f"Invitation sent to {invite.email}",
+        "invite_link": invite_link,
+        "email_sent": email_sent
+    }
+
+
+@router.get("/join/{code}/info")
+def get_invite_info(
+    code: str,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+    """Get information about an invite without accepting it."""
+    
+    # Find the invite link
+    invite = db.query(database.OrganizationInvite).filter(
+        database.OrganizationInvite.code == code
+    ).first()
+    
+    if not invite:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invite not found"
+        )
+    
+    # Check if expired
+    if invite.expires_at and invite.expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invitation has expired"
+        )
+    
+    # Check if max uses reached
+    if invite.max_uses and invite.uses >= invite.max_uses:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invitation has reached its maximum number of uses"
+        )
+    
+    # Check if user is already a member
+    existing_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == invite.organization_id,
+        database.OrganizationMember.user_id == current_user.id,
+        database.OrganizationMember.accepted_at != None
+    ).first()
+    
+    if existing_member:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are already a member of this organization"
+        )
+    
+    # Get organization details
+    org = db.query(database.Organization).filter(
+        database.Organization.id == invite.organization_id
+    ).first()
+    
+    if not org:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found"
+        )
+    
+    return {
+        "valid": True,
+        "organization_name": org.name,
+        "role": invite.role
+    }
+
+
+@router.post("/join/{code}")
+def accept_invite(
+    code: str,
+    db: Session = Depends(get_db),
+    current_user: database.User = Depends(get_current_user)
+):
+    """Accept an organization invitation."""
+    
+    # Find the invite link
+    invite = db.query(database.OrganizationInvite).filter(
+        database.OrganizationInvite.code == code
+    ).first()
+    
+    if not invite:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invite not found"
+        )
+    
+    # Check if expired
+    if invite.expires_at and invite.expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invitation has expired"
+        )
+    
+    # Check if max uses reached
+    if invite.max_uses and invite.uses >= invite.max_uses:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invitation has reached its maximum number of uses"
+        )
+    
+    # Check if user is already a member
+    existing_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == invite.organization_id,
+        database.OrganizationMember.user_id == current_user.id,
+        database.OrganizationMember.accepted_at != None
+    ).first()
+    
+    if existing_member:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are already a member of this organization"
+        )
+    
+    # Check for pending membership (from email invite)
+    pending_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == invite.organization_id,
+        database.OrganizationMember.user_id == current_user.id,
+        database.OrganizationMember.accepted_at == None
+    ).first()
+    
+    if pending_member:
+        # Accept the pending membership
+        pending_member.accepted_at = datetime.utcnow()
+    else:
+        # Create new membership
+        new_member = database.OrganizationMember(
+            organization_id=invite.organization_id,
+            user_id=current_user.id,
+            role=invite.role,
+            invited_at=datetime.utcnow(),
+            accepted_at=datetime.utcnow()
+        )
+        db.add(new_member)
+    
+    # Increment invite uses
+    invite.uses += 1
+    
+    db.commit()
+    
+    return {
+        "message": "Successfully joined organization",
+        "organization_id": invite.organization_id
     }

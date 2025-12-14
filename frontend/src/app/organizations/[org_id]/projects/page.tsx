@@ -5,33 +5,18 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import {
+  getOrganization,
+  getOrganizationMembers,
+  getOrganizationProjects,
+  createProject,
+  deleteProject,
+  type Organization,
+  type OrganizationMember,
+  type Project
+} from '@/lib/api';
 import { FolderOpen, Plus, Settings, Trash2, Archive, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-
-interface Project {
-  id: string;
-  organization_id: string;
-  name: string;
-  description: string | null;
-  default_source_lang: string | null;
-  default_target_lang: string | null;
-  is_archived: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-interface Organization {
-  id: string;
-  name: string;
-  slug: string;
-  owner_id: string;
-}
-
-interface Member {
-  id: string;
-  user_id: string;
-  role: 'owner' | 'admin' | 'member';
-}
 
 export default function ProjectsPage() {
   const router = useRouter();
@@ -48,7 +33,7 @@ export default function ProjectsPage() {
   
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [userMembership, setUserMembership] = useState<Member | null>(null);
+  const [userMembership, setUserMembership] = useState<OrganizationMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [hasCheckedAuth, setHasCheckedAuth] = useState(false);
@@ -82,20 +67,18 @@ export default function ProjectsPage() {
     if (!token || !orgId) return;
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setOrganization(data);
-      } else if (response.status === 403) {
-        toastRef.current.error('You are not a member of this organization');
-        router.push('/organizations');
-      }
+      const data = await getOrganization(token, orgId);
+      setOrganization(data);
     } catch (error) {
-      console.error('Failed to fetch organization:', error);
-      toastRef.current.error('Failed to load organization');
+      if (error instanceof Error) {
+        if (error.message.includes('403')) {
+          toastRef.current.error('You are not a member of this organization');
+          router.push('/organizations');
+        } else {
+          console.error('Failed to fetch organization:', error);
+          toastRef.current.error('Failed to load organization');
+        }
+      }
     }
   }, [token, orgId, router]); 
 
@@ -104,15 +87,9 @@ export default function ProjectsPage() {
     if (!token || !orgId || !user?.id) return;
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const members: Member[] = await response.json();
-        const currentUserMembership = members.find(m => m.user_id === user.id);
-        setUserMembership(currentUserMembership || null);
-      }
+      const members = await getOrganizationMembers(token, orgId);
+      const currentUserMembership = members.find(m => m.user_id === user.id);
+      setUserMembership(currentUserMembership || null);
     } catch (error) {
       console.error('Failed to fetch membership:', error);
     }
@@ -124,19 +101,15 @@ export default function ProjectsPage() {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/org/${orgId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setProjects(data);
-      } else if (response.status === 401) {
-        router.push('/login');
-      }
+      const data = await getOrganizationProjects(token, orgId);
+      setProjects(data);
     } catch (error) {
-      console.error('Failed to fetch projects:', error);
-      toastRef.current.error('Failed to load projects');
+      if (error instanceof Error && error.message.includes('401')) {
+        router.push('/login');
+      } else {
+        console.error('Failed to fetch projects:', error);
+        toastRef.current.error('Failed to load projects');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -162,35 +135,24 @@ export default function ProjectsPage() {
     }
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          organization_id: orgId,
-          name: newProjectName,
-          description: newProjectDescription || null,
-          default_source_lang: newProjectSourceLang || null,
-          default_target_lang: newProjectTargetLang || null
-        })
+      await createProject(token, {
+        organization_id: orgId,
+        name: newProjectName,
+        description: newProjectDescription || null,
+        default_source_lang: newProjectSourceLang || null,
+        default_target_lang: newProjectTargetLang || null
       });
 
-      if (response.ok) {
-        setShowCreateModal(false);
-        setNewProjectName('');
-        setNewProjectDescription('');
-        setNewProjectSourceLang('');
-        setNewProjectTargetLang('');
-        await fetchProjects();  
-        toast.success('Project created successfully!');  
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to create project');
-      }
+      setShowCreateModal(false);
+      setNewProjectName('');
+      setNewProjectDescription('');
+      setNewProjectSourceLang('');
+      setNewProjectTargetLang('');
+      await fetchProjects();
+      toast.success('Project created successfully!');
     } catch (error) {
-      toast.error('Failed to create project');
+      const message = error instanceof Error ? error.message : 'Failed to create project';
+      toast.error(message);
     }
   };
 
@@ -206,22 +168,14 @@ export default function ProjectsPage() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${projectToDelete.id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok || response.status === 204) {
-        toast.success('Project deleted successfully');
-        setDeleteConfirmOpen(false);
-        setProjectToDelete(null);
-        await fetchProjects();
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to delete project');
-      }
+      await deleteProject(token, projectToDelete.id);
+      toast.success('Project deleted successfully');
+      setDeleteConfirmOpen(false);
+      setProjectToDelete(null);
+      await fetchProjects();
     } catch (error) {
-      toast.error('Failed to delete project');
+      const message = error instanceof Error ? error.message : 'Failed to delete project';
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
@@ -328,7 +282,7 @@ export default function ProjectsPage() {
                 <div className="flex gap-2 mt-4">
                   <Link
                     href={`/organizations/${orgId}/projects/${project.id}`}
-                    className="flex-1 px-4 py-2 bg-purple-500/20 text-purple-300 rounded-lg hover:bg-purple-500/30 text-center text-sm"
+                    className="flex-1 px-4 py-2 bg-purple-500/20 text-purple-300 rounded-lg hover:bg-purple-500/30 text-center text-sm font-medium transition-colors"
                   >
                     View Translations
                   </Link>

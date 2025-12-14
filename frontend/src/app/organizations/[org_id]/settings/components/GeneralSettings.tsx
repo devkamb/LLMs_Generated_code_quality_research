@@ -1,5 +1,5 @@
 import { Building2, Save, Loader2, Mail, Copy } from 'lucide-react';
-import { Organization } from '../types';
+import { Organization } from '@/lib/api';
 
 interface GeneralSettingsProps {
   organization: Organization;

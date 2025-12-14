@@ -16,7 +16,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, isAuthenticated } = useAppStore();
   const toast = useToast();
-  
+
   const {
     register,
     handleSubmit,
@@ -26,23 +26,30 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    await login({ username: data.email, password: data.password });
-  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
+    try {
+      await login({ username: data.email, password: data.password });
       toast.success("Login successful! Redirecting...");
-      setTimeout(() => router.push("/"), 500);
+      
+      // Check for join code redirect
+      const joinCodeRedirect = sessionStorage.getItem('join_code_redirect');
+      if (joinCodeRedirect) {
+        sessionStorage.removeItem('join_code_redirect');
+        router.push(joinCodeRedirect);
+      } else {
+        router.push("/");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      const message = error instanceof Error ? error.message : "Invalid credentials. Please try again.";
+      toast.error(message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated]);
+  };
 
   useEffect(() => {
     if (error) {
       toast.error(error);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [error]);
+  }, [error, toast]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
@@ -142,4 +149,3 @@ export default function LoginPage() {
     </div>
   )
 }
-

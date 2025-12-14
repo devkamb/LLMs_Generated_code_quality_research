@@ -1,14 +1,18 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
 import { 
   getProjectTranslations, 
   getProjectStats,
+  getOrganization,
+  getProject,
   type ProjectTranslationsResponse,
-  type ProjectStats 
+  type ProjectStats,
+  type Organization,
+  type Project
 } from '@/lib/api';
 import { 
   FolderOpen, 
@@ -26,30 +30,15 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  FileCode
+  FileCode,
+  Users
 } from 'lucide-react';
 import Link from 'next/link';
 import CodeBlock from '@/components/CodeBlock';
 
-interface Project {
-  id: string;
-  organization_id: string;
-  name: string;
-  description: string | null;
-  default_source_lang: string | null;
-  default_target_lang: string | null;
-  is_archived: boolean;
-  created_at: string;
-}
 
-interface Organization {
-  id: string;
-  name: string;
-  slug: string;
-  owner_id: string;
-}
-
-export default function ProjectDetailPage() {
+// Extract main component
+function ProjectDetailContent() {
   const router = useRouter();
   const params = useParams();
   const orgId = params.org_id as string;
@@ -90,13 +79,8 @@ export default function ProjectDetailPage() {
   const fetchOrganization = useCallback(async () => {
     if (!token || !orgId) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setOrganization(await response.json());
-      }
+      const data = await getOrganization(token, orgId);
+      setOrganization(data);
     } catch (error) {
       console.error('Failed to fetch organization:', error);
     }
@@ -106,19 +90,18 @@ export default function ProjectDetailPage() {
   const fetchProject = useCallback(async () => {
     if (!token || !projectId) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setProject(await response.json());
-      } else if (response.status === 404) {
-        toastRef.current.error('Project not found');
-        router.push(`/organizations/${orgId}/projects`);
-      }
+      const data = await getProject(token, projectId);
+      setProject(data);
     } catch (error) {
-      console.error('Failed to fetch project:', error);
-      toastRef.current.error('Failed to load project');
+      if (error instanceof Error) {
+        if (error.message.includes('404')) {
+          toastRef.current.error('Project not found');
+          router.push(`/organizations/${orgId}/projects`);
+        } else {
+          console.error('Failed to fetch project:', error);
+          toastRef.current.error('Failed to load project');
+        }
+      }
     }
   }, [token, projectId, orgId, router]);
 
@@ -643,31 +626,74 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {/* Recent Activity */}
-            <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
-              <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-blue-400" />
-                Recent Activity (Last 7 Days)
-              </h3>
-              <div className="flex items-end gap-2 h-32">
-                {stats.recent_activity.length > 0 ? (
-                  stats.recent_activity.map((day, index) => {
-                    const maxCount = Math.max(...stats.recent_activity.map(d => d.count));
-                    const height = maxCount > 0 ? (day.count / maxCount) * 100 : 0;
-                    return (
-                      <div key={index} className="flex-1 flex flex-col items-center">
-                        <div
-                          className="w-full bg-purple-500 rounded-t"
-                          style={{ height: `${height}%`, minHeight: day.count > 0 ? '8px' : '0' }}
-                        />
-                        <span className="text-white/50 text-xs mt-2">
-                          {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
-                        </span>
-                      </div>
-                    );
-                  })
+            {/* Activity and Contributors Side by Side */}
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Recent Activity */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-blue-400" />
+                  Recent Activity (Last 7 Days)
+                </h3>
+                <div className="flex items-end gap-2 h-32">
+                  {stats.recent_activity.length > 0 ? (
+                    stats.recent_activity.map((day, index) => {
+                      const maxCount = Math.max(...stats.recent_activity.map(d => d.count));
+                      const height = maxCount > 0 ? (day.count / maxCount) * 100 : 0;
+                      return (
+                        <div key={index} className="flex-1 flex flex-col items-center group relative">
+                          <div
+                            className="w-full bg-purple-500 rounded-t transition-all hover:bg-purple-400"
+                            style={{ height: `${height}%`, minHeight: day.count > 0 ? '8px' : '0' }}
+                          />
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full mb-2 hidden group-hover:block bg-slate-800 text-white text-xs py-1 px-2 rounded shadow-lg whitespace-nowrap">
+                            {day.count} translation{day.count !== 1 ? 's' : ''}
+                          </div>
+                          <span className="text-white/50 text-xs mt-2">
+                            {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="text-white/50 text-center w-full">No activity in the last 7 days</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Top Contributors */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-green-400" />
+                  Top Contributors
+                </h3>
+                {stats.top_contributors && stats.top_contributors.length > 0 ? (
+                  <div className="space-y-3">
+                    {stats.top_contributors.map((contributor, index) => {
+                      const maxCount = Math.max(...stats.top_contributors.map(c => c.translation_count));
+                      const percentage = (contributor.translation_count / maxCount) * 100;
+                      return (
+                        <div key={index} className="space-y-1">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-white/80 truncate flex-1 mr-2">
+                              {index + 1}. {contributor.user_name}
+                            </span>
+                            <span className="text-white font-semibold">
+                              {contributor.translation_count}
+                            </span>
+                          </div>
+                          <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                            <div
+                              className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 ) : (
-                  <p className="text-white/50 text-center w-full">No activity in the last 7 days</p>
+                  <p className="text-white/50 text-center py-8">No contributors yet</p>
                 )}
               </div>
             </div>
@@ -675,5 +701,18 @@ export default function ProjectDetailPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// Main export with Suspense
+export default function ProjectDetailPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <ProjectDetailContent />
+    </Suspense>
   );
 }

@@ -218,10 +218,10 @@ class PasswordResetRequest(AppBaseModel):
 class VerifyPinRequest(AppBaseModel):
     """Verify the 6-digit PIN code"""
     email: EmailStr
-    pin: str = Field(..., min_length=6, max_length=6, description="6-digit PIN code")
+    pin: str = Field(..., min_length=6, max_length=6, pattern=r'^\d{6}$')
 
 
-class ResetPasswordRequest(AppBaseModel):
+class ResetPasswordWithTokenRequest(AppBaseModel):
     """Reset password with verified token"""
     reset_token: str = Field(..., description="Reset token from PIN verification")
     new_password: str = Field(..., min_length=8, description="New password (min 8 characters)")
@@ -327,6 +327,33 @@ class ProjectResponse(AppBaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ProjectTranslation(AppBaseModel):
+    """Translation belonging to a project"""
+    id: UUID
+    user_id: UUID
+    project_id: UUID
+    source_code: str
+    source_lang: Optional[str]
+    target_lang: str
+    translated_code: Optional[str]
+    model_used: Optional[str]
+    status: str
+    created_at: datetime
+    duration_ms: Optional[int]
+
+    class Config:
+        from_attributes = True
+
+
+class ProjectTranslationsResponse(AppBaseModel):
+    """Response containing project translations with pagination"""
+    translations: List[ProjectTranslation]
+    total: int
+    page: int
+    per_page: int
+
         
 class InviteLinkCreate(AppBaseModel):
     role: str = Field(default="member", pattern=r'^(admin|member)$')

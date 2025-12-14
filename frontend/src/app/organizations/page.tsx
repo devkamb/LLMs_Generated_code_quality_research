@@ -1,9 +1,18 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
+import {
+  getOrganizations,
+  createOrganization,
+  deleteOrganization,
+  getOrganizationMembers,
+  removeMember,
+  type Organization,
+  type OrganizationMember
+} from '@/lib/api';
 import {
   Users,
   Plus,
@@ -22,26 +31,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-interface Organization {
-  id: string;
-  name: string;
-  slug: string;
-  owner_id: string;
-  billing_email: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface OrganizationMember {
-  id: string;
-  user_id: string;
-  organization_id: string;
-  role: string;
-  invited_at: string;
-  accepted_at: string | null;
-}
-
-export default function OrganizationsPage() {
+function OrganizationsContent() {
   const router = useRouter();
   const { isAuthenticated, token, user, logout } = useAppStore();
   const toast = useToast();
@@ -94,24 +84,15 @@ export default function OrganizationsPage() {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setOrganizations(data);
-      } else if (response.status === 401) {
-        // Token is invalid/expired - logout and redirect
-        console.error('Token expired or invalid');
+      const data = await getOrganizations(token);
+      setOrganizations(data);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('401')) {
         logout();
         router.push('/login');
-        return;
       } else {
-        console.error('Failed to fetch organizations:', response.status);
+        console.error('Failed to fetch organizations:', error);
       }
-    } catch (error) {
-      console.error('Failed to fetch organizations:', error);
     } finally {
       setIsLoading(false);
     }
@@ -145,35 +126,20 @@ export default function OrganizationsPage() {
 
     setIsCreating(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: newOrgName.trim(),
-          slug: newOrgSlug.trim(),
-          billing_email: newOrgBillingEmail.trim() || user?.email
-        })
+      await createOrganization(token, {
+        name: newOrgName.trim(),
+        slug: newOrgSlug.trim(),
+        billing_email: newOrgBillingEmail.trim() || user?.email
       });
-
-      if (response.ok) {
-        toast.success('Organization created successfully!');
-        setShowCreateModal(false);
-        setNewOrgName('');
-        setNewOrgSlug('');
-        setNewOrgBillingEmail('');
-        fetchOrganizations();
-      } else if (response.status === 401) {
-        logout();
-        router.push('/login');
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to create organization');
-      }
+      toast.success('Organization created successfully!');
+      setShowCreateModal(false);
+      setNewOrgName('');
+      setNewOrgSlug('');
+      setNewOrgBillingEmail('');
+      fetchOrganizations();
     } catch (error) {
-      toast.error('Failed to create organization');
+      const message = error instanceof Error ? error.message : 'Failed to create organization';
+      toast.error(message);
     } finally {
       setIsCreating(false);
     }
@@ -184,45 +150,23 @@ export default function OrganizationsPage() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok || response.status === 204) {
-        toast.success('Organization deleted successfully');
-        setShowDeleteModal(null);
-        fetchOrganizations();
-      } else if (response.status === 401) {
-        logout();
-        router.push('/login');
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to delete organization');
-      }
+      await deleteOrganization(token, orgId);
+      toast.success('Organization deleted successfully');
+      setShowDeleteModal(null);
+      fetchOrganizations();
     } catch (error) {
-      toast.error('Failed to delete organization');
+      const message = error instanceof Error ? error.message : 'Failed to delete organization';
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
   };
 
-
   const handleLeaveOrg = async (orgId: string) => {
     if (!token || !user) return;
 
     try {
-      // First, get members to find current user's membership ID
-      const membersResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (!membersResponse.ok) {
-        toast.error('Failed to fetch membership info');
-        return;
-      }
-
-      const members: OrganizationMember[] = await membersResponse.json();
+      const members = await getOrganizationMembers(token, orgId);
       const currentMember = members.find(m => m.user_id === user.id);
 
       if (!currentMember) {
@@ -230,24 +174,12 @@ export default function OrganizationsPage() {
         return;
       }
 
-      // Now delete using the member ID
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members/${currentMember.id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok || response.status === 204) {
-        toast.success('Left organization successfully');
-        fetchOrganizations();
-      } else if (response.status === 401) {
-        logout();
-        router.push('/login');
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to leave organization');
-      }
+      await removeMember(token, orgId, currentMember.id);
+      toast.success('Left organization successfully');
+      fetchOrganizations();
     } catch (error) {
-      toast.error('Failed to leave organization');
+      const message = error instanceof Error ? error.message : 'Failed to leave organization';
+      toast.error(message);
     }
   };
 
@@ -724,7 +656,7 @@ function OrganizationCard({
         </Link>
         {isOwner && (
           <Link
-            href={`/organizations/${org.id}/members`}
+            href={`/organizations/${org.id}/settings?tab=invites`}
             className="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 flex items-center justify-center gap-2 transition-colors"
           >
             <UserPlus className="w-4 h-4" />
@@ -732,5 +664,18 @@ function OrganizationCard({
         )}
       </div>
     </div>
+  );
+}
+
+// Main export with Suspense
+export default function OrganizationsPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <OrganizationsContent />
+    </Suspense>
   );
 }

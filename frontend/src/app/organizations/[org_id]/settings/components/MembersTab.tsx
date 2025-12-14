@@ -1,5 +1,5 @@
 import { Users, RefreshCw, Loader2, Crown, Shield, MoreVertical, UserMinus } from 'lucide-react';
-import { Member, Organization } from '../types';
+import { OrganizationMember as Member, Organization } from '@/lib/api';
 
 interface MembersTabProps {
   members: Member[];

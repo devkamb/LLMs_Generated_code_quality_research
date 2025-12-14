@@ -437,10 +437,11 @@ async def translate_repository(
     """
     Translate entire repository (Pro tier only - 3 repos/day)
     """
+    project_id = request.project_id
+    temp_dir = None
+    
     try:
-        # Check rate limit for repo uploads with project context
-        project_id = request.project_id
-        
+        # CHECK RATE LIMIT FIRST - before any expensive operations
         if project_id:
             check_and_update_rate_limit_for_project(current_user, project_id, db, "repo")
         else:
@@ -457,7 +458,10 @@ async def translate_repository(
         target_config = get_framework_config(request.target_framework)
         
         # Determine file extensions to look for
-        extensions = FRAMEWORK_EXTENSIONS.get(request.source_framework.lower() if request.source_framework else request.target_framework.lower(), [".py", ".js", ".ts", ".java", ".go"])
+        extensions = FRAMEWORK_EXTENSIONS.get(
+            request.source_framework.lower() if request.source_framework else request.target_framework.lower(),
+            [".py", ".js", ".ts", ".java", ".go"]
+        )
         
         # Create temporary directory for cloning
         temp_dir = tempfile.mkdtemp(prefix="repo_translation_")
@@ -523,7 +527,12 @@ async def translate_repository(
                         temperature=target_config["temperature"],
                         duration_ms=duration_ms,
                         status="completed",
-                        params={"filename": file_info["filename"], "path": file_info["path"], "repo_url": request.repo_url, "batch": True},
+                        params={
+                            "filename": file_info["filename"],
+                            "path": file_info["path"],
+                            "repo_url": request.repo_url,
+                            "batch": True
+                        },
                         created_at=datetime.utcnow()
                     )
                     db.add(translation)
@@ -561,7 +570,12 @@ async def translate_repository(
                         duration_ms=0,
                         status="error",
                         error_message=str(e),
-                        params={"filename": file_info["filename"], "path": file_info["path"], "repo_url": request.repo_url, "batch": True},
+                        params={
+                            "filename": file_info["filename"],
+                            "path": file_info["path"],
+                            "repo_url": request.repo_url,
+                            "batch": True
+                        },
                         created_at=datetime.utcnow()
                     )
                     db.add(translation)
@@ -596,15 +610,28 @@ async def translate_repository(
             )
             
         finally:
-            # Clean up temporary directory
+            # Clean up temporary directory - ALWAYS happens
+            if temp_dir:
+                try:
+                    shutil.rmtree(temp_dir)
+                except Exception as e:
+                    print(f"Failed to cleanup temp directory: {e}")
+    
+    except HTTPException:
+        # Clean up temp dir on HTTP exceptions too
+        if temp_dir:
             try:
                 shutil.rmtree(temp_dir)
             except:
                 pass
-    
-    except HTTPException:
         raise
     except Exception as e:
+        # Clean up temp dir on any exception
+        if temp_dir:
+            try:
+                shutil.rmtree(temp_dir)
+            except:
+                pass
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Repository translation failed: {str(e)}"

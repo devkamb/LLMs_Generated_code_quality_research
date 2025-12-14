@@ -1,7 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, desc
 from datetime import datetime, timedelta
 
 from ...models import database, schemas
@@ -120,8 +120,7 @@ def get_project(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-    
-    # Get project
+    """Get a specific project by ID"""
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -132,8 +131,17 @@ def get_project(
             detail="Project not found"
         )
     
+    # Check if user has access (either through organization membership or direct ownership)
+    org_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == project.organization_id,
+        database.OrganizationMember.user_id == current_user.id
+    ).first()
     
-    verify_org_membership(project.organization_id, current_user.id, db)
+    if not org_member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this project"
+        )
     
     return project
 
@@ -145,8 +153,7 @@ def update_project(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-    
-    # Get project
+    """Update a project"""
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -157,8 +164,18 @@ def update_project(
             detail="Project not found"
         )
     
-    # Verify user is a member of the organization
-    verify_org_membership(project.organization_id, current_user.id, db)
+    # Verify user is admin of the organization
+    membership = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == project.organization_id,
+        database.OrganizationMember.user_id == current_user.id,
+        database.OrganizationMember.role.in_(["owner", "admin"])
+    ).first()
+    
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only organization owners and admins can update projects"
+        )
     
     # Update fields
     if project_update.name is not None:
@@ -190,8 +207,7 @@ def delete_project(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-  
-    # Get project
+    """Delete a project"""
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -202,27 +218,24 @@ def delete_project(
             detail="Project not found"
         )
     
-    # Verify user is owner or admin of the organization
-    membership = db.query(database.OrganizationMember).filter(
-        database.OrganizationMember.organization_id == project.organization_id,
-        database.OrganizationMember.user_id == current_user.id,
-        database.OrganizationMember.role.in_(["owner", "admin"])
+    # Verify user is owner of the organization
+    org = db.query(database.Organization).filter(
+        database.Organization.id == project.organization_id
     ).first()
     
-    if not membership:
+    if not org or org.owner_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only organization owners and admins can delete projects"
+            detail="Only the organization owner can delete projects"
         )
     
-    # Delete project (translations will have project_id set to NULL due to ondelete='SET NULL')
     db.delete(project)
     db.commit()
     
     return None
 
 
-@router.get("/{project_id}/translations")
+@router.get("/{project_id}/translations", response_model=schemas.ProjectTranslationsResponse)
 def get_project_translations(
     project_id: str,
     page: int = 1,
@@ -230,9 +243,8 @@ def get_project_translations(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-    """Get all translations for a specific project."""
-    
-    # Get project
+    """Get translations for a project"""
+    # Verify access
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -243,22 +255,18 @@ def get_project_translations(
             detail="Project not found"
         )
     
-    # Verify user is a member of the organization
-    membership = db.query(database.OrganizationMember).filter(
+    org_member = db.query(database.OrganizationMember).filter(
         database.OrganizationMember.organization_id == project.organization_id,
         database.OrganizationMember.user_id == current_user.id
     ).first()
     
-    if not membership:
+    if not org_member:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this project's organization"
+            detail="You don't have access to this project"
         )
     
-    # Calculate offset
-    skip = (page - 1) * per_page
-    
-    # Get translations for this project (from all org members)
+    # Get translations
     total = db.query(database.Translation).filter(
         database.Translation.project_id == project_id
     ).count()
@@ -267,7 +275,7 @@ def get_project_translations(
         database.Translation.project_id == project_id
     ).order_by(
         database.Translation.created_at.desc()
-    ).offset(skip).limit(per_page).all()
+    ).offset((page - 1) * per_page).limit(per_page).all()
     
     return {
         "translations": translations,
@@ -283,9 +291,8 @@ def get_project_stats(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-    """Get translation statistics for a specific project."""
-    
-    # Get project
+    """Get statistics for a project"""
+    # Verify access
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -296,19 +303,18 @@ def get_project_stats(
             detail="Project not found"
         )
     
-    # Verify user is a member of the organization
-    membership = db.query(database.OrganizationMember).filter(
+    org_member = db.query(database.OrganizationMember).filter(
         database.OrganizationMember.organization_id == project.organization_id,
         database.OrganizationMember.user_id == current_user.id
     ).first()
     
-    if not membership:
+    if not org_member:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this project's organization"
+            detail="You don't have access to this project"
         )
     
-    # Get all translations for project
+    # Get all translations for the project
     translations = db.query(database.Translation).filter(
         database.Translation.project_id == project_id
     ).all()
@@ -318,10 +324,8 @@ def get_project_stats(
     failed = sum(1 for t in translations if t.status == "error")
     success_rate = (completed / total * 100) if total > 0 else 0
     
-    # Duration stats
-    durations = [t.duration_ms for t in translations if t.duration_ms is not None]
-    total_duration = sum(durations) if durations else 0
-    avg_duration = (total_duration / len(durations)) if durations else 0
+    total_duration = sum(t.duration_ms or 0 for t in translations)
+    avg_duration = total_duration / total if total > 0 else 0
     
     # Framework usage
     source_frameworks = {}
@@ -329,29 +333,62 @@ def get_project_stats(
     for t in translations:
         if t.source_lang:
             source_frameworks[t.source_lang] = source_frameworks.get(t.source_lang, 0) + 1
-        if t.target_lang:
-            target_frameworks[t.target_lang] = target_frameworks.get(t.target_lang, 0) + 1
+        target_frameworks[t.target_lang] = target_frameworks.get(t.target_lang, 0) + 1
     
-    # Recent activity (last 7 days)
-    week_ago = datetime.utcnow() - timedelta(days=7)
-    recent_translations = [t for t in translations if t.created_at >= week_ago]
+    # Recent activity (last 7 days) - start from today and go back
+    today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    recent_activity = []
     
-    # Group by day
-    daily_counts = {}
-    for t in recent_translations:
-        day = t.created_at.strftime("%Y-%m-%d")
-        daily_counts[day] = daily_counts.get(day, 0) + 1
+    for i in range(7):
+        day_start = today - timedelta(days=6 - i)  # Start from 6 days ago to today
+        day_end = day_start + timedelta(days=1)
+        
+        count = db.query(database.Translation).filter(
+            database.Translation.project_id == project_id,
+            database.Translation.created_at >= day_start,
+            database.Translation.created_at < day_end
+        ).count()
+        
+        recent_activity.append({
+            "date": day_start.isoformat(),
+            "count": count
+        })
     
-    recent_activity = [{"date": k, "count": v} for k, v in sorted(daily_counts.items())]
+    # Top contributors - get users with most translations for this project
+    contributor_stats = db.query(
+        database.User.id,
+        database.User.full_name,
+        database.User.email,
+        func.count(database.Translation.id).label('translation_count')
+    ).join(
+        database.Translation,
+        database.Translation.user_id == database.User.id
+    ).filter(
+        database.Translation.project_id == project_id
+    ).group_by(
+        database.User.id
+    ).order_by(
+        desc('translation_count')
+    ).limit(10).all()
+    
+    # Format the results
+    top_contributors = []
+    for user_id, full_name, email, count in contributor_stats:
+        user_name = full_name if full_name else email.split('@')[0]
+        top_contributors.append({
+            "user_name": user_name,
+            "translation_count": count
+        })
     
     return {
         "total_translations": total,
         "completed": completed,
         "failed": failed,
-        "success_rate": round(success_rate, 2),
+        "success_rate": success_rate,
         "total_duration_ms": total_duration,
-        "avg_duration_ms": round(avg_duration, 2),
+        "avg_duration_ms": avg_duration,
         "source_frameworks": source_frameworks,
         "target_frameworks": target_frameworks,
-        "recent_activity": recent_activity
+        "recent_activity": recent_activity,
+        "top_contributors": top_contributors
     }

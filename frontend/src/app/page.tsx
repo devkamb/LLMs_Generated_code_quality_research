@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link"; 
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2, FolderOpen } from "lucide-react";import { translateCode, translateBatch, translateRepo, getRateLimitInfo, createTranslationRecord, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
+import { Code2, ArrowRight, Sparkles, FileCode, LogOut, History, User, DollarSign, Building2, FolderOpen } from "lucide-react";import { translateCode, translateBatch, translateRepo, getRateLimitInfo, createTranslationRecord, sendTranslationEmail, type TranslateResponse, type BatchTranslationResponse, type RepoTranslationResponse, type RateLimitInfo } from "@/lib/api";
 import TranslationResult from "@/components/TranslationResult";
 import { getLLMInfo } from "@/lib/llm-info";
 import CodeEditor from "@/components/CodeEditor";
@@ -22,7 +22,7 @@ interface ProjectContext {
   defaultTargetLang?: string;
 }
 
-export default function Home() {
+function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated, logout, token } = useAppStore();
@@ -242,7 +242,7 @@ export default function Home() {
       const result = await translateCode(
         {
           code: sourceCode,
-          source_framework: sourceLang === '—' ? null : sourceLang,
+          source_framework: currentMapping.value, // Always pass the selected framework
           target_framework: currentMapping.targetValue,
           project_id: projectContext?.projectId || undefined,
         },
@@ -254,11 +254,25 @@ export default function Home() {
 
       setTranslationResult(result);
       setLastError(null);
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value, // Use selected framework, not null
+        currentMapping.targetValue,
+        true
+      );
     } catch (error) {
       console.error("Translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Translation failed. Please try again.";
       setLastError(errorMessage);
       toast.error(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value, // Use selected framework, not null
+        currentMapping.targetValue,
+        false
+      );
     } finally {
       setIsLoading(false);
     }
@@ -517,10 +531,26 @@ export default function Home() {
 
       setBatchResults(result);
       setLastError(null);
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        result.successful > 0,
+        result.total_files
+      );
     } catch (error) {
       console.error("Batch translation error:", error);
       const errorMessage = error instanceof Error ? error.message : "Batch translation failed. Please try again.";
       setLastError(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        false,
+        selectedFiles.length
+      );
     } finally {
       setIsLoading(false);
     }
@@ -530,6 +560,18 @@ export default function Home() {
   const handleRepoTranslate = async () => {
     if (!repoUrl.trim()) {
       setValidationError("Please enter a repository URL");
+      return;
+    }
+
+    // Basic URL validation
+    try {
+      const url = new URL(repoUrl);
+      if (!['github.com', 'gitlab.com'].includes(url.hostname)) {
+        setValidationError("Only GitHub and GitLab repositories are supported");
+        return;
+      }
+    } catch (e) {
+      setValidationError("Please enter a valid repository URL");
       return;
     }
 
@@ -565,14 +607,90 @@ export default function Home() {
         source_framework: result.source_framework,
       });
       setLastError(null);
-      toast.success(`Successfully translated ${result.successful} files from repository`);
+      
+      if (result.successful > 0) {
+        toast.success(`Successfully translated ${result.successful} of ${result.total_files} files from repository`);
+      } else {
+        toast.error(`Failed to translate files from repository`);
+      }
+
+      // Send email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        result.successful > 0,
+        result.total_files
+      );
     } catch (error) {
       console.error("Repository translation error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Repository translation failed. Please try again.";
+      let errorMessage = "Repository translation failed. Please try again.";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+        
+        // Provide helpful error messages for common issues
+        if (errorMessage.includes('rate limit') || errorMessage.includes('limit reached')) {
+          errorMessage = `${errorMessage} You've reached your daily limit for repository translations.`;
+        } else if (errorMessage.includes('not found') || errorMessage.includes('404')) {
+          errorMessage = "Repository not found or is private. Please check the URL and ensure the repository is public.";
+        } else if (errorMessage.includes('timeout')) {
+          errorMessage = "Repository clone timed out. The repository may be too large or the connection is slow.";
+        } else if (errorMessage.includes('No code files found')) {
+          errorMessage = `No ${currentMapping.language} files (${currentMapping.extensions.join(', ')}) found in the repository.`;
+        }
+      }
+      
       setLastError(errorMessage);
       toast.error(errorMessage);
+
+      // Send failure email notification if enabled
+      await sendEmailNotification(
+        currentMapping.value,
+        currentMapping.targetValue,
+        false
+      );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Helper function to check if email notifications are enabled
+  const shouldSendEmail = (): boolean => {
+    try {
+      const saved = localStorage.getItem('notification-preferences');
+      if (saved) {
+        const prefs = JSON.parse(saved);
+        return prefs.emailOnComplete === true;
+      }
+    } catch (e) {
+      console.error('Failed to check notification preferences');
+    }
+    return false;
+  };
+
+  // Helper function to send email notification
+  const sendEmailNotification = async (
+    sourceFramework: string | null,
+    targetFramework: string,
+    success: boolean,
+    fileCount?: number
+  ) => {
+    if (!shouldSendEmail() || !token) return;
+    
+    const user = useAppStore.getState().user;
+    if (!user?.email) return;
+
+    try {
+      await sendTranslationEmail(token, {
+        user_email: user.email,
+        source_framework: sourceFramework,
+        target_framework: targetFramework,
+        success,
+        file_count: fileCount,
+      });
+    } catch (error) {
+      // Email sending is non-critical, just log the error
+      console.error('Failed to send email notification:', error);
     }
   };
 
@@ -1180,5 +1298,18 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  );
+}
+
+// Main export with Suspense wrapper
+export default function Home() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    }>
+      <HomeContent />
+    </Suspense>
   );
 }
