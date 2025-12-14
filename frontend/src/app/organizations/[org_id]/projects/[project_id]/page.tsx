@@ -8,9 +8,11 @@ import {
   getProjectTranslations, 
   getProjectStats,
   getOrganization,
+  getProject,
   type ProjectTranslationsResponse,
   type ProjectStats,
-  type Organization
+  type Organization,
+  type Project
 } from '@/lib/api';
 import { 
   FolderOpen, 
@@ -32,17 +34,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import CodeBlock from '@/components/CodeBlock';
-
-interface Project {
-  id: string;
-  organization_id: string;
-  name: string;
-  description: string | null;
-  default_source_lang: string | null;
-  default_target_lang: string | null;
-  is_archived: boolean;
-  created_at: string;
-}
 
 export default function ProjectDetailPage() {
   const router = useRouter();
@@ -96,19 +87,18 @@ export default function ProjectDetailPage() {
   const fetchProject = useCallback(async () => {
     if (!token || !projectId) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setProject(await response.json());
-      } else if (response.status === 404) {
-        toastRef.current.error('Project not found');
-        router.push(`/organizations/${orgId}/projects`);
-      }
+      const data = await getProject(token, projectId);
+      setProject(data);
     } catch (error) {
-      console.error('Failed to fetch project:', error);
-      toastRef.current.error('Failed to load project');
+      if (error instanceof Error) {
+        if (error.message.includes('404')) {
+          toastRef.current.error('Project not found');
+          router.push(`/organizations/${orgId}/projects`);
+        } else {
+          console.error('Failed to fetch project:', error);
+          toastRef.current.error('Failed to load project');
+        }
+      }
     }
   }, [token, projectId, orgId, router]);
 

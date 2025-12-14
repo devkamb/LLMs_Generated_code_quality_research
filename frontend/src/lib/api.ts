@@ -972,3 +972,112 @@ export const getPendingInvites = async (token: string, orgId: string): Promise<I
   }
   return response.json();
 };
+
+// Project types
+export interface Project {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  default_source_lang: string | null;
+  default_target_lang: string | null;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateProjectRequest {
+  organization_id: string;
+  name: string;
+  description?: string | null;
+  default_source_lang?: string | null;
+  default_target_lang?: string | null;
+}
+
+export interface UpdateProjectRequest {
+  name?: string;
+  description?: string | null;
+  default_source_lang?: string | null;
+  default_target_lang?: string | null;
+  is_archived?: boolean;
+}
+
+// Project API Functions
+export const getOrganizationProjects = async (
+  token: string,
+  orgId: string,
+  includeArchived: boolean = false
+): Promise<Project[]> => {
+  const response = await fetch(
+    `${API_BASE_URL}/projects/org/${orgId}?include_archived=${includeArchived}`,
+    {
+      headers: { Authorization: `Bearer ${token}` }
+    }
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch projects");
+  }
+  return response.json();
+};
+
+export const getProject = async (token: string, projectId: string): Promise<Project> => {
+  const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch project");
+  }
+  return response.json();
+};
+
+export const createProject = async (
+  token: string,
+  data: CreateProjectRequest
+): Promise<Project> => {
+  const response = await fetch(`${API_BASE_URL}/projects/`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to create project");
+  }
+  return response.json();
+};
+
+export const updateProject = async (
+  token: string,
+  projectId: string,
+  data: UpdateProjectRequest
+): Promise<Project> => {
+  const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update project");
+  }
+  return response.json();
+};
+
+export const deleteProject = async (token: string, projectId: string): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok && response.status !== 204) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete project");
+  }
+};
