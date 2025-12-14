@@ -120,8 +120,7 @@ def get_project(
     db: Session = Depends(get_db),
     current_user: database.User = Depends(get_current_user)
 ):
-    
-    # Get project
+    """Get a specific project by ID"""
     project = db.query(database.Project).filter(
         database.Project.id == project_id
     ).first()
@@ -132,8 +131,17 @@ def get_project(
             detail="Project not found"
         )
     
+    # Check if user has access (either through organization membership or direct ownership)
+    org_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == project.organization_id,
+        database.OrganizationMember.user_id == current_user.id
+    ).first()
     
-    verify_org_membership(project.organization_id, current_user.id, db)
+    if not org_member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this project"
+        )
     
     return project
 

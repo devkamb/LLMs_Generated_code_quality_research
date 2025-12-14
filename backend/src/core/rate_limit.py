@@ -189,22 +189,39 @@ def get_billing_user_for_project(project_id: str, db) -> User:
 
 
 def check_and_update_rate_limit_for_project(
-    current_user: User, 
-    project_id: str, 
-    db, 
-    resource_type: ResourceType = "file"
+    user: User,
+    project_id: str,
+    db: Session,
+    resource_type: str
 ) -> None:
     """
-    Check and update rate limit for project-based translations.
-    Uses the organization owner's rate limits.
+    Check and update rate limit for a project-scoped translation.
+    First validates that user has access to the project.
     """
-    # Get the billing user (org owner)
-    billing_user = get_billing_user_for_project(project_id, db)
+    from ..models import database  # Import here to avoid circular dependency
     
-    if not billing_user:
-        # Fall back to current user if project not found
-        check_and_update_rate_limit(current_user, db, resource_type)
-        return
+    # Validate project exists and user has access
+    project = db.query(database.Project).filter(
+        database.Project.id == project_id
+    ).first()
     
-    # Use org owner's rate limits
-    check_and_update_rate_limit(billing_user, db, resource_type)
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+    
+    # Check if user is a member of the project's organization
+    org_member = db.query(database.OrganizationMember).filter(
+        database.OrganizationMember.organization_id == project.organization_id,
+        database.OrganizationMember.user_id == user.id
+    ).first()
+    
+    if not org_member:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have access to this project"
+        )
+    
+    # Now proceed with normal rate limiting
+    check_and_update_rate_limit(user, db, resource_type)
