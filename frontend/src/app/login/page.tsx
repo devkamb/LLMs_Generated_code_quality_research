@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +16,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, isAuthenticated } = useAppStore();
   const toast = useToast();
-  
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -27,6 +28,38 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     await login({ username: data.email, password: data.password });
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const email = (document.getElementById("email") as HTMLInputElement)?.value;
+    const password = (document.getElementById("password") as HTMLInputElement)?.value;
+
+    if (!email || !password) {
+      toast.warning("Please fill in all fields");
+      return;
+    }
+
+    try {
+      const token = await login({ username: email, password });
+      toast.success("Login successful! Redirecting...");
+      setTimeout(() => router.push("/"), 500);
+
+      // Check for join code redirect
+      const joinCodeRedirect = sessionStorage.getItem('join_code_redirect');
+      if (joinCodeRedirect) {
+        sessionStorage.removeItem('join_code_redirect');
+        router.push(joinCodeRedirect);
+      } else {
+        router.push("/");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      const message = error instanceof Error ? error.message : "Invalid credentials. Please try again.";
+      setErrorMessage(message);
+      toast.error(message);
+    }
   };
 
   useEffect(() => {
@@ -58,7 +91,7 @@ export default function LoginPage() {
 
         {/* Login Form */}
         <div className="backdrop-blur-sm bg-white/10 border border-white/20 rounded-2xl p-8 shadow-2xl">
-          <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+          <form className="space-y-6" onSubmit={handleLogin}>
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium text-white">
                 Email Address
