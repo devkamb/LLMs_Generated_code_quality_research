@@ -656,7 +656,7 @@ function OrganizationCard({
         </Link>
         {isOwner && (
           <Link
-            href={`/organizations/${org.id}/members`}
+            href={`/organizations/${org.id}/settings?tab=members`}
             className="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 flex items-center justify-center gap-2 transition-colors"
           >
             <UserPlus className="w-4 h-4" />

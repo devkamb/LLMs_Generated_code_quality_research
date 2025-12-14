@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
 import { Settings, ArrowLeft, Users, Calendar, Shield, UserPlus, AlertTriangle } from 'lucide-react';
@@ -32,6 +32,7 @@ import TransferOwnershipModal from './components/TransferOwnershipModal';
 export default function OrganizationSettingsPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const orgId = params.org_id as string;
   const { isAuthenticated, token, user, logout } = useAppStore();
   const toast = useToast();
@@ -163,6 +164,14 @@ export default function OrganizationSettingsPage() {
     };
     loadData();
   }, [hasCheckedAuth, isAuthenticated, token, fetchOrganization, fetchMembers, fetchInviteLinks]);
+
+  // Set initial tab from URL parameter
+  useEffect(() => {
+    const tab = searchParams.get('tab') as SettingsTab | null;
+    if (tab && ['general', 'members', 'invites', 'danger'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   // Action handlers
   const handleSaveSettings = async () => {
