@@ -21,9 +21,15 @@ import {
   XCircle,
   Code2,
   Calendar,
-  BarChart3
+  BarChart3,
+  Copy,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  FileCode
 } from 'lucide-react';
 import Link from 'next/link';
+import CodeBlock from '@/components/CodeBlock';
 
 interface Project {
   id: string;
@@ -59,6 +65,8 @@ export default function ProjectDetailPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<'translations' | 'stats'>('translations');
   const [hasCheckedAuth, setHasCheckedAuth] = useState(false);
+  const [expandedTranslations, setExpandedTranslations] = useState<Set<string>>(new Set());
+  const [copiedStates, setCopiedStates] = useState<Record<string, 'source' | 'translated' | null>>({});
   
   const hasFetchedRef = useRef(false);
   const toastRef = useRef(toast);
@@ -178,6 +186,45 @@ export default function ProjectDetailPage() {
     fetchTranslations(page);
   };
 
+  // Toggle translation expansion
+  const toggleExpansion = (id: string) => {
+    setExpandedTranslations(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  };
+
+  // Handle copy
+  const handleCopy = async (text: string, translationId: string, type: 'source' | 'translated') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedStates(prev => ({ ...prev, [translationId]: type }));
+      setTimeout(() => {
+        setCopiedStates(prev => ({ ...prev, [translationId]: null }));
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+      toastRef.current.error('Failed to copy to clipboard');
+    }
+  };
+
+  // Get language for syntax highlighting
+  const getLanguageForHighlight = (lang: string | null): string => {
+    if (!lang) return 'python';
+    const l = lang.toLowerCase();
+    if (l.includes('python') || l.includes('pytorch') || l.includes('jax')) return 'python';
+    if (l.includes('javascript') || l.includes('js')) return 'javascript';
+    if (l.includes('typescript') || l.includes('ts')) return 'typescript';
+    if (l.includes('java')) return 'java';
+    if (l.includes('c#') || l.includes('csharp') || l.includes('dotnet')) return 'csharp';
+    return 'python';
+  };
+
   if (!hasCheckedAuth || isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -249,7 +296,7 @@ export default function ProjectDetailPage() {
                 : 'bg-white/5 text-white/60 hover:bg-white/10'
             }`}
           >
-            Translations
+            Translations ({translations?.total || 0})
           </button>
           <button
             onClick={() => setActiveTab('stats')}
@@ -268,81 +315,233 @@ export default function ProjectDetailPage() {
           <>
             {translations && translations.translations.length > 0 ? (
               <div className="space-y-4">
-                {translations.translations.map((translation) => (
-                  <div
-                    key={translation.id}
-                    className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all"
-                  >
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${
+                {translations.translations.map((translation) => {
+                  const isExpanded = expandedTranslations.has(translation.id);
+                  const copiedState = copiedStates[translation.id];
+                  
+                  return (
+                    <div
+                      key={translation.id}
+                      className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl overflow-hidden transition-all"
+                    >
+                      {/* Header - Always visible */}
+                      <button
+                        onClick={() => toggleExpansion(translation.id)}
+                        className={`w-full p-4 text-left transition-colors hover:bg-white/5 ${
                           translation.status === 'completed' 
-                            ? 'bg-green-500/20' 
-                            : 'bg-red-500/20'
-                        }`}>
-                          {translation.status === 'completed' 
-                            ? <CheckCircle2 className="w-5 h-5 text-green-400" />
-                            : <XCircle className="w-5 h-5 text-red-400" />
-                          }
+                            ? 'border-l-4 border-l-green-500' 
+                            : 'border-l-4 border-l-red-500'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className={`p-2 rounded-lg ${
+                              translation.status === 'completed' 
+                                ? 'bg-green-500/20' 
+                                : 'bg-red-500/20'
+                            }`}>
+                              {translation.status === 'completed' 
+                                ? <CheckCircle2 className="w-5 h-5 text-green-400" />
+                                : <XCircle className="w-5 h-5 text-red-400" />
+                              }
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-sm font-medium">
+                                  {translation.source_lang || 'Unknown'}
+                                </span>
+                                <ArrowLeft className="w-4 h-4 text-white/40 rotate-180" />
+                                <span className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-sm font-medium">
+                                  {translation.target_lang}
+                                </span>
+                              </div>
+                              <p className="text-white/50 text-sm">
+                                {new Date(translation.created_at).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            {translation.duration_ms && (
+                              <div className="flex items-center gap-1 text-white/50 text-sm">
+                                <Clock className="w-4 h-4" />
+                                {(translation.duration_ms / 1000).toFixed(2)}s
+                              </div>
+                            )}
+                            {translation.model_used && (
+                              <span className="text-white/40 text-sm hidden md:block">
+                                {translation.model_used}
+                              </span>
+                            )}
+                            {isExpanded ? (
+                              <ChevronUp className="w-5 h-5 text-white/60" />
+                            ) : (
+                              <ChevronDown className="w-5 h-5 text-white/60" />
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-white font-medium">
-                            {translation.source_lang || 'Unknown'} → {translation.target_lang}
-                          </p>
-                          <p className="text-white/50 text-sm">
-                            {new Date(translation.created_at).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                      {translation.duration_ms && (
-                        <div className="flex items-center gap-1 text-white/50 text-sm">
-                          <Clock className="w-4 h-4" />
-                          {(translation.duration_ms / 1000).toFixed(2)}s
+                      </button>
+
+                      {/* Expanded Content */}
+                      {isExpanded && (
+                        <div className="border-t border-white/10 p-4">
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            {/* Source Code */}
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <FileCode className="w-4 h-4 text-purple-400" />
+                                  <h4 className="text-white font-medium">
+                                    Source ({translation.source_lang || 'Unknown'})
+                                  </h4>
+                                </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCopy(translation.source_code, translation.id, 'source');
+                                  }}
+                                  className="flex items-center gap-1 px-2 py-1 text-sm text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
+                                >
+                                  {copiedState === 'source' ? (
+                                    <>
+                                      <Check className="w-4 h-4 text-green-400" />
+                                      <span className="text-green-400">Copied!</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-4 h-4" />
+                                      <span>Copy</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <div className="rounded-lg overflow-hidden border border-white/10">
+                                <CodeBlock
+                                  code={translation.source_code}
+                                  language={getLanguageForHighlight(translation.source_lang)}
+                                  showLineNumbers={true}
+                                  maxHeight="300px"
+                                  className="border-0"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Translated Code */}
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <FileCode className="w-4 h-4 text-green-400" />
+                                  <h4 className="text-white font-medium">
+                                    Translated ({translation.target_lang})
+                                  </h4>
+                                </div>
+                                {translation.translated_code && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleCopy(translation.translated_code!, translation.id, 'translated');
+                                    }}
+                                    className="flex items-center gap-1 px-2 py-1 text-sm text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
+                                  >
+                                    {copiedState === 'translated' ? (
+                                      <>
+                                        <Check className="w-4 h-4 text-green-400" />
+                                        <span className="text-green-400">Copied!</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="w-4 h-4" />
+                                        <span>Copy</span>
+                                      </>
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                              <div className="rounded-lg overflow-hidden border border-green-500/30">
+                                {translation.translated_code ? (
+                                  <CodeBlock
+                                    code={translation.translated_code}
+                                    language={getLanguageForHighlight(translation.target_lang)}
+                                    showLineNumbers={true}
+                                    maxHeight="300px"
+                                    className="border-0"
+                                  />
+                                ) : (
+                                  <div className="bg-red-500/10 p-4 text-red-300 text-sm">
+                                    Translation failed - no output available
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Translation Metadata */}
+                          <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap gap-4 text-sm">
+                            {translation.model_used && (
+                              <div className="flex items-center gap-2 text-white/60">
+                                <span className="text-white/40">Model:</span>
+                                <span className="font-mono text-purple-300">{translation.model_used}</span>
+                              </div>
+                            )}
+                            {translation.duration_ms && (
+                              <div className="flex items-center gap-2 text-white/60">
+                                <span className="text-white/40">Duration:</span>
+                                <span>{translation.duration_ms}ms</span>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-2 text-white/60">
+                              <span className="text-white/40">Status:</span>
+                              <span className={translation.status === 'completed' ? 'text-green-400' : 'text-red-400'}>
+                                {translation.status}
+                              </span>
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
-                    
-                    {/* Code Preview */}
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-white/40 text-xs mb-2">Source Code</p>
-                        <div className="bg-black/30 rounded-lg p-3 max-h-32 overflow-auto">
-                          <pre className="text-white/80 text-sm whitespace-pre-wrap">
-                            {translation.source_code.slice(0, 200)}
-                            {translation.source_code.length > 200 && '...'}
-                          </pre>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-white/40 text-xs mb-2">Translated Code</p>
-                        <div className="bg-black/30 rounded-lg p-3 max-h-32 overflow-auto">
-                          <pre className="text-white/80 text-sm whitespace-pre-wrap">
-                            {translation.translated_code?.slice(0, 200) || 'N/A'}
-                            {(translation.translated_code?.length || 0) > 200 && '...'}
-                          </pre>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex justify-center gap-2 mt-6">
+                  <div className="flex justify-center items-center gap-2 mt-6">
                     <button
                       onClick={() => handlePageChange(currentPage - 1)}
                       disabled={currentPage === 1}
-                      className="px-4 py-2 bg-white/5 text-white rounded-lg disabled:opacity-50"
+                      className="px-4 py-2 bg-white/5 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-colors"
                     >
                       Previous
                     </button>
-                    <span className="px-4 py-2 text-white/60">
-                      Page {currentPage} of {totalPages}
-                    </span>
+                    <div className="flex gap-1">
+                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                        let pageNum;
+                        if (totalPages <= 5) {
+                          pageNum = i + 1;
+                        } else if (currentPage <= 3) {
+                          pageNum = i + 1;
+                        } else if (currentPage >= totalPages - 2) {
+                          pageNum = totalPages - 4 + i;
+                        } else {
+                          pageNum = currentPage - 2 + i;
+                        }
+                        return (
+                          <button
+                            key={pageNum}
+                            onClick={() => handlePageChange(pageNum)}
+                            className={`w-10 h-10 rounded-lg font-medium transition-colors ${
+                              currentPage === pageNum
+                                ? 'bg-purple-500 text-white'
+                                : 'bg-white/5 text-white/60 hover:bg-white/10'
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <button
                       onClick={() => handlePageChange(currentPage + 1)}
                       disabled={currentPage === totalPages}
-                      className="px-4 py-2 bg-white/5 text-white rounded-lg disabled:opacity-50"
+                      className="px-4 py-2 bg-white/5 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-colors"
                     >
                       Next
                     </button>

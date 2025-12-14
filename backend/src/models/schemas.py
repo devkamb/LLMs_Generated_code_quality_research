@@ -123,6 +123,7 @@ class GenerationRequest(BaseModel):
     code: str
     target_framework: str
     source_framework: Optional[str] = None
+    project_id: Optional[str] = None
     params: Optional[Dict[str, Any]] = None
 
 class GenerationResponse(BaseModel):
@@ -144,6 +145,7 @@ class BatchTranslationRequest(BaseModel):
     files: List[FileTranslationItem]
     target_framework: str
     source_framework: Optional[str] = None
+    project_id: Optional[str] = None
 
 class FileTranslationResult(BaseModel):
     """Result of translating a single file"""
@@ -171,6 +173,7 @@ class RepoUploadRequest(BaseModel):
     repo_url: str = Field(..., description="GitHub or GitLab repository URL")
     target_framework: str
     source_framework: Optional[str] = None
+    project_id: Optional[str] = None
 
 class RepoTranslationResponse(BaseModel):
     """Response from repository translation"""
