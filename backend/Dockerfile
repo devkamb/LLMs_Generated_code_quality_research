@@ -9,9 +9,10 @@ ENV PORT=8080
 # Create and set the working directory
 WORKDIR /app
 
-# Install system dependencies (optional but useful)
+# Install system dependencies including git
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential && \
+    build-essential \
+    git && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy dependency file first for caching
