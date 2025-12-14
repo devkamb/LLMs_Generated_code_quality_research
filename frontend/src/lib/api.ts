@@ -275,6 +275,7 @@ export interface Translation {
   duration_ms: number | null;
   batch_id: string | null;
   params: any;
+  error_message?: string | null; // Add this line
 }
 
 export interface BatchDetails {
