@@ -40,7 +40,7 @@ def send_organization_invite_email(
             return False
         
         # Create join URL
-        join_url = f"https://migrately.app/join/{invite_code}"
+        join_url = f"https://code-translation-frontend-283805296028.us-central1.run.app/join/{invite_code}"
         
         subject = f"You've been invited to join {organization_name} on Migrately"
         

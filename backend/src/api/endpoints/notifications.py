@@ -123,12 +123,12 @@ async def send_translation_complete_email(
                     </div>
                     
                     <center>
-                        <a href="https://migrately.app/history" class="button">View Translation History</a>
+                        <a href="https://code-translation-frontend-283805296028.us-central1.run.app/history" class="button">View Translation History</a>
                     </center>
                 </div>
                 <div class="footer">
                     <p>This is an automated notification from Migrately.</p>
-                    <p>To manage your notification preferences, visit your <a href="https://migrately.app/profile">profile settings</a>.</p>
+                    <p>To manage your notification preferences, visit your <a href="https://code-translation-frontend-283805296028.us-central1.run.app/profile">profile settings</a>.</p>
                 </div>
             </div>
         </body>
@@ -148,11 +148,11 @@ async def send_translation_complete_email(
         - Files Processed: {request.file_count or 1}
         - Time: {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}
         
-        View your translation history at: https://migrately.app/history
+        View your translation history at: https://code-translation-frontend-283805296028.us-central1.run.app/history
         
         ---
         This is an automated notification from Migrately.
-        To manage your notification preferences, visit: https://migrately.app/profile
+        To manage your notification preferences, visit: https://code-translation-frontend-283805296028.us-central1.run.app/profile
         """
         
         # Send the email
