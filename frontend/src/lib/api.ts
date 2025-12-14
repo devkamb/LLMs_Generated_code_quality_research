@@ -675,13 +675,13 @@ export const createTranslationRecord = async (
   return response.json();
 };
 
-// Organization types
+// Organization types - ensure exact match with backend
 export interface Organization {
   id: string;
   name: string;
   slug: string;
   owner_id: string;
-  billing_email: string;
+  billing_email: string | null;  // Allow null since backend might return null
   created_at: string;
   updated_at: string;
 }
@@ -751,7 +751,8 @@ export const getOrganizations = async (token: string): Promise<Organization[]> =
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!response.ok) {
-    throw new Error("Failed to fetch organizations");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch organizations");
   }
   return response.json();
 };
