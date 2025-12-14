@@ -354,8 +354,10 @@ def get_project_stats(
             "count": count
         })
     
-    # Top contributors - get users with most translations
-    top_contributors_query = db.query(
+    # Top contributors - get users with most translations for this project
+    # Use SQLAlchemy properly with labels
+    contributor_stats = db.query(
+        database.User.id,
         database.User.full_name,
         database.User.email,
         func.count(database.Translation.id).label('translation_count')
@@ -365,20 +367,19 @@ def get_project_stats(
     ).filter(
         database.Translation.project_id == project_id
     ).group_by(
-        database.User.id,
-        database.User.full_name,
-        database.User.email
+        database.User.id
     ).order_by(
         desc('translation_count')
     ).limit(10).all()
     
-    top_contributors = [
-        {
-            "user_name": contrib.full_name or contrib.email.split('@')[0],
-            "translation_count": contrib.translation_count
-        }
-        for contrib in top_contributors_query
-    ]
+    # Format the results
+    top_contributors = []
+    for user_id, full_name, email, count in contributor_stats:
+        user_name = full_name if full_name else email.split('@')[0]
+        top_contributors.append({
+            "user_name": user_name,
+            "translation_count": count
+        })
     
     return {
         "total_translations": total,
