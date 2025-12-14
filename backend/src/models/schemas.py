@@ -327,6 +327,33 @@ class ProjectResponse(AppBaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ProjectTranslation(AppBaseModel):
+    """Translation belonging to a project"""
+    id: UUID
+    user_id: UUID
+    project_id: UUID
+    source_code: str
+    source_lang: Optional[str]
+    target_lang: str
+    translated_code: Optional[str]
+    model_used: Optional[str]
+    status: str
+    created_at: datetime
+    duration_ms: Optional[int]
+
+    class Config:
+        from_attributes = True
+
+
+class ProjectTranslationsResponse(AppBaseModel):
+    """Response containing project translations with pagination"""
+    translations: List[ProjectTranslation]
+    total: int
+    page: int
+    per_page: int
+
         
 class InviteLinkCreate(AppBaseModel):
     role: str = Field(default="member", pattern=r'^(admin|member)$')
