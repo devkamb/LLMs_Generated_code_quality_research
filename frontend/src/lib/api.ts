@@ -674,3 +674,288 @@ export const createTranslationRecord = async (
   }
   return response.json();
 };
+
+// Organization types
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  owner_id: string;
+  billing_email: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateOrganizationRequest {
+  name: string;
+  slug: string;
+  billing_email?: string;
+}
+
+export interface UpdateOrganizationRequest {
+  name?: string;
+  slug?: string;
+  billing_email?: string | null;
+}
+
+export interface OrganizationMember {
+  id: string;
+  user_id: string;
+  organization_id: string;
+  role: 'owner' | 'admin' | 'member';
+  invited_at: string;
+  accepted_at: string | null;
+  created_at?: string;
+  user?: {
+    id: string;
+    email: string;
+    full_name: string | null;
+  };
+}
+
+export interface InviteMemberRequest {
+  email: string;
+  role: 'admin' | 'member';
+}
+
+export interface UpdateMemberRoleRequest {
+  role: 'admin' | 'member';
+}
+
+export interface InviteLink {
+  id: string;
+  code: string;
+  organization_id: string;
+  created_by: string;
+  expires_at: string | null;
+  max_uses: number | null;
+  uses: number;
+  created_at: string;
+}
+
+export interface CreateInviteLinkRequest {
+  role: 'admin' | 'member';
+  max_uses?: number;
+  expires_in_days?: number;
+}
+
+export interface TransferOwnershipRequest {
+  new_owner_id: string;
+}
+
+export type SettingsTab = 'general' | 'members' | 'invites' | 'danger';
+
+// Organization API Functions
+export const getOrganizations = async (token: string): Promise<Organization[]> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch organizations");
+  }
+  return response.json();
+};
+
+export const getOrganization = async (token: string, orgId: string): Promise<Organization> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to fetch organization");
+  }
+  return response.json();
+};
+
+export const createOrganization = async (
+  token: string,
+  data: CreateOrganizationRequest
+): Promise<Organization> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to create organization");
+  }
+  return response.json();
+};
+
+export const updateOrganization = async (
+  token: string,
+  orgId: string,
+  data: UpdateOrganizationRequest
+): Promise<Organization> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update organization");
+  }
+  return response.json();
+};
+
+export const deleteOrganization = async (token: string, orgId: string): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok && response.status !== 204) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete organization");
+  }
+};
+
+export const getOrganizationMembers = async (
+  token: string,
+  orgId: string
+): Promise<OrganizationMember[]> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/members`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch organization members");
+  }
+  return response.json();
+};
+
+export const inviteMember = async (
+  token: string,
+  orgId: string,
+  data: InviteMemberRequest
+): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invites`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to invite member");
+  }
+};
+
+export const updateMemberRole = async (
+  token: string,
+  orgId: string,
+  memberId: string,
+  data: UpdateMemberRoleRequest
+): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/members/${memberId}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to update member role");
+  }
+};
+
+export const removeMember = async (
+  token: string,
+  orgId: string,
+  memberId: string
+): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/members/${memberId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok && response.status !== 204) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to remove member");
+  }
+};
+
+export const getInviteLinks = async (token: string, orgId: string): Promise<InviteLink[]> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invite-links`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch invite links");
+  }
+  return response.json();
+};
+
+export const createInviteLink = async (
+  token: string,
+  orgId: string,
+  data: CreateInviteLinkRequest
+): Promise<InviteLink> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invite-links`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to create invite link");
+  }
+  return response.json();
+};
+
+export const deleteInviteLink = async (
+  token: string,
+  orgId: string,
+  inviteId: string
+): Promise<void> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invite-links/${inviteId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok && response.status !== 204) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete invite link");
+  }
+};
+
+export const transferOwnership = async (
+  token: string,
+  orgId: string,
+  data: TransferOwnershipRequest
+): Promise<Organization> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/transfer`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to transfer ownership");
+  }
+  return response.json();
+};
+
+// Get pending invites for organization
+export const getPendingInvites = async (token: string, orgId: string): Promise<InviteLink[]> => {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invites`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch pending invites");
+  }
+  return response.json();
+};

@@ -6,7 +6,23 @@ import { useAppStore } from '@/store/store';
 import { useToast } from '@/components/Toast';
 import { Settings, ArrowLeft, Users, Calendar, Shield, UserPlus, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
-import { Organization, Member, InviteLink, SettingsTab } from './types';
+import { 
+  getOrganization,
+  updateOrganization,
+  deleteOrganization,
+  getOrganizationMembers,
+  inviteMember,
+  updateMemberRole,
+  removeMember,
+  getInviteLinks,
+  createInviteLink,
+  deleteInviteLink,
+  transferOwnership,
+  type Organization,
+  type OrganizationMember,
+  type InviteLink,
+  type SettingsTab
+} from '@/lib/api';
 import GeneralSettings from './components/GeneralSettings';
 import MembersTab from './components/MembersTab';
 import InvitesTab from './components/InvitesTab';
@@ -35,7 +51,7 @@ export default function OrganizationSettingsPage() {
   const [orgName, setOrgName] = useState('');
   const [orgSlug, setOrgSlug] = useState('');
   const [billingEmail, setBillingEmail] = useState('');
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [memberDropdown, setMemberDropdown] = useState<string | null>(null);
   const [inviteLinks, setInviteLinks] = useState<InviteLink[]>([]);
@@ -86,41 +102,34 @@ export default function OrganizationSettingsPage() {
     if (!token || !orgId) return;
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setOrganization(data);
-        setOrgName(data.name);
-        setOrgSlug(data.slug);
-        setBillingEmail(data.billing_email || '');
-      } else if (response.status === 401) {
-        logoutRef.current();
-        router.push('/login');
-      } else if (response.status === 404) {
-        toastRef.current.error('Organization not found');
-        router.push('/organizations');
-      }
+      const data = await getOrganization(token, orgId);
+      setOrganization(data);
+      setOrgName(data.name);
+      setOrgSlug(data.slug);
+      setBillingEmail(data.billing_email || '');
     } catch (error) {
-      toastRef.current.error('Failed to load organization');
+      if (error instanceof Error) {
+        if (error.message.includes('401')) {
+          logoutRef.current();
+          router.push('/login');
+        } else if (error.message.includes('404')) {
+          toastRef.current.error('Organization not found');
+          router.push('/organizations');
+        } else {
+          toastRef.current.error(error.message);
+        }
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [token, orgId, router]);  
+  }, [token, orgId, router]);
 
   const fetchMembers = useCallback(async () => {
     if (!token || !orgId) return;
     setIsLoadingMembers(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setMembers(await response.json());
-      }
+      const data = await getOrganizationMembers(token, orgId);
+      setMembers(data);
     } catch (error) {
       console.error('Failed to fetch members:', error);
     } finally {
@@ -132,13 +141,8 @@ export default function OrganizationSettingsPage() {
     if (!token || !orgId) return;
     setIsLoadingInvites(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/invites`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setInviteLinks(await response.json());
-      }
+      const data = await getInviteLinks(token, orgId);
+      setInviteLinks(data);
     } catch (error) {
       console.error('Failed to fetch invite links:', error);
     } finally {
@@ -171,70 +175,41 @@ export default function OrganizationSettingsPage() {
     setIsSaving(true);
     
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`,
-        {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            name: orgName.trim(), 
-            slug: orgSlug.trim(), 
-            billing_email: billingEmail.trim() || null 
-          })
-        }
-      );
-      
-      if (response.ok) {
-        const data = await response.json();
-        setOrganization(data);
-        setOrgName(data.name);
-        setOrgSlug(data.slug);
-        setBillingEmail(data.billing_email || '');
-        setIsSaving(false);  
-        toast.success('Settings saved successfully');
-        return;  
-      } else if (response.status === 409) {
-        setOrgName(originalName);
-        setOrgSlug(originalSlug);
-        setBillingEmail(originalEmail);
-        toast.error('This slug is already taken');
-      } else {
-        setOrgName(originalName);
-        setOrgSlug(originalSlug);
-        setBillingEmail(originalEmail);
-        toast.error('Failed to save settings');
-      }
+      const data = await updateOrganization(token, orgId, {
+        name: orgName.trim(),
+        slug: orgSlug.trim(),
+        billing_email: billingEmail.trim() || null
+      });
+      setOrganization(data);
+      setOrgName(data.name);
+      setOrgSlug(data.slug);
+      setBillingEmail(data.billing_email || '');
+      toast.success('Settings saved successfully');
     } catch (error) {
       setOrgName(originalName);
       setOrgSlug(originalSlug);
       setBillingEmail(originalEmail);
-      toast.error('Failed to save settings');
+      const message = error instanceof Error ? error.message : 'Failed to save settings';
+      toast.error(message);
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   const handleInviteMember = async () => {
     if (!token || !orgId || !isAdmin || !newInviteEmail.trim()) return;
     setIsCreatingInvite(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/invites`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: newInviteEmail.trim(), role: newInviteRole })
-        }
-      );
-      if (response.ok) {
-        toast.success(`Invitation sent to ${newInviteEmail}`);
-        setNewInviteEmail('');
-        fetchMembers();
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to send invitation');
-      }
+      await inviteMember(token, orgId, {
+        email: newInviteEmail.trim(),
+        role: newInviteRole
+      });
+      toast.success(`Invitation sent to ${newInviteEmail}`);
+      setNewInviteEmail('');
+      fetchMembers();
     } catch (error) {
-      toast.error('Failed to send invitation');
+      const message = error instanceof Error ? error.message : 'Failed to send invitation';
+      toast.error(message);
     } finally {
       setIsCreatingInvite(false);
     }
@@ -244,20 +219,16 @@ export default function OrganizationSettingsPage() {
     if (!token || !orgId || !isAdmin) return;
     setIsCreatingInvite(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/invite-links`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: newInviteRole, max_uses: 10, expires_in_days: 7 })
-        }
-      );
-      if (response.ok) {
-        toast.success('Invite link created');
-        fetchInviteLinks();
-      }
+      await createInviteLink(token, orgId, {
+        role: newInviteRole,
+        max_uses: 10,
+        expires_in_days: 7
+      });
+      toast.success('Invite link created');
+      fetchInviteLinks();
     } catch (error) {
-      toast.error('Failed to create invite link');
+      const message = error instanceof Error ? error.message : 'Failed to create invite link';
+      toast.error(message);
     } finally {
       setIsCreatingInvite(false);
     }
@@ -273,54 +244,38 @@ export default function OrganizationSettingsPage() {
   const handleDeleteInviteLink = async (inviteId: string) => {
     if (!token || !orgId) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/invite-links/${inviteId}`,
-        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok || response.status === 204) {
-        toast.success('Invite link deleted');
-        fetchInviteLinks();
-      }
+      await deleteInviteLink(token, orgId, inviteId);
+      toast.success('Invite link deleted');
+      fetchInviteLinks();
     } catch (error) {
-      toast.error('Failed to delete invite link');
+      const message = error instanceof Error ? error.message : 'Failed to delete invite link';
+      toast.error(message);
     }
   };
 
   const handleUpdateMemberRole = async (memberId: string, newRole: 'admin' | 'member') => {
     if (!token || !orgId || !isOwner) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members/${memberId}`,
-        {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: newRole })
-        }
-      );
-      if (response.ok) {
-        toast.success('Member role updated');
-        fetchMembers();
-        setMemberDropdown(null);
-      }
+      await updateMemberRole(token, orgId, memberId, { role: newRole });
+      toast.success('Member role updated');
+      fetchMembers();
+      setMemberDropdown(null);
     } catch (error) {
-      toast.error('Failed to update role');
+      const message = error instanceof Error ? error.message : 'Failed to update role';
+      toast.error(message);
     }
   };
 
   const handleRemoveMember = async (memberId: string, userId: string) => {
     if (!token || !orgId || !isAdmin || userId === organization?.owner_id) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/members/${memberId}`,
-        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok || response.status === 204) {
-        toast.success('Member removed');
-        fetchMembers();
-        setMemberDropdown(null);
-      }
+      await removeMember(token, orgId, memberId);
+      toast.success('Member removed');
+      fetchMembers();
+      setMemberDropdown(null);
     } catch (error) {
-      toast.error('Failed to remove member');
+      const message = error instanceof Error ? error.message : 'Failed to remove member';
+      toast.error(message);
     }
   };
 
@@ -328,23 +283,15 @@ export default function OrganizationSettingsPage() {
     if (!token || !orgId || !isOwner || !transferToUserId) return;
     setIsTransferring(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}/transfer`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ new_owner_id: transferToUserId })
-        }
-      );
-      if (response.ok) {
-        toast.success('Ownership transferred successfully');
-        setShowTransferModal(false);
-        setTransferToUserId('');
-        fetchOrganization();
-        fetchMembers();
-      }
+      await transferOwnership(token, orgId, { new_owner_id: transferToUserId });
+      toast.success('Ownership transferred successfully');
+      setShowTransferModal(false);
+      setTransferToUserId('');
+      fetchOrganization();
+      fetchMembers();
     } catch (error) {
-      toast.error('Failed to transfer ownership');
+      const message = error instanceof Error ? error.message : 'Failed to transfer ownership';
+      toast.error(message);
     } finally {
       setIsTransferring(false);
     }
@@ -354,23 +301,23 @@ export default function OrganizationSettingsPage() {
     if (!token || !orgId || !isOwner || deleteConfirmText !== organization?.name) return;
     setIsDeleting(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`,
-        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok || response.status === 204) {
-        toast.success('Organization deleted');
-        router.push('/organizations');
-      }
+      await deleteOrganization(token, orgId);
+      toast.success('Organization deleted');
+      router.push('/organizations');
     } catch (error) {
-      toast.error('Failed to delete organization');
+      const message = error instanceof Error ? error.message : 'Failed to delete organization';
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const hasChanges = organization &&
-    (orgName !== organization.name || orgSlug !== organization.slug || billingEmail !== (organization.billing_email || ''));
+  const hasChanges = Boolean(
+    organization &&
+    (orgName !== organization.name || 
+     orgSlug !== organization.slug || 
+     billingEmail !== (organization.billing_email || ''))
+  );
 
   if (!hasCheckedAuth || isLoading) {
     return (

@@ -1,5 +1,5 @@
 import { Crown, X, Loader2 } from 'lucide-react';
-import { Member } from '../types';
+import { OrganizationMember as Member } from '@/lib/api';
 
 interface TransferOwnershipModalProps {
   isOpen: boolean;

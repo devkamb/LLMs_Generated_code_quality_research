@@ -7,8 +7,10 @@ import { useToast } from '@/components/Toast';
 import { 
   getProjectTranslations, 
   getProjectStats,
+  getOrganization,
   type ProjectTranslationsResponse,
-  type ProjectStats 
+  type ProjectStats,
+  type Organization
 } from '@/lib/api';
 import { 
   FolderOpen, 
@@ -40,13 +42,6 @@ interface Project {
   default_target_lang: string | null;
   is_archived: boolean;
   created_at: string;
-}
-
-interface Organization {
-  id: string;
-  name: string;
-  slug: string;
-  owner_id: string;
 }
 
 export default function ProjectDetailPage() {
@@ -90,13 +85,8 @@ export default function ProjectDetailPage() {
   const fetchOrganization = useCallback(async () => {
     if (!token || !orgId) return;
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/organizations/${orgId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (response.ok) {
-        setOrganization(await response.json());
-      }
+      const data = await getOrganization(token, orgId);
+      setOrganization(data);
     } catch (error) {
       console.error('Failed to fetch organization:', error);
     }

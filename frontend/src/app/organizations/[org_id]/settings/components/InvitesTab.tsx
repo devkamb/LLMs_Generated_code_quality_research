@@ -1,5 +1,5 @@
 import { Mail, UserPlus, LinkIcon, Loader2, Copy, Check, Trash2 } from 'lucide-react';
-import { InviteLink } from '../types';
+import { InviteLink } from '@/lib/api';
 
 interface InvitesTabProps {
   newInviteEmail: string;
