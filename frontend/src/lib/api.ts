@@ -4,6 +4,7 @@ export interface TranslateRequest {
   code: string;
   source_framework: string | null;
   target_framework: string;
+  project_id?: string; 
 }
 
 export interface TranslateResponse {
@@ -40,6 +41,7 @@ export interface BatchTranslationRequest {
   files: FileTranslationItem[];
   target_framework: string;
   source_framework?: string;
+  project_id?: string;
 }
 
 export interface FileTranslationResult {
@@ -67,6 +69,7 @@ export interface RepoUploadRequest {
   repo_url: string;
   target_framework: string;
   source_framework?: string;
+  project_id?: string;
 }
 
 export interface RepoTranslationResponse {
