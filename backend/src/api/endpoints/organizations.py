@@ -3,6 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 from datetime import datetime, timedelta
 import secrets
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import os
 
 from ...models import database, schemas
 from ...models.database import get_db
@@ -15,6 +19,122 @@ TIER_PROJECT_LIMITS = {
     "premium": 5,     
     "pro": None     
 }
+
+def send_organization_invite_email(
+    to_email: str,
+    organization_name: str,
+    inviter_name: str,
+    role: str
+) -> bool:
+    """Send organization invitation email"""
+    try:
+        # Get email configuration from environment variables
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        smtp_user = "eitantuchin@gmail.com"
+        smtp_password = os.environ.get("SMTP_PASSWORD")
+        from_email = "no-reply@migrately.com"
+        
+        if not smtp_user or not smtp_password:
+            print("Warning: SMTP credentials not configured")
+            return False
+        
+        # Create message
+        subject = f"You've been invited to join {organization_name} on Migrately"
+        
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+                .content {{ background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }}
+                .invite-box {{ background: white; border: 2px solid #667eea; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }}
+                .button {{ display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 5px; margin-top: 20px; font-weight: bold; }}
+                .role-badge {{ display: inline-block; background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; text-transform: uppercase; margin-top: 10px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>🏢 Organization Invitation</h1>
+                    <p>Migrately - Code Translation Service</p>
+                </div>
+                <div class="content">
+                    <div class="invite-box">
+                        <h2>You've Been Invited!</h2>
+                        <p><strong>{inviter_name}</strong> has invited you to join:</p>
+                        <h3 style="color: #667eea; margin: 15px 0;">{organization_name}</h3>
+                        <div class="role-badge">Role: {role.upper()}</div>
+                    </div>
+                    
+                    <p>Join your team on Migrately to collaborate on code translations and projects.</p>
+                    
+                    <h3>What you can do as a {role}:</h3>
+                    <ul style="color: #555;">
+                        {'<li>View and manage projects</li><li>Invite new members</li><li>Manage organization settings</li>' if role == 'admin' else '<li>View projects</li><li>Create translations</li><li>Collaborate with team members</li>'}
+                    </ul>
+                    
+                    <center>
+                        <a href="https://migrately.app/login" class="button">Accept Invitation</a>
+                    </center>
+                    
+                    <p style="margin-top: 30px; font-size: 14px; color: #666;">
+                        If you don't have an account yet, you'll be able to create one after clicking the link above.
+                    </p>
+                </div>
+                <div class="footer">
+                    <p>This invitation was sent by {inviter_name} on behalf of {organization_name}.</p>
+                    <p>If you weren't expecting this invitation, you can safely ignore this email.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        text_content = f"""
+        Organization Invitation - Migrately
+        
+        You've been invited to join {organization_name}!
+        
+        {inviter_name} has invited you to join their organization as a {role}.
+        
+        What you can do as a {role}:
+        {"- View and manage projects\n- Invite new members\n- Manage organization settings" if role == 'admin' else "- View projects\n- Create translations\n- Collaborate with team members"}
+        
+        Accept this invitation by logging in at: https://migrately.app/login
+        
+        If you don't have an account yet, you'll be able to create one after clicking the link above.
+        
+        ---
+        This invitation was sent by {inviter_name} on behalf of {organization_name}.
+        If you weren't expecting this invitation, you can safely ignore this email.
+        """
+        
+        message = MIMEMultipart("alternative")
+        message["Subject"] = subject
+        message["From"] = from_email
+        message["To"] = to_email
+        
+        # Add both text and HTML parts
+        part1 = MIMEText(text_content, "plain")
+        part2 = MIMEText(html_content, "html")
+        message.attach(part1)
+        message.attach(part2)
+        
+        # Send email
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
+            server.sendmail(from_email, to_email, message.as_string())
+            
+        return True
+    except Exception as e:
+        print(f"Failed to send organization invite email: {str(e)}")
+        return False
 
 
 @router.post("/", response_model=schemas.OrganizationResponse, status_code=status.HTTP_201_CREATED)
@@ -576,6 +696,17 @@ def invite_member_by_email(
             detail="Only organization owners and admins can invite members"
         )
     
+    # Get organization details for email
+    organization = db.query(database.Organization).filter(
+        database.Organization.id == org_id
+    ).first()
+    
+    if not organization:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found"
+        )
+    
     # Find user by email
     invited_user = db.query(database.User).filter(
         database.User.email == invite.email
@@ -612,7 +743,20 @@ def invite_member_by_email(
     db.commit()
     db.refresh(new_member)
     
+    # Send invitation email
+    inviter_name = current_user.full_name or current_user.email
+    email_sent = send_organization_invite_email(
+        to_email=invite.email,
+        organization_name=organization.name,
+        inviter_name=inviter_name,
+        role=invite.role
+    )
+    
+    if not email_sent:
+        print(f"Warning: Failed to send invitation email to {invite.email}")
+    
     return {
         "message": f"Successfully invited {invite.email} to the organization",
-        "member": new_member
+        "member": new_member,
+        "email_sent": email_sent
     }
