@@ -6,8 +6,8 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime
 import os
-from src.core.security import get_current_user
-from src.db.models import User
+from src.api.dependencies import get_current_user
+from src.models.database import User
 
 router = APIRouter()
 
