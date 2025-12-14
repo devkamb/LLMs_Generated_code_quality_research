@@ -335,12 +335,12 @@ def get_project_stats(
             source_frameworks[t.source_lang] = source_frameworks.get(t.source_lang, 0) + 1
         target_frameworks[t.target_lang] = target_frameworks.get(t.target_lang, 0) + 1
     
-    # Recent activity (last 7 days)
-    seven_days_ago = datetime.utcnow() - timedelta(days=7)
+    # Recent activity (last 7 days) - start from today and go back
+    today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     recent_activity = []
+    
     for i in range(7):
-        day = seven_days_ago + timedelta(days=i)
-        day_start = day.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_start = today - timedelta(days=6 - i)  # Start from 6 days ago to today
         day_end = day_start + timedelta(days=1)
         
         count = db.query(database.Translation).filter(
@@ -355,7 +355,6 @@ def get_project_stats(
         })
     
     # Top contributors - get users with most translations for this project
-    # Use SQLAlchemy properly with labels
     contributor_stats = db.query(
         database.User.id,
         database.User.full_name,
