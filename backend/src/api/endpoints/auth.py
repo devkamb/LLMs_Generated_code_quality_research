@@ -4,12 +4,21 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 import random
 import string
+import secrets
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from ...models import schemas
 from ...models.database import get_db
 from ...core.security import create_access_token, verify_password, get_password_hash
 from ...models.database import User, PasswordReset
+import os
 
 router = APIRouter()
+
+# Store password reset PINs in memory (in production, use Redis or database)
+# Format: {email: {"pin": "123456", "expires_at": datetime, "token": "random_token"}}
+password_reset_pins: dict[str, dict] = {}
 
 def get_user(db: Session, email: str):
     # This is a placeholder. This will be implemented once the database is working.
@@ -41,6 +50,110 @@ def generate_pin() -> str:
     return ''.join(random.choices(string.digits, k=6))
 
 
+def send_password_reset_email(to_email: str, pin: str) -> bool:
+    """Send password reset PIN via email"""
+    try:
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        smtp_user = "eitantuchin@gmail.com"
+        smtp_password = os.environ.get("SMTP_PASSWORD")
+        from_email = "no-reply@migrately.com"
+        
+        if not smtp_user or not smtp_password:
+            print("Warning: SMTP credentials not configured")
+            return False
+        
+        subject = "Password Reset Code - Migrately"
+        
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }}
+                .content {{ background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }}
+                .pin-box {{ background: white; border: 3px solid #667eea; padding: 20px; border-radius: 10px; text-align: center; margin: 25px 0; }}
+                .pin-code {{ font-size: 36px; font-weight: bold; color: #667eea; letter-spacing: 8px; font-family: monospace; }}
+                .warning {{ background: #fff3cd; border: 1px solid #ffc107; color: #856404; padding: 12px; border-radius: 5px; margin-top: 20px; font-size: 14px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>🔐 Password Reset Request</h1>
+                    <p>Migrately - Code Translation Service</p>
+                </div>
+                <div class="content">
+                    <p>Hello,</p>
+                    <p>We received a request to reset your password. Use the code below to verify your identity and reset your password:</p>
+                    
+                    <div class="pin-box">
+                        <p style="margin: 0 0 10px 0; color: #666; font-size: 14px;">Your Verification Code</p>
+                        <div class="pin-code">{pin}</div>
+                        <p style="margin: 10px 0 0 0; color: #999; font-size: 12px;">Valid for 15 minutes</p>
+                    </div>
+                    
+                    <p>Enter this code on the password reset page to continue.</p>
+                    
+                    <div class="warning">
+                        <strong>⚠️ Security Notice:</strong><br>
+                        If you didn't request this password reset, please ignore this email and your password will remain unchanged. For security, this code will expire in 15 minutes.
+                    </div>
+                </div>
+                <div class="footer">
+                    <p>This is an automated message from Migrately.</p>
+                    <p>Never share your verification code with anyone.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        text_content = f"""
+        Password Reset Request - Migrately
+        
+        Hello,
+        
+        We received a request to reset your password. Use the code below to verify your identity and reset your password:
+        
+        VERIFICATION CODE: {pin}
+        
+        This code is valid for 15 minutes.
+        
+        Enter this code on the password reset page to continue.
+        
+        ⚠️ SECURITY NOTICE:
+        If you didn't request this password reset, please ignore this email and your password will remain unchanged.
+        
+        Never share your verification code with anyone.
+        
+        ---
+        This is an automated message from Migrately.
+        """
+        
+        message = MIMEMultipart("alternative")
+        message["Subject"] = subject
+        message["From"] = from_email
+        message["To"] = to_email
+        
+        part1 = MIMEText(text_content, "plain")
+        part2 = MIMEText(html_content, "html")
+        message.attach(part1)
+        message.attach(part2)
+        
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
+            server.sendmail(from_email, to_email, message.as_string())
+            
+        return True
+    except Exception as e:
+        print(f"Failed to send password reset email: {str(e)}")
+        return False
+
 @router.post("/request-password-reset")
 def request_password_reset(
     request: schemas.PasswordResetRequest,
@@ -49,46 +162,36 @@ def request_password_reset(
     """
     Request a password reset. Sends a 6-digit PIN to the user's email.
     """
-    # Find user by email
+    # Check if user exists
     user = db.query(User).filter(User.email == request.email).first()
-    if not user:
-        # Don't reveal if email exists or not (security best practice)
-        return {"message": "If the email exists, a reset code will be sent."}
     
-    # Invalidate any existing unused reset tokens for this user
-    db.query(PasswordReset).filter(
-        PasswordReset.user_id == user.id,
-        PasswordReset.used == False
-    ).update({"used": True})
-    db.commit()
-    
-    # Generate 6-digit PIN
-    pin_code = generate_pin()
-    
-    # Create reset token (expires in 15 minutes)
-    reset_token = PasswordReset(
-        user_id=user.id,
-        email=user.email,
-        pin_code=pin_code,
-        expires_at=datetime.utcnow() + timedelta(minutes=15),
-        used=False
-    )
-    db.add(reset_token)
-    db.commit()
-    
-    # TODO: Send email with PIN code
-    # For now, we'll just log it (in production, use an email service)
-    print(f"Password reset PIN for {user.email}: {pin_code}")
-    
-    # In development, return the PIN (remove this in production!)
-    if True:  # Change to check for development environment
-        return {
-            "message": "Reset code sent to email",
-            "pin": pin_code,  # Only for development!
-            "email": user.email
+    # Always return success to prevent email enumeration
+    # But only send email if user exists
+    if user:
+        # Generate 6-digit PIN
+        pin = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
+        
+        # Generate reset token for later use
+        reset_token = secrets.token_urlsafe(32)
+        
+        # Store PIN with expiration (15 minutes)
+        password_reset_pins[request.email] = {
+            "pin": pin,
+            "expires_at": datetime.utcnow() + timedelta(minutes=15),
+            "token": reset_token,
+            "verified": False
         }
+        
+        # Send email
+        email_sent = send_password_reset_email(request.email, pin)
+        
+        if not email_sent:
+            print(f"Warning: Failed to send password reset email to {request.email}")
     
-    return {"message": "If the email exists, a reset code will be sent."}
+    # Always return success message
+    return {
+        "message": "If an account exists with this email, a password reset code has been sent."
+    }
 
 
 @router.post("/verify-reset-pin")
@@ -97,64 +200,65 @@ def verify_reset_pin(
     db: Session = Depends(get_db)
 ):
     """
-    Verify the PIN code and return a temporary token for password reset.
+    Verify the 6-digit PIN and return a reset token.
     """
-    # Find the reset token
-    reset_token = db.query(PasswordReset).filter(
-        PasswordReset.email == request.email,
-        PasswordReset.pin_code == request.pin,
-        PasswordReset.used == False
-    ).first()
+    # Check if there's a pending reset for this email
+    reset_data = password_reset_pins.get(request.email)
     
-    if not reset_token:
+    if not reset_data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired PIN code"
+            detail="No password reset request found for this email"
         )
     
     # Check if expired
-    if reset_token.expires_at < datetime.utcnow():
+    if datetime.utcnow() > reset_data["expires_at"]:
+        del password_reset_pins[request.email]
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="PIN code has expired"
+            detail="Password reset code has expired. Please request a new one."
         )
     
-    # Return success with the reset token ID (to use in the actual reset)
+    # Verify PIN
+    if reset_data["pin"] != request.pin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification code"
+        )
+    
+    # Mark as verified
+    reset_data["verified"] = True
+    
+    # Return reset token
     return {
-        "message": "PIN verified successfully",
-        "reset_token": reset_token.id
+        "reset_token": reset_data["token"],
+        "message": "PIN verified successfully"
     }
 
 
 @router.post("/reset-password")
 def reset_password(
-    request: schemas.ResetPasswordRequest,
+    request: schemas.ResetPasswordWithTokenRequest,
     db: Session = Depends(get_db)
 ):
     """
-    Reset the password using the verified reset token.
+    Reset password using the verified token.
     """
-    # Find the reset token
-    reset_token = db.query(PasswordReset).filter(
-        PasswordReset.id == request.reset_token,
-        PasswordReset.used == False
-    ).first()
+    # Find the email associated with this token
+    email = None
+    for user_email, reset_data in password_reset_pins.items():
+        if reset_data.get("token") == request.reset_token and reset_data.get("verified"):
+            email = user_email
+            break
     
-    if not reset_token:
+    if not email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset token"
         )
     
-    # Check if expired
-    if reset_token.expires_at < datetime.utcnow():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Reset token has expired"
-        )
-    
-    # Get the user
-    user = db.query(User).filter(User.id == reset_token.user_id).first()
+    # Get user
+    user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -163,10 +267,9 @@ def reset_password(
     
     # Update password
     user.hashed_password = get_password_hash(request.new_password)
-    
-    # Mark token as used
-    reset_token.used = True
-    
     db.commit()
+    
+    # Clean up reset data
+    del password_reset_pins[email]
     
     return {"message": "Password reset successfully"}

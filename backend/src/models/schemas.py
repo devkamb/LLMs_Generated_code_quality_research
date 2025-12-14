@@ -218,10 +218,10 @@ class PasswordResetRequest(AppBaseModel):
 class VerifyPinRequest(AppBaseModel):
     """Verify the 6-digit PIN code"""
     email: EmailStr
-    pin: str = Field(..., min_length=6, max_length=6, description="6-digit PIN code")
+    pin: str = Field(..., min_length=6, max_length=6, pattern=r'^\d{6}$')
 
 
-class ResetPasswordRequest(AppBaseModel):
+class ResetPasswordWithTokenRequest(AppBaseModel):
     """Reset password with verified token"""
     reset_token: str = Field(..., description="Reset token from PIN verification")
     new_password: str = Field(..., min_length=8, description="New password (min 8 characters)")
