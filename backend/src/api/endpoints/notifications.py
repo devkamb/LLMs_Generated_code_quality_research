@@ -24,9 +24,9 @@ def send_email(to_email: str, subject: str, html_content: str, text_content: str
         # Get email configuration from environment variables
         smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
         smtp_port = int(os.getenv("SMTP_PORT", "587"))
-        smtp_user = os.getenv("SMTP_USER")
-        smtp_password = os.getenv("SMTP_PASSWORD")
-        from_email = os.getenv("FROM_EMAIL", smtp_user)
+        smtp_user = "eitantuchin@gmail.com"
+        smtp_password = os.environ.get("SMTP_PASSWORD")
+        from_email = "no-reply@migrately.com"
         
         if not smtp_user or not smtp_password:
             print("Warning: SMTP credentials not configured")
