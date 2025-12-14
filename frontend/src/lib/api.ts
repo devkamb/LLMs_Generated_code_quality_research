@@ -899,7 +899,7 @@ export const removeMember = async (
 };
 
 export const getInviteLinks = async (token: string, orgId: string): Promise<InviteLink[]> => {
-  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invite-links`, {
+  const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/invites`, {
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!response.ok) {
