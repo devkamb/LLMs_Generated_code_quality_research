@@ -356,11 +356,12 @@ def get_organization_members(
             detail="You are not a member of this organization"
         )
     
-    # Get all members with user data using eager loading
+    # Get all accepted members with user data using eager loading
     members = db.query(database.OrganizationMember).options(
         joinedload(database.OrganizationMember.user)
     ).filter(
-        database.OrganizationMember.organization_id == org_id
+        database.OrganizationMember.organization_id == org_id,
+        database.OrganizationMember.accepted_at != None  # Only show accepted members
     ).all()
     
     return members
@@ -716,13 +717,14 @@ def invite_member_by_email(
     if not invited_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No user found with email {invite.email}"
+            detail=f"No user found with email {invite.email}. They must create an account first."
         )
     
     # Check if already a member
     existing_member = db.query(database.OrganizationMember).filter(
         database.OrganizationMember.organization_id == org_id,
-        database.OrganizationMember.user_id == invited_user.id
+        database.OrganizationMember.user_id == invited_user.id,
+        database.OrganizationMember.accepted_at != None
     ).first()
     
     if existing_member:
@@ -732,32 +734,13 @@ def invite_member_by_email(
         )
     
     # Check if there's already a pending invite for this user
-    existing_invite = db.query(database.OrganizationMember).filter(
-        database.OrganizationMember.organization_id == org_id,
-        database.OrganizationMember.user_id == invited_user.id,
-        database.OrganizationMember.accepted_at == None
+    existing_invite_link = db.query(database.OrganizationInvite).filter(
+        database.OrganizationInvite.organization_id == org_id,
+        database.OrganizationInvite.created_by == current_user.id,
+        database.OrganizationInvite.max_uses == 1
     ).first()
     
-    if existing_invite:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"{invite.email} already has a pending invitation"
-        )
-    
-    # Create pending membership (no accepted_at yet)
-    new_member = database.OrganizationMember(
-        organization_id=org_id,
-        user_id=invited_user.id,
-        role=invite.role,
-        invited_at=datetime.utcnow(),
-        accepted_at=None  # Pending acceptance
-    )
-    
-    db.add(new_member)
-    db.commit()
-    db.refresh(new_member)
-    
-    # Generate an invite link code for them to use
+    # Generate an invite link code (single-use, expires in 7 days)
     invite_link = database.OrganizationInvite(
         organization_id=org_id,
         code=secrets.token_urlsafe(16),
@@ -782,10 +765,11 @@ def invite_member_by_email(
     
     if not email_sent:
         print(f"Warning: Failed to send invitation email to {invite.email}")
+        # Don't fail the request if email fails - they can still be invited via link
     
     return {
         "message": f"Invitation sent to {invite.email}",
-        "member": new_member,
+        "invite_link": invite_link,
         "email_sent": email_sent
     }
 
