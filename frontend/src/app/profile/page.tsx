@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/store";
 import { useToast } from "@/components/Toast";
-import { updateUserProfile, getTranslationStats, getTranslationHistory, type TranslationStats } from "@/lib/api";
+import { updateUserProfile, getTranslationStats, getTranslationHistory, deleteUserAccount, type TranslationStats } from "@/lib/api";
 import { ArrowLeft, User, Mail, Calendar, Activity, TrendingUp, Clock, Edit2, Save, X, Trash2, AlertTriangle, Shield, Bell, Download } from "lucide-react";
 import Link from "next/link";
 import { getLLMInfo } from "@/lib/llm-info";
@@ -89,14 +89,12 @@ export default function ProfilePage() {
 
     setIsDeleting(true);
     try {
-      // TODO: Implement delete account API endpoint
-      // await deleteUserAccount(token);
+      await deleteUserAccount(token);
       toast.success("Account deleted successfully");
       logout();
       router.push("/login");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to delete account");
-    } finally {
       setIsDeleting(false);
     }
   };
