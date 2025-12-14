@@ -572,6 +572,7 @@ export interface ProjectStats {
   source_frameworks: Record<string, number>;
   target_frameworks: Record<string, number>;
   recent_activity: Array<{ date: string; count: number }>;
+  top_contributors: Array<{ user_name: string; translation_count: number }>; // Add this
 }
 
 // Project Translation API Functions

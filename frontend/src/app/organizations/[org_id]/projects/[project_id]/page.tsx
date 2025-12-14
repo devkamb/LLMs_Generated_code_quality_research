@@ -30,7 +30,8 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  FileCode
+  FileCode,
+  Users
 } from 'lucide-react';
 import Link from 'next/link';
 import CodeBlock from '@/components/CodeBlock';
@@ -623,31 +624,74 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {/* Recent Activity */}
-            <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
-              <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-blue-400" />
-                Recent Activity (Last 7 Days)
-              </h3>
-              <div className="flex items-end gap-2 h-32">
-                {stats.recent_activity.length > 0 ? (
-                  stats.recent_activity.map((day, index) => {
-                    const maxCount = Math.max(...stats.recent_activity.map(d => d.count));
-                    const height = maxCount > 0 ? (day.count / maxCount) * 100 : 0;
-                    return (
-                      <div key={index} className="flex-1 flex flex-col items-center">
-                        <div
-                          className="w-full bg-purple-500 rounded-t"
-                          style={{ height: `${height}%`, minHeight: day.count > 0 ? '8px' : '0' }}
-                        />
-                        <span className="text-white/50 text-xs mt-2">
-                          {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
-                        </span>
-                      </div>
-                    );
-                  })
+            {/* Activity and Contributors Side by Side */}
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Recent Activity */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-blue-400" />
+                  Recent Activity (Last 7 Days)
+                </h3>
+                <div className="flex items-end gap-2 h-32">
+                  {stats.recent_activity.length > 0 ? (
+                    stats.recent_activity.map((day, index) => {
+                      const maxCount = Math.max(...stats.recent_activity.map(d => d.count));
+                      const height = maxCount > 0 ? (day.count / maxCount) * 100 : 0;
+                      return (
+                        <div key={index} className="flex-1 flex flex-col items-center group relative">
+                          <div
+                            className="w-full bg-purple-500 rounded-t transition-all hover:bg-purple-400"
+                            style={{ height: `${height}%`, minHeight: day.count > 0 ? '8px' : '0' }}
+                          />
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full mb-2 hidden group-hover:block bg-slate-800 text-white text-xs py-1 px-2 rounded shadow-lg whitespace-nowrap">
+                            {day.count} translation{day.count !== 1 ? 's' : ''}
+                          </div>
+                          <span className="text-white/50 text-xs mt-2">
+                            {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="text-white/50 text-center w-full">No activity in the last 7 days</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Top Contributors */}
+              <div className="backdrop-blur-sm bg-white/5 border border-white/10 rounded-xl p-6">
+                <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-green-400" />
+                  Top Contributors
+                </h3>
+                {stats.top_contributors && stats.top_contributors.length > 0 ? (
+                  <div className="space-y-3">
+                    {stats.top_contributors.map((contributor, index) => {
+                      const maxCount = Math.max(...stats.top_contributors.map(c => c.translation_count));
+                      const percentage = (contributor.translation_count / maxCount) * 100;
+                      return (
+                        <div key={index} className="space-y-1">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-white/80 truncate flex-1 mr-2">
+                              {index + 1}. {contributor.user_name}
+                            </span>
+                            <span className="text-white font-semibold">
+                              {contributor.translation_count}
+                            </span>
+                          </div>
+                          <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                            <div
+                              className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 ) : (
-                  <p className="text-white/50 text-center w-full">No activity in the last 7 days</p>
+                  <p className="text-white/50 text-center py-8">No contributors yet</p>
                 )}
               </div>
             </div>

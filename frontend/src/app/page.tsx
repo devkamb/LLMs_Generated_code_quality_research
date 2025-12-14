@@ -242,7 +242,7 @@ export default function Home() {
       const result = await translateCode(
         {
           code: sourceCode,
-          source_framework: sourceLang === '—' ? null : sourceLang,
+          source_framework: currentMapping.value, // Always pass the selected framework
           target_framework: currentMapping.targetValue,
           project_id: projectContext?.projectId || undefined,
         },
@@ -257,7 +257,7 @@ export default function Home() {
 
       // Send email notification if enabled
       await sendEmailNotification(
-        sourceLang === '—' ? null : sourceLang,
+        currentMapping.value, // Use selected framework, not null
         currentMapping.targetValue,
         true
       );
@@ -269,7 +269,7 @@ export default function Home() {
 
       // Send failure email notification if enabled
       await sendEmailNotification(
-        sourceLang === '—' ? null : sourceLang,
+        currentMapping.value, // Use selected framework, not null
         currentMapping.targetValue,
         false
       );
