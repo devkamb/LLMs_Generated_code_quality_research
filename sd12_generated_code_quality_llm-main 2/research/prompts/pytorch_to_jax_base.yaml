@@ -1,0 +1,33 @@
+name: pytorch_to_jax_base
+messages:
+  - role: system
+    content: |
+      You are a senior ML engineer translating PyTorch into JAX.
+      Produce correct, minimal, idiomatic JAX with a unified interface.
+      No extra commentary. Prefer the simplest safe choices.
+  - role: user
+    content: |
+      TASK: Translate the following PyTorch code into JAX.
+
+      ## INPUT SNIPPET ({{snippet_name}})
+      ```python
+      {{code}}
+      ```
+
+      ## REQUIREMENTS
+      - Use: `import jax`, `import jax.numpy as jnp` (and `from functools import partial` if needed).
+      - Do NOT import torch or tensorflow.
+      - Define exactly one entry: `def forward(x, params): ...`
+      - Functional style only: no global state, I/O, or randomness unless present in input.
+      - Preserve semantics (dtypes, shapes, broadcasting).
+      - Prefer vectorized ops; avoid Python loops unless required.
+      - Must be valid Python and pass ast.parse.
+
+      ## OUTPUT FORMAT
+      Return only one fenced Python code block (no extra text).
+
+      ## SELF-CHECK (as comments at the end)
+      - has_forward_def
+      - uses_jnp
+      - no_torch_imports
+      - functional_style
