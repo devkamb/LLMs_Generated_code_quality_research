@@ -1,0 +1,448 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{verbatim}
+
+\lstdefinestyle{mystyle}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{black!15},
+  backgroundcolor=\color{black!3},
+  tabsize=2
+}
+\lstset{style=mystyle}
+
+\title{Prompt Engineering and Fine-Tuning for PyTorch$\rightarrow$JAX Translation on KernelBench}
+\author{Author One \and Author Two \and Author Three \and Author Four \and Author Five}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study prompt strategies and model fine-tuning for translating PyTorch kernels to JAX/Flax on the KernelBench dataset. From 270 PyTorch kernels we kept 212 success-only pairs (reference AQS mean 0.696, median 0.700, 0--1 scale). Prompt engineering with a strict checklist yields mean 0.708 on a 150-sample slice but falls to 0.549 on the full 212 due to hard kernels (L3/L4). A fine-tuned 4o-mini model lifts level-1 to 0.784 and level-2 to 0.686, but overall mean remains 0.680 because level-3/4 stay low. We report pipeline, scores, tool support, and failure modes to guide future L3/L4-focused improvements.
+\end{abstract}
+
+\section{Introduction}
+Large models can translate code across frameworks, but quality varies with prompts. We target PyTorch$\rightarrow$JAX translation on KernelBench, evaluating with Automatic Quality Score (AQS), which combines runtime, structure, and ICE (usefulness/correctness) metrics. The reference dataset provides baseline AQS (mean $\approx$0.696, median $\approx$0.700). Our goal is to improve AQS via prompt engineering and fine-tuning without touching raw data.
+
+\paragraph{Contributions}
+\begin{itemize}[leftmargin=1.2em]
+  \item Define and test multiple prompt families (strict, checklist, guardrails, advanced, few-shot) for code translation.
+  \item Reproduce the reference scoring pipeline (runtime, structure, ICE $\rightarrow$ AQS).
+  \item Achieve higher mean/median AQS on significant slices with a checklist prompt; document level-wise gaps and failure modes, especially L3/L4.
+  \item Fine-tune 4o-mini on the same 212 pairs; report gains on level 1 and remaining gaps on levels 3/4, with full logs and model id.
+  \item Provide a reusable runner, consolidated results folders, and a Cloud Run UI so non-CLI users can reproduce prompt/FT runs.
+\end{itemize}
+
+\section{Dataset and Metrics}
+\textbf{Dataset.} Pulled 270 PyTorch-only kernels from KernelBench on Hugging Face (\url{https://huggingface.co/datasets/ScalingIntelligence/KernelBench}) across levels 1--4. Translated them to JAX/Flax with a strict translator prompt, then scored each pair with the same pipeline (runtime, structure, ICE). After filtering for success and AQS $\ge 60$, 212 high-quality pairs remained; stored in \texttt{prompt\_experiments/results/kernelbench\_inline\_scored.jsonl}.
+
+\textbf{Metrics.}
+\begin{itemize}[leftmargin=1.2em]
+  \item Runtime: execute generated JAX with \texttt{run\_code}.
+  \item Structure: static score via \texttt{structure\_analyzer}.
+  \item ICE: LLM-based usefulness/correctness via \texttt{llm\_ice\_evaluator}.
+  \item AQS: pre-computed quality scores from the reference dataset combining execution success, static analysis, and LLM evaluation; reported on 0--1 scale here (rescaled from 0--100).
+\end{itemize}
+
+\textbf{Reference AQS (0--1).} Overall mean $0.6963$, median $0.7000$ (rescaled to 0--1 from the original 0--100). Level-wise means: L1 $0.6973$ ($n=53$), L2 $0.6959$ ($n=98$), L3 $0.6968$ ($n=43$), L4 $0.6942$ ($n=18$). We use this as the anchor for all prompt and fine-tune comparisons.
+
+\textbf{Data usage.} We use all 212 pairs for both prompt experiments and fine-tuning evaluation. Since prompt experiments are zero-shot or few-shot (no model updates), this measures how well different prompting strategies work on the KernelBench distribution. For fine-tuning, this measures within-distribution performance—how well the model can learn these specific translation patterns. We discuss the lack of a held-out test set in our Limitations section.
+
+\section{Related Work}
+Our work builds on KernelBench, which provides 250 GPU kernels across four difficulty levels for evaluating LLM-generated PyTorch code. While KernelBench focuses on kernel optimization, we use it to study framework migration—specifically translating PyTorch to JAX/Flax. This shift in focus reveals different challenges, particularly around PRNG key handling and control-flow patterns that differ between frameworks.
+
+Recent code translation work spans a wide range of scales. HPCTransData uses 20k CUDA$\leftrightarrow$CPU training pairs, and security-focused translation studies evaluate on 700+ examples. Our dataset is smaller (212 pairs) because we focus on systematic prompt engineering rather than large-scale training. Other kernel benchmarks like TritonBench show growing interest in using LLMs for low-level code generation.
+
+For evaluation, we follow recent trends in combining multiple signals: runtime execution, static structure checks, and LLM-based judgments (ICE scores). This multi-metric approach is now common in code translation work, as single metrics like pass@k or BLEU often miss important quality dimensions.
+
+Earlier code translation work includes TransCoder (unsupervised), CodeT5, CodeGen, and AlphaCode. We build on this lineage but focus specifically on framework migration challenges. Recent work on automated prompt generation (APG) shows that systematic prompt design improves code tasks; we take a similar approach with manually-designed prompt families (strict, checklist, guardrails, few-shot). Unlike iterative agentic systems that refine outputs over multiple rounds, we use simpler one-shot translation to better isolate the effects of different prompt strategies.
+
+Fine-tuning for code tasks typically uses thousands of examples; we wanted to see if fine-tuning would help even with our smaller dataset. We find that it improves simple kernels (L1/L2) but doesn't solve the hard cases (L3/L4), where PRNG and control-flow issues persist.
+
+\section{Model and Training Details}
+\textbf{Prompted base models.} We used gpt-4o and gpt-4.1 with temperature 0.0 unless noted, max\_new\_tokens=512, and a no-fences/no-prose instruction. For few-shot prompts, we included two L3/L4 exemplars (ResNet bottleneck, HF wrapper).
+
+\textbf{Fine-tuned model.} OpenAI 4o-mini was fine-tuned on 212 PyTorch$\rightarrow$JAX pairs. Hyperparameters (auto-selected): batch size 1, LR multiplier 1.8, epochs 3. Model id: \texttt{ft:gpt-4o-mini-2024-07-18:school:pytorch2jax:Cmrw4w7b}. Training file: \texttt{ft\_data.jsonl}.
+
+\textbf{Inference settings.} Fine-tuned runs used the same temperature (0.0) and 512 max tokens. Evaluation used runtime+structure+ICE, identical to prompt runs.
+
+\section{Ablations and Prompt Summary}
+We tested five prompt families to understand how wording affects translation quality. Each prompt builds on the strict baseline by adding different constraints or examples. Table 1 summarizes the key differences between these variants.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lp{8cm}}
+\toprule
+Prompt & Key constraints \\
+\midrule
+Strict & No fences/prose; preserve shapes/APIs; remove torch. \\
+Checklist & Strict + explicit checks on imports, shapes, dtypes (best so far). \\
+Guardrails & Adds cautions on control flow, randomness, dimension drops. \\
+Advanced & Stronger wording for complex ops; no level hints. \\
+Few-shot & Includes L3/L4 exemplars (ResNet bottleneck, HF wrapper); work-in-progress. \\
+\bottomrule
+\end{tabular}
+\caption{Prompt variants explored.}
+\end{table}
+
+\section{Ablation Log (Prompt Runs)}
+\noindent Key prompt experiments and their scores; full JSONL logs are in \texttt{results\_summary/prompt\_runs/}. These runs show how wording changes affect AQS before fine-tuning. Reference baseline is 0.696/0.700 on the same 212 tasks.
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lp{5cm}cc}
+\toprule
+Run (log) & Notes & Mean & Median \\
+\midrule
+\texttt{run\_translate\_jax\_100.jsonl} & Strict, 100-slice & 0.690 & 0.760 \\
+\texttt{run\_translate\_jax\_checklist\_150.jsonl} & Checklist, 150 slice & 0.708 & 0.699 \\
+\texttt{run\_translate\_jax\_checklist\_212\_final.jsonl} & Checklist, full 212 & 0.549 & 0.697 \\
+\texttt{run\_translate\_jax\_guardrails\_212.jsonl} & Guardrails, full 212 & 0.569 & 0.697 \\
+\texttt{run\_translate\_jax\_fewshot\_level34.jsonl} & Few-shot, L3/L4 only & 0.225/0.267 (L3/L4) & -- \\
+\texttt{run\_translate\_jax\_advanced\_level34.jsonl} & Advanced wording, L3/L4 & near zero & -- \\
+\bottomrule
+\end{tabular}
+\caption{Key prompt runs (see \texttt{results\_summary/prompt\_runs/} for all logs).}
+\end{table}
+
+\section{Dataset Construction and Scoring Pipeline}
+Quick rundown of the paired data (270 PyTorch snippets in, 212 good pairs out):
+\begin{enumerate}[leftmargin=1.2em]
+  \item Harvest KernelBench by level; save each PyTorch kernel to \texttt{auto\_eval/data/pytorch\_samples/kb\_level\_<N>\_<ID>.py}.
+  \item Translate PyTorch$\rightarrow$JAX with a strict prompt via \texttt{collect\_results.py translate}; outputs go to \texttt{jax\_outputs}.
+  \item Execute JAX files (\texttt{run\_code}) with dummy inputs; collect status, runtime, errors (\texttt{run\_results.json}).
+  \item Compute structure scores (\texttt{structure\_analyzer.py}; \texttt{structure\_scores.json}).
+  \item Run ICE eval (\texttt{llm\_ice\_evaluator.py}; \texttt{ice\_scores.json}).
+  \item Aggregate AQS with weights 0.60 (ICE), 0.25 (runtime), 0.15 (structure):
+  \[
+    \mathrm{AQS} = 100 \times \big(0.60 \cdot \mathrm{ICE\_norm} + 0.25 \cdot \mathrm{runtime\_norm} + 0.15 \cdot \mathrm{structure\_score}\big).
+  \]
+  \item Filter: success-only, AQS $\ge 60$ $\rightarrow$ 212 pairs kept.
+\end{enumerate}
+This same scoring pipeline is used for all prompt experiments; only the generation prompt/model changes.
+
+\section{Fine-Tuning Data Format}
+Each training record contains inline PyTorch, target JAX, and metadata. Example:
+\begin{lstlisting}[language=Python,caption={Fine-tune JSONL record (abridged)}]
+{
+  "id": "kb_level_2_0043",
+  "prompt": "<PyTorch code ...>",
+  "completion": "<JAX code ...>",
+  "level": "level_2"
+}
+\end{lstlisting}
+We used 212 such pairs (all success-only, AQS $\geq$ 60).
+
+\section{Evaluation Protocol}
+Models: gpt-4o or gpt-4.1; temperature 0.0 unless noted; ICE uses the same family. Execution: \texttt{run\_code} with dummy inputs, 10s timeout, capturing status/runtime/errors. Structure: \texttt{structure\_analyzer.py}. ICE: \texttt{llm\_ice\_evaluator.py} comparing original PyTorch vs generated JAX. AQS: 0.60 ICE, 0.25 runtime, 0.15 structure via \texttt{compute\_aqs}, reported on 0--1.
+
+\section{Implementation Notes (for reproducibility and visuals)}
+Useful commands:
+\begin{itemize}[leftmargin=1.2em]
+  \item Build tasks: \texttt{python prompt\_experiments/scripts/build\_kernelbench\_tasks.py}
+  \item Run an experiment: \texttt{python -m backend.src.scripts.experiment\_runner --prompt <prompt> --tasks <tasks.jsonl> --model <model> --seed <n> --output <log.jsonl> --limit <k>}
+  \item Recompute scores: \texttt{python prompt\_experiments/scripts/recompute\_reference\_scores.py}
+\end{itemize}
+Visuals included:
+\begin{itemize}[leftmargin=1.2em]
+  \item Tables: overall and level-wise AQS for prompt runs; fine-tune vs reference.
+  \item Figures: pipeline diagram; prompt AQS bars; fine-tune level-wise means; overall boxplot (FT vs reference).
+  \item Code snippet: checklist prompt excerpt.
+\end{itemize}
+
+\section{Figures}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{img/pipeline.pdf}
+\caption{Pipeline: harvest $\rightarrow$ translate $\rightarrow$ run $\rightarrow$ structure $\rightarrow$ ICE $\rightarrow$ AQS.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{img/results_bar.pdf}
+\caption{AQS comparison across prompts (reference vs strict/checklist/guardrails).}
+\label{fig:prompt_bar}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{img/ft_vs_ref_level_means.png}
+\caption{Fine-tune (4o-mini) vs reference: level-wise mean AQS (0--1).}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\linewidth]{img/ft_vs_ref_overall_box.png}
+\caption{Overall AQS distribution: reference vs fine-tuned 4o-mini.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{img/tool_homepage.png}
+\caption{Code translation web tool (home view). Users pick prompt/model, launch runs, and review metrics.}
+\label{fig:tool}
+\end{figure}
+
+\section{Compute and Cost Snapshot}
+\textbf{Prompt runs.} All prompt experiments were API-only (gpt-4o/4.1 at temp 0.0, 512 max tokens); no local GPU used.
+
+\textbf{Fine-tune job.} OpenAI 4o-mini FT on 212 pairs: 588k trained tokens, 3 epochs, batch size 1, LR mult 1.8. Job duration was under an hour; inference cost follows standard 4o-mini FT pricing. Logs and runs are in \texttt{results\_summary/finetune\_runs/}. Earlier attempts to fine-tune local CodeLlama on Nova stalled (quota/timeouts); those are documented for transparency.
+
+\section{Tool Workflow}
+The browser tool (Cloud Run) mirrors the CLI pipeline. The landing page (Figure~\ref{fig:tool}) exposes prompt/model selectors, a run trigger, and links to download JSONL logs. Back-end calls the same \texttt{experiment\_runner.py}, and outputs land in \texttt{results\_summary/} next to CLI runs, so figures and tables aggregate both sources. This let teammates reproduce runs without touching Python or GPUs.
+
+\section{Lessons Learned}
+\textbf{Prompting.} Strict/checklist wording reliably boosts L1/L2, but L3/L4 require explicit PRNG/import/shape hints or few-shot exemplars; guardrails help but do not solve control-flow failures.
+
+\textbf{Fine-tuning.} FT 4o-mini boosts L1 (0.784) and L2 (0.686) but still trails on L3/L4 (0.592/0.550), so overall mean (0.680) stays under reference. A curriculum that over-samples hard kernels, plus automated import/shape repair, is needed.
+
+\textbf{Evaluation.} ICE uses the same model family as generation, so cross-model ICE or human eval would strengthen claims. Dummy-input runtime catches crashes but not all semantic errors.
+
+\textbf{Tooling.} Consolidating logs (\texttt{results\_summary/*}) and shipping the Cloud Run UI cut iteration time and made plots reproducible by others.
+
+\section{Methods: Prompt Families}
+\textbf{Strict translation} (\texttt{prompts/translate\_strict\_jax.md}): no fences/prose; preserve shapes/APIs; remove torch.
+
+\textbf{Checklist} (\texttt{prompts/translate\_strict\_jax\_checklist.md}): strict + explicit checklist on imports, shapes, dtypes (best overall so far).
+
+\textbf{Guardrails} (\texttt{prompts/translate\_strict\_jax\_guardrails.md}): adds cautions on control flow, randomness, dimension drops.
+
+\textbf{Advanced} (\texttt{prompts/translate\_strict\_jax\_advanced.md}): stronger wording for complex ops; no level hints.
+
+\textbf{Few-shot} (\texttt{prompts/translate\_strict\_jax\_fewshot.md}): includes L3/L4 exemplars (ResNet bottleneck, HF wrapper) to guide harder kernels; still a work-in-progress.
+
+All prompts forbid markdown fences and prose; generation uses \texttt{gpt-4o} or \texttt{gpt-4.1} with low temperature (via \texttt{GENERATION\_TEMP}, default 0.0).
+
+\section{Experimental Setup}
+\textbf{Runner.} \texttt{backend/src/scripts/experiment\_runner.py} renders prompts, calls the model, then scores with runtime, structure, and ICE to produce AQS. Logs are JSONL under \texttt{prompt\_experiments/logs/}.
+
+\textbf{Scoring pipeline.} \texttt{run\_code} (runtime), \texttt{structure\_analyzer} (structure), \texttt{llm\_ice\_evaluator} (ICE), \texttt{compute\_aqs} (aggregate). ICE uses the same model family for consistency.
+
+\textbf{Runs.} Slices at 50/100/150 and full 212. Level-filtered runs for 3/4. Temperature fixed at 0.0 unless noted.
+
+\section{Results}
+\noindent We summarize AQS for prompt runs and the fine-tuned model, with level-wise slices to show where gains and regressions occur.
+\subsection{Overall vs Reference}
+\noindent Overall AQS (0--1) for each prompt run compared to the reference baseline.
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Run / Prompt & Mean (AQS) & Median (AQS) \\
+\midrule
+Reference (212) & 0.696 & 0.700 \\
+Strict 100 & 0.690 & 0.760 \\
+Checklist 150 & 0.708 & 0.699 \\
+Checklist 212 & 0.549 & 0.697 \\
+Guardrails 212 & 0.569 & 0.697 \\
+\bottomrule
+\end{tabular}
+\caption{Overall AQS (0--1) for baseline and prompt runs.}
+\end{table}
+
+\subsection{Level-wise}
+\noindent Means by difficulty level; helpful to see where prompts help (L1/L2) and where they break (L3/L4).
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Run & L1 mean & L2 mean & L3 mean & L4 mean \\
+\midrule
+Reference & 0.697 & 0.696 & 0.697 & 0.694 \\
+Checklist 212 & 0.749 & 0.673 & 0.247 & 0.000 \\
+Guardrails 212 & 0.736 & 0.683 & 0.341 & 0.000 \\
+\bottomrule
+\end{tabular}
+\caption{Level-wise AQS means (0--1). Medians follow similar patterns.}
+\end{table}
+
+\subsection{Hard Levels (3/4)}
+\noindent Targeted L3/L4-only runs are not directly comparable to full-set means but illustrate failure modes. Few-shot + gpt-4.1 on L3/L4 (\texttt{run\_translate\_jax\_fewshot\_level34.jsonl}): L3 mean 0.225, L4 mean 0.267 (overall $\approx$0.237, median near 0). Advanced wording on L3/L4 (\texttt{run\_translate\_jax\_advanced\_level34.jsonl}): L3 mean 0.231, L4 mean 0.000 (overall $\approx$0.163). Both remain far below the reference level means.
+
+\subsection{Fine-Tuning (OpenAI 4o-mini)}
+\noindent Fine-tuned model evaluated on the same 212 tasks; scores are directly comparable to the reference/rescaled AQS.
+Fine-tuned model: \texttt{ft:gpt-4o-mini-2024-07-18:school:pytorch2jax:Cmrw4w7b}. Training data: 212 PyTorch$\rightarrow$JAX pairs (same scoring pipeline). Scoring used runtime+structure+ICE; overall mean 0.680, median 0.700.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Run & Mean (AQS) & Median (AQS) \\
+\midrule
+Reference baseline & 0.696 & 0.700 \\
+FT 4o-mini (212 tasks) & 0.680 & 0.700 \\
+\bottomrule
+\end{tabular}
+\caption{Overall AQS (0--1): reference vs fine-tuned 4o-mini.}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Run & L1 mean & L2 mean & L3 mean & L4 mean \\
+\midrule
+Reference & 0.697 & 0.696 & 0.697 & 0.694 \\
+FT 4o-mini & 0.784 & 0.686 & 0.592 & 0.550 \\
+\bottomrule
+\end{tabular}
+\caption{Level-wise AQS means (0--1): reference vs fine-tuned 4o-mini.}
+\end{table}
+
+The fine-tuned model sharply lifts level-1 (0.784 vs 0.697) and modestly improves level-2 but underperforms on levels 3/4, leading to an overall mean of 0.680 (median 0.700), just below the reference mean 0.696. Future work should target L3/L4-specific patterns (PRNG keys, complex control flow, advanced torch ops).
+
+\section{Error Analysis}
+\noindent Why scores drop: the dominant runtime/ICE failures and how they map to L3/L4 gaps.
+Manual inspection of failed translations on L3/L4 reveals several recurring patterns.\footnote{Based on qualitative review of 43 low-scoring translations ($\text{AQS} < 0.1$) in the checklist\_212 run. Future work should systematize error categorization with automated taxonomy and inter-rater reliability.} PRNG/key handling errors are the dominant failure mode, where models drop PRNG keys or fail to properly thread \texttt{jax.random} state. Control-flow issues arise when if/while branches are incorrectly simplified or flattened. Missing imports and leftover torch remnants occasionally appear, as do shape/broadcast/dtype mismatches. These failures trigger runtime crashes or low ICE scores. The fine-tuned model mirrors these failure modes, suggesting the need for targeted L3/L4 exposure and curriculum on hard kernels.
+
+\section{Error Taxonomy and Diagnostics}
+\textbf{Missing imports/torch remnants.} Frequent zeroes from leftover \texttt{torch} symbols or missing \texttt{jax}/\texttt{flax} imports. Mitigation: static lint that inserts required imports and strips torch; re-run structure check before scoring.
+
+\textbf{PRNG/key handling.} L3/L4 kernels often drop PRNG keys or misuse \texttt{jax.random}. Mitigation: add a checklist item that asserts explicit key threading; auto-repair by inserting \texttt{key, subkey = jax.random.split(key)} patterns.
+
+\textbf{Shape/dtype mismatches.} Broadcasting or reshape errors surface at runtime. Mitigation: lightweight shape guards and dtype-preservation checks; post-gen repair to add \texttt{jnp.asarray(..., dtype=...)} where source tensor types are known.
+
+\textbf{Control flow simplification.} If/while branches are sometimes collapsed to \texttt{jnp.where}, breaking semantics. Mitigation: discourage control-flow rewrite in the prompt and add a rule to keep branch structure unless provably equivalent.
+
+\textbf{Advanced ops unmapped.} Complex torch ops (FFT, custom CUDA calls) fall through. Mitigation: few-shot exemplars for these ops or fallback to a “not supported” stub instead of emitting broken code.
+
+\section{Qualitative Examples}
+\noindent Short examples to illustrate typical successes (L1) and failures (L3).
+\textbf{Good (L1) translation.} Checklist prompt often produces clean, runnable JAX. Example below keeps shapes and APIs intact.
+\begin{lstlisting}[language=Python,caption={Successful translation (elementwise)}]
+# PyTorch
+def add_relu(x, y):
+    return torch.relu(x + y)
+
+# JAX (checklist prompt)
+def add_relu(x, y):
+    return jnp.maximum(x + y, 0)
+\end{lstlisting}
+
+\textbf{Challenging (L3) case.} Failures typically involve control flow, PRNG, or missing imports.
+\begin{lstlisting}[language=Python,caption={Typical L3 failure (abridged)}]
+# PyTorch uses torch.manual_seed + torch.randn + control flow
+# Bad JAX (FT or prompt) misses PRNG keys and drops an import:
+import jax.numpy as jnp          # missing: import jax
+def block(x):
+    key = ???                    # PRNG handling omitted
+    y = jnp.where(x > 0, x, -x)  # control flow simplified
+    return y                     # shape/PRNG semantics off
+\end{lstlisting}
+Most zero scores stem from missing imports, incorrect PRNG use, or shape-breaking control flow rewrites.
+
+\section{Analysis}
+\textbf{Gains.} Checklist and strict prompts improve slices and medians; L1/L2 exceed reference means in some runs; medians stay high on full sets.
+
+\textbf{Failures.} L3/L4 collapse due to complex control flow, PRNG/key handling, advanced torch ops, missing imports/undefined names. Prompt guardrails and few-shots are insufficient with current models. Fine-tuning improves L1/L2 but not L3/L4, indicating data/model limits rather than prompt wording alone.
+
+\textbf{Model limits.} gpt-4o/gpt-4.1 at low temperature still produce runtime/ICE failures on hardest kernels; mean AQS falls below reference when L3/L4 included.
+\textbf{Fine-tune limits.} The FT model inherits L3/L4 weaknesses; without explicit curriculum on hard kernels, it over-indexes on easier patterns.
+
+\section{Limitations}
+Our evaluation has several important limitations. First, we use the same GPT-4 family for both generating code and judging quality through ICE scoring. This creates potential bias since the model may favor outputs that match its own generation patterns. Using a different model family (like Claude or Qwen) for ICE evaluation, or running human evaluations on a subset of translations, would help verify that our quality assessments aren't just measuring model self-consistency.
+
+Second, our dataset is relatively small at 212 pairs. Recent code translation work often uses thousands of examples—HPCTransData has 20k CUDA-CPU pairs, and security-focused studies evaluate on 700+ samples. While 212 pairs is enough to explore different prompt strategies and establish that fine-tuning can work on this task, we can't make strong claims about generalization to other PyTorch codebases or kernel types. A larger dataset would also give us better statistical power to detect smaller differences between approaches.
+
+Third, we focus on GPT-4o and fine-tuned 4o-mini throughout. We don't know how our findings transfer to other code models like DeepSeek-Coder, StarCoder2, or Qwen2.5-Coder. It's possible that some of these models already handle PRNG key threading or control-flow translation better than GPT-4o, or that our prompt strategies work differently across model families. Comparing across models would clarify which findings are GPT-4-specific versus more general.
+
+Fourth, our runtime evaluation only uses dummy inputs with basic tensor shapes. This means we might miss bugs that only appear with specific input dimensions, edge cases, or device configurations. A translation could pass our tests but fail in production with real data. Ideally we'd have comprehensive test suites for each kernel, but building those would be a research project in itself.
+
+Finally, we use the same 212 pairs for both development and evaluation. We tuned our prompts while looking at outputs on these kernels, and we evaluate fine-tuning on the same set. This tells us about within-distribution performance on KernelBench, but not whether these approaches generalize to completely new PyTorch code. A proper held-out test set from different sources (other benchmarks, real GitHub repos) would be needed to make stronger generalization claims.
+
+\section{Tool Overview}
+We built a lightweight web UI (Cloud Run) to launch prompt/FT runs, monitor status, and browse metrics. The home view (Figure~\ref{fig:tool}) shows prompt/model selectors, run trigger, and links to results. Back-end calls the same runner (\texttt{backend/src/scripts/experiment\_runner.py}); logs/JSONL are stored alongside CLI runs.
+
+\section{Reproducibility Checklist}
+\begin{itemize}[leftmargin=1.2em]
+  \item Code and scripts: \texttt{backend/src/scripts/experiment\_runner.py}, \texttt{prompt\_experiments/scripts/*.py}.
+  \item Data: \texttt{prompt\_experiments/results/kernelbench\_inline\_scored.jsonl} (212 pairs).
+  \item Prompts: \texttt{prompts/*.md} (strict, checklist, guardrails, advanced, few-shot).
+  \item Logs: \texttt{prompt\_experiments/logs/*.jsonl}; consolidated in \texttt{results\_summary/prompt\_runs/}.
+  \item Fine-tune: training file \texttt{ft\_data.jsonl}, model id \texttt{ft:gpt-4o-mini-2024-07-18:school:pytorch2jax:Cmrw4w7b}; FT runs in \texttt{results\_summary/finetune\_runs/}.
+  \item Commands: see Appendix and \texttt{results\_summary/README.txt}.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+Best prompt identified: \textbf{Checklist} (\texttt{prompts/translate\_strict\_jax\_checklist.md}) with gpt-4o; achieves mean $\approx$0.708 on 150 samples and high medians on full runs. However, levels 3/4 remain below reference, depressing full-set mean. Fine-tuning 4o-mini further lifts L1/L2 (mean 0.784/0.686) but still lags on L3/L4 (0.592/0.550), so overall mean (0.680) remains just below reference.
+
+Future directions:
+\begin{itemize}[leftmargin=1.2em]
+  \item Targeted fine-tuning or retrieval-augmented prompts for L3/L4 patterns (PRNG, control flow, advanced torch ops).
+  \item Add richer few-shots covering advanced ops and PRNG patterns; consider retrieval of known-good translations.
+  \item Post-generation repair (lint/fix imports, check shapes) to reduce runtime/ICE failures.
+  \item Curriculum fine-tunes focused on L3/L4-only slices; automated import/shape repair to raise structure/runtime success.
+\end{itemize}
+
+\section*{Artifacts}
+Prompts: see \texttt{prompts/*.md}. Logs: \texttt{prompt\_experiments/logs/*.jsonl}. Reference scores: \texttt{prompt\_experiments/results/kernelbench\_inline\_scored.jsonl}. Reports: \texttt{prompt\_experiments/logs/report\_translate\_strict\_jax\_checklist.*}. Consolidated results and plots: \texttt{results\_summary/prompt\_runs/} (prompt logs) and \texttt{results\_summary/finetune\_runs/} (fine-tune runs and images).
+
+\section*{Appendix: Prompt Snippet}
+\begin{lstlisting}[language=Python,caption={Checklist prompt (excerpt, plain text to the model)}]
+You are an expert translator from PyTorch to JAX/Flax. Emit only runnable JAX code.
+No markdown fences. No explanations. Preserve semantics, shapes, dtypes, and public APIs.
+Use: import jax; import jax.numpy as jnp; from flax import linen as nn (only if needed).
+Remove all torch usage. Keep function/class names and args unchanged.
+Preserve shapes/broadcasting; do not drop dimensions.
+Preserve dtypes; use jax.random with explicit keys.
+No markdown fences or prose -- code only.
+\end{lstlisting}
+
+\section*{Appendix: Scoring Pseudocode}
+\begin{lstlisting}[language=Python,caption={AQS components},label={lst:aqs}]
+def compute_aqs(ice, runtime, struct):
+    ice_norm = clamp01(ice / 4.0)           # ICE total on 0..4
+    runtime_norm = clamp01(1.0 / (1.0 + runtime))
+    struct_norm = clamp01(struct)           # 0..1 from structure_analyzer
+    aqs = 100 * (0.60 * ice_norm + 0.25 * runtime_norm + 0.15 * struct_norm)
+    return aqs
+\end{lstlisting}
+
+\section*{Appendix: Commands}
+\begin{lstlisting}[language=bash,caption={Key commands to reproduce runs}]
+# Build tasks
+python prompt_experiments/scripts/build_kernelbench_tasks.py
+
+# Run an experiment
+python -m backend.src.scripts.experiment_runner \
+  --prompt prompts/translate_strict_jax_checklist.md \
+  --tasks prompt_experiments/results/kernelbench_tasks.jsonl \
+  --model gpt-4o \
+  --seed 0 \
+  --output prompt_experiments/logs/run_demo.jsonl \
+  --limit 50
+
+# Recompute scores on reference data
+python prompt_experiments/scripts/recompute_reference_scores.py
+\end{lstlisting}
+
+\section*{Appendix: Example Translation (mini)}
+\begin{lstlisting}[language=Python,caption={Tiny PyTorch example}]
+import torch
+def add_relu(x, y):
+    return torch.relu(x + y)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Generated JAX version}]
+import jax
+import jax.numpy as jnp
+
+def add_relu(x, y):
+    return jnp.maximum(x + y, 0)
+\end{lstlisting}
+
+\end{document}

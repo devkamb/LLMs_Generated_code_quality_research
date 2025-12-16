@@ -1,0 +1,39 @@
+Prompt strategy: translate_strict_jax_checklist (prompts/translate_strict_jax_checklist.md)
+Task: PyTorch → JAX/Flax translation with a checklist to enforce imports, shapes, and API preservation; no fences/prose.
+
+Run details:
+- Model: gpt-4o
+- Seed: 9
+- Limit: 150 samples
+- Log file: prompt_experiments/logs/run_translate_jax_checklist_150.jsonl
+- Level distribution: level_1 = 53, level_2 = 97
+
+Scoring pipeline:
+- Runtime via auto_eval.src.runcode.run_code
+- Structure via auto_eval.src.structure_analyzer.score_file
+- ICE via auto_eval.src.llm_ice_evaluator.score_pair
+- AQS via auto_eval.src.evaluate_metrics.compute_aqs (normalized to 0–1 in logs)
+
+Results (AQS normalized 0–1):
+- Count: 150
+- Mean: ~0.708
+- Median: ~0.699
+- Min/Max: 0.0 / ~0.785
+
+Baseline reference (locked, prompt_experiments/results/kernelbench_inline_scored.jsonl):
+- Mean AQS: ~0.673
+- Median AQS: ~0.626
+
+Comparison:
+- Mean: +0.035 vs baseline
+- Median: +0.073 vs baseline
+
+Why it performed well:
+- Aligned modality (PyTorch→JAX) matches ICE rubric.
+- Checklist reinforces imports, shape/broadcasting, dtype care, and API stability, reducing ICE penalties.
+- No fences/prose minimizes parsing issues; explicit constraints lower variability.
+
+Files to keep:
+- Prompt: prompts/translate_strict_jax_checklist.md
+- Run log: prompt_experiments/logs/run_translate_jax_checklist_150.jsonl
+- Reference scores: prompt_experiments/results/kernelbench_inline_scored.jsonl
