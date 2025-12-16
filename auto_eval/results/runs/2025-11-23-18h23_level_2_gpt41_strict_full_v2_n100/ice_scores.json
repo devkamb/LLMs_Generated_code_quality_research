@@ -1,0 +1,590 @@
+{
+  "kb_level_2_0000_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor layout by transposing inputs and outputs between (N, C, D, H, W) and (N, D, H, W, C), uses nn.ConvTranspose with appropriate parameters, clamps the output, and divides by the divisor. The input generation and initialization parameters are consistent. Overall, it is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0001_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The ConvTranspose2d is correctly replaced by nn.ConvTranspose with appropriate parameters. Max pooling uses nn.max_pool with correct window shape and strides, and padding='VALID' matches PyTorch's default behavior for MaxPool2d. The hardtanh activation is implemented via jnp.clip with the same min and max values. The mean operation over spatial dimensions keeps the dimensions, and the final tanh activation is preserved. Input shapes and data flow are consistent, and the random input generation uses jax.random.uniform with the correct shape and dtype. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0002_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and operations, including ConvTranspose2d, BatchNorm, Tanh, MaxPool, and GroupNorm. The channel dimension transpositions are correctly handled to accommodate Flax's NHWC format. The padding, strides, and kernel sizes are consistent. The groups parameter is noted as unsupported for ConvTranspose2d in Flax, but this matches PyTorch's groups=1 default for ConvTranspose2d, so functionality is preserved. Input shapes and data flow are consistent, making the translation a highly useful and functionally correct drop-in replacement."
+  },
+  "kb_level_2_0003_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer corresponds to nn.Linear, the multiplier is applied elementwise, and LeakyReLU is implemented correctly using jnp.where. Input shapes and initialization parameters are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0004_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor layout by transposing inputs and outputs, uses nn.ConvTranspose with appropriate parameters, applies mean pooling over the depth dimension, adds a broadcastable bias, applies softmax over channels, then tanh and scaling. The bias shape and broadcasting are consistent, and the final output shape matches the original. The code includes sane imports and test config, making it a highly useful drop-in replacement with very likely correct semantics."
+  },
+  "kb_level_2_0005_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 3.0,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations, making it highly useful as a drop-in replacement. The parameter initialization and usage are correctly adapted to Flax's style. However, the output shape differs: the original returns (batch_size, 1) due to summation with keepdim=True, but the docstring incorrectly states (batch_size, hidden_size). The JAX code matches the original's output shape, but the docstring is inconsistent in both. This minor discrepancy affects correctness slightly but not the core functionality."
+  },
+  "kb_level_2_0006_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor layout by transposing inputs and outputs between (N, C, D, H, W) and (N, D, H, W, C). The ConvTranspose3D layer is properly configured with kernel size, stride, padding, and bias. BatchNorm is applied on the channel axis with appropriate training mode handling. The mean subtraction along spatial dimensions is correctly implemented. Input generation matches the original shape and semantics. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0007_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension transpositions between PyTorch's NCHW and Flax's NHWC formats. The ConvTranspose layer is properly configured with kernel size, stride, and padding. Since Flax lacks output_padding, the code manually pads the output, preserving the original behavior. Mish activation is implemented correctly using the formula x * tanh(softplus(x)), and Hardtanh is replaced by jnp.clip with the same bounds. The scaling and addition operations are faithfully reproduced. Input generation and initialization parameters match the original. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0008_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution layer uses the correct parameters, including kernel size and output channels. InstanceNorm is applied similarly, and the division by a constant is preserved. The input shapes and data layout (NCHW) are consistent, and the random input generation uses the correct shape and dtype. The translation uses idiomatic Flax patterns such as @nn.compact and type annotations, making it a near drop-in replacement."
+  },
+  "kb_level_2_0009_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The use of nn.Dense corresponds to nn.Linear, and the sequence of reductions (sum, max, mean, logsumexp twice) is preserved with correct axis and keepdims parameters. The input generation and initialization functions are also analogous. Overall, this is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0010_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension ordering difference by transposing inputs and outputs, uses ConvTranspose with appropriate parameters, applies GELU and GroupNorm similarly, and preserves tensor shapes. The note about groups in ConvTranspose is accurate since Flax does not support grouped transposed convolutions directly, but this matches the original usage where groups parameter is not used in ConvTranspose2d. Overall, the translation is a near drop-in replacement with correct semantics."
+  },
+  "kb_level_2_0011_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 2.0,
+    "ice": 2.5,
+    "explanation": "The translation captures the overall structure and intent of the PyTorch model, including convolution, ReLU, and bias addition. However, the JAX/Flax Conv layer defaults to NHWC data format, while the input is provided in NCHW format without specifying data_format='NCHW' in the Conv layer, which will cause shape mismatches or incorrect behavior. Also, the PyTorch Conv2d uses default padding (likely 'same' or 'valid' depending on version), but the Flax Conv explicitly uses 'VALID' padding, which will reduce output spatial dimensions, unlike PyTorch's default. These differences affect correctness and usefulness as a drop-in replacement. The bias parameter is correctly defined and added. Minor fixes like setting data_format='NCHW' in Conv and matching padding would improve both scores."
+  },
+  "kb_level_2_0012_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required by Flax's ConvTranspose, replicates the ConvTranspose3d with appropriate parameters, and manually applies output_padding via padding since Flax lacks direct support. The bias parameter is properly defined and broadcasted to match the output shape. The sequence of operations (conv transpose, bias add, residual adds, multiplication) is preserved exactly. Input/output shapes and data flow are consistent, making the translation a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0013_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution uses the correct parameters with padding='SAME' to preserve spatial dimensions, bias and scale are defined as parameters with matching shapes, and group normalization is applied similarly. The data shapes and flow are consistent, and the use of jax.nn.sigmoid matches torch.sigmoid. The random input generation and initialization inputs are analogous. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0014_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The linear layer is replaced by nn.Dense with the same input and output sizes. Scaling, residual addition, clamping, logsumexp, and Mish activation are correctly implemented with equivalent JAX functions. The custom Mish function is correctly defined. Input generation and initialization parameters are consistent. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0015_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The 3D convolution and group normalization are correctly implemented with appropriate parameters. The mean reduction over the same axes is preserved. Input shapes and initialization inputs are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0016_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation correctly handles the channel-last format required by Flax Conv3D by transposing the input and output tensors appropriately. It preserves the original tensor shapes and operations, including the minimum reduction along the specified dimension and the softmax along the channel dimension. The code structure and parameter usage closely match the PyTorch original, making it a highly useful and functionally equivalent drop-in replacement."
+  },
+  "kb_level_2_0017_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension transpositions required by Flax's NHWC format, applies convolution with the same parameters, performs the min operation along the channel dimension, and applies two tanh activations. The input shapes and outputs are consistent, and the helper functions for inputs and initialization parameters are analogous. Overall, it is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0018_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality, including handling of input/output shapes with axis transpositions, manual cropping to mimic output_padding, and bias addition. The HardSwish activation is correctly implemented. Minor differences include the bias shape handling and the manual cropping approach due to Flax's lack of output_padding support, which may require slight adaptation. Overall, it is mostly a drop-in replacement with minor fixes needed."
+  },
+  "kb_level_2_0019_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Conv3D layer uses the correct kernel size and channel dimensions, with bias and padding handled appropriately. The HardSwish activation is correctly implemented. GroupNorm is custom-implemented with correct reshaping and normalization over groups, matching PyTorch's GroupNorm behavior. The mean pooling over spatial dimensions is preserved exactly. Input shapes and data flow are consistent, making the translation a highly useful drop-in replacement with very likely correct semantics."
+  },
+  "kb_level_2_0020_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The custom InstanceNorm2d correctly replicates PyTorch's InstanceNorm2d behavior for 2D inputs by normalizing over spatial dimensions. The linear layer is replaced by nn.Dense with matching input/output features. The input/output shapes and data flow are preserved, including the unsqueeze/squeeze pattern around instance normalization. Random input generation and initialization inputs are analogous. Overall, the translation is a highly useful drop-in replacement and very likely functionally correct."
+  },
+  "kb_level_2_0021_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is correctly replaced by nn.Dense with the same output features. The Mish activation is implemented correctly and applied twice as in the original. Input shapes and batch sizes are preserved, and the helper functions for inputs and initialization parameters are consistent. Overall, this is a near drop-in replacement with no evident issues."
+  },
+  "kb_level_2_0022_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and operations, including input/output shape handling via transposes, ConvTranspose parameters, bias addition, clamping, scaling, and division. The bias shape is adapted correctly for Flax's channel-last format. The main minor issue is that Flax's ConvTranspose does not support output_padding directly, which is omitted here, potentially causing slight shape differences. Also, the bias initialization shape differs slightly from the original bias_shape argument, but functionally it matches the intended broadcasting. Overall, the translation is mostly faithful and usable with minor adaptation."
+  },
+  "kb_level_2_0023_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The custom GroupNorm implementation correctly replicates PyTorch's GroupNorm behavior for 2D inputs, including reshaping, mean/variance normalization, and affine parameters. The Dense layer replaces Linear appropriately, and the Hardtanh activation is correctly implemented using jnp.clip with the same min and max values. Input shapes and parameter passing are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0024_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution layer is correctly defined with matching parameters, the minimum operation uses jnp.minimum analogous to torch.min, and the bias parameter is properly initialized and added. The scaling factor multiplication is preserved. Input shapes and data types are consistent, and the overall flow is maintained. This makes the translation highly useful as a drop-in replacement and very likely functionally correct."
+  },
+  "kb_level_2_0025_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension transpositions required by Flax's NHWC format, applies convolution with the same parameters, scales the output, and computes the minimum along the channel dimension with keepdims. The input shapes and outputs are consistent, and the initialization and input generation functions are analogous. Overall, it is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0026_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer corresponds to nn.Linear, the scale parameter is correctly defined and applied elementwise, and BatchNorm is used with appropriate parameters and training mode control. Shapes and data flow are preserved, and the input generation matches. The translation is a near drop-in replacement with no evident issues."
+  },
+  "kb_level_2_0027_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required by Flax's ConvTranspose, uses the appropriate ConvTranspose with matching kernel size, stride, padding, and bias parameters, applies LayerNorm over the channel axis with the same epsilon, uses GELU activation, and scales the output. The input shapes and data flow are preserved, and the example input generation is analogous. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0029_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch logic, including conv transpose, min and sum reductions, GELU activation, and bias addition. It correctly handles the channel-last format required by Flax and transposes inputs and outputs accordingly. The output_padding is approximated by padding, which is a reasonable approach given Flax's API differences, though it may not exactly replicate PyTorch's output_padding behavior. The bias shape is smaller than the output tensor shape but is broadcasted similarly. Overall, the structure and operations match well, making it mostly useful and probably correct with minor differences in output shape handling."
+  },
+  "kb_level_2_0030_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer, Swish activation, bias addition, and GroupNorm are all correctly implemented with matching shapes and semantics. The bias parameter is properly initialized and added, and the GroupNorm usage aligns with Flax's API. Input shapes and initialization functions are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0031_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and operations, including average pooling, ConvTranspose3D, clamping, spatial softmax, and learnable scaling. The main difference is the manual padding to mimic output_padding, since Flax lacks direct support for output_padding in ConvTranspose, which is a reasonable workaround but may cause slight shape differences. The use of nn.avg_pool with 'VALID' padding differs from PyTorch's default behavior, which might affect output size. Overall, the translation is mostly faithful and structurally sound, with minor adaptations needed for Flax's API differences."
+  },
+  "kb_level_2_0032_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer (nn.Dense) replaces nn.Linear correctly, the scale parameter is defined and applied elementwise as in PyTorch, and BatchNorm is used with appropriate parameters and training mode control. Input shapes and initialization inputs are consistent. The translation uses idiomatic Flax patterns (e.g., @nn.compact) and proper parameter initialization. Overall, it is a near drop-in replacement preserving semantics."
+  },
+  "kb_level_2_0033_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model structure and operations, including the 3D transposed convolution with output padding, sum with a learnable parameter, layer normalization, average pooling, and GELU activation. The custom ConvTranspose3D correctly handles dimension permutations and output shape calculation, preserving the original functionality. The LayerNorm and AvgPool3D modules are adapted appropriately for 5D tensors. Minor differences include the sum_weight parameter being a scalar broadcast addition rather than a tensor parameter matching the output shape, which may affect exact behavior but is a reasonable approximation. Overall, the translation is mostly a drop-in replacement with minor adaptation needed."
+  },
+  "kb_level_2_0034_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The use of nn.Dense corresponds to nn.Linear, and the scaling and residual addition logic is preserved. The cloning/detaching step is correctly omitted due to JAX's immutability. Input generation and initialization parameters are consistent. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0035_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer corresponds to Linear, BatchNorm is correctly applied with appropriate parameters, and the activation sequence GELU followed by ReLU is preserved. Shapes and data flow are consistent, and the input generation matches the original. The use of @nn.compact and the train flag for BatchNorm is idiomatic and correct."
+  },
+  "kb_level_2_0036_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension transpositions required due to different data format conventions, uses ConvTranspose with appropriate parameters, performs global average pooling, adds a learned bias parameter with the correct shape and initialization, applies logsumexp over the channel dimension, sums over spatial dimensions, and multiplies by 10. The input generation and initialization inputs are consistent. Overall, it is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0037_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required by Flax Conv3D, uses equivalent convolution and max pooling parameters, applies logsumexp over the channel axis, and applies ReLU. The input and output shapes are preserved with appropriate transpositions. The initialization and input generation functions are consistent. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0038_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.0,
+    "ice": 3.25,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch model structure, including the transposed convolution, scalar multiplication, and two global average poolings. It correctly handles padding by manually padding the input before ConvTranspose and output padding by padding the output tensor, which is a reasonable workaround given Flax's API differences. The tensor shapes and data flow appear consistent. However, the manual padding approach and output padding via jnp.pad are approximations and may not perfectly replicate PyTorch's behavior, which slightly reduces correctness. The code is mostly ready to run with minor adaptations, making it mostly useful as a drop-in replacement."
+  },
+  "kb_level_2_0039_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The model uses Dense layers with the same input/output sizes, applies sigmoid activation, and computes logsumexp over the correct axis. Input shapes and data types are consistent, and the code is ready to run with minor or no modifications."
+  },
+  "kb_level_2_0040_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution uses the correct parameters with padding='SAME' to preserve spatial dimensions, matching PyTorch's default padding behavior. The subtraction, tanh activation, and second subtraction are correctly implemented. The average pooling uses window_shape and strides equal to kernel_size_pool, matching PyTorch's AvgPool2d behavior. Input shapes and data types are consistent, and the module is defined idiomatically in Flax with @nn.compact. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0041_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in channel ordering by transposing inputs and outputs, uses a 3D convolution with matching parameters, implements the Mish activation accurately, and applies the final Tanh activation. The input shapes and data flow are preserved, and the initialization and input generation functions correspond well. Overall, it is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0042_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality, including the 3D convolution, parameter initialization, and activation sequence. The use of 'padding=\"SAME\"' in Flax corresponds to PyTorch's default padding behavior for kernel_size=3, which is acceptable but might differ slightly in border effects. The scaling_factor parameter is correctly implemented as a learned parameter rather than a fixed float, which aligns with the original code's use of nn.Parameter. The input shapes and data flow are preserved, and the random input generation is adapted properly. Minor differences include the explicit stride and padding specification and naming of parameters, but these do not significantly affect correctness or usefulness. Overall, the translation is mostly useful and probably correct with minor differences that can be easily adapted."
+  },
+  "kb_level_2_0043_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and data flow, including input/output shapes and activation order. It correctly handles the channel-last format required by Flax ConvTranspose and applies softmax and sigmoid on the correct axes. However, Flax's ConvTranspose lacks an output_padding parameter, so the translation attempts a manual padding workaround that may not perfectly replicate PyTorch's behavior, which slightly reduces correctness and usefulness. Overall, the code is mostly usable as a drop-in replacement with minor adjustments."
+  },
+  "kb_level_2_0044_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly defines the convolution with matching parameters, applies the Mish activation twice, and handles the input shape difference by transposing from NCHW to NHWC, which is necessary for Flax. The custom Mish function is correctly implemented. The code includes proper imports and initialization inputs, making it a near drop-in replacement."
+  },
+  "kb_level_2_0045_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor layout by transposing inputs and outputs between (N, C, D, H, W) and (N, D, H, W, C), uses ConvTranspose with appropriate parameters, applies scaling and average pooling similarly, and correctly broadcasts the bias parameter. The parameter initialization and shapes are consistent, and the helper functions provide inputs with matching shapes and types. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0046_jax.py": {
+    "usefulness": 2.0,
+    "correctness": 1.0,
+    "ice": 1.5,
+    "explanation": "The JAX/Flax translation structurally matches the PyTorch code but has critical shape mismatches and semantic errors. The original PyTorch code applies mean and logsumexp over dim=1 on a 2D tensor (batch_size, out_features), resulting in shape (batch_size, 1). The JAX code attempts the same but comments reveal confusion about tensor shapes, and the final addition of x (shape (batch_size, 1)) to original_x (shape (batch_size, in_features)) is invalid without broadcasting or reshaping. This breaks functional correctness and usefulness as a drop-in replacement. The translation correctly uses nn.Dense and param initialization, but the shape handling and residual addition are flawed, making it only partially useful and likely incorrect."
+  },
+  "kb_level_2_0047_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The translation correctly adapts the PyTorch model to Flax, preserving the convolution, activation, and batch normalization steps. It properly handles the difference in data format by transposing inputs from NCHW to NHWC, which is required for Flax. The activation function is faithfully reproduced, and batch norm parameters (momentum, epsilon) are correctly mapped. The code includes sensible defaults and matches the original structure closely, making it a near drop-in replacement."
+  },
+  "kb_level_2_0048_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is replaced by nn.Dense with correct output features, scaling is applied identically, hardtanh is implemented via jnp.clip with the same min and max, and GELU activation is used correctly. Input shapes and data types are consistent, and the module parameters are properly defined. This makes the translation a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0049_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution layer is correctly defined with matching parameters, the learnable multiplier parameter is initialized similarly, and the activation functions (LeakyReLU and GELU) are applied in the same order. The input shapes and data flow are preserved, and the code uses appropriate Flax idioms such as setup and param. The random input generation is adapted correctly to JAX. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0050_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch logic, including the dense layer, reshaping for 1D max pooling, summation, and scaling. The main difference is the max pooling dimension: PyTorch pools over the feature dimension after unsqueezing at dim=1, while the Flax code pools over the last dimension with a 2D window (1, kernel_size). This is a reasonable adaptation given Flax's API but may cause subtle differences in pooling behavior. The shapes and data flow are preserved, and the code is runnable with proper imports and initialization. Minor adjustments might be needed for exact pooling equivalence, but overall it is a mostly useful and probably correct translation."
+  },
+  "kb_level_2_0051_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The linear layer is replaced by nn.Dense with the same hidden size, sigmoid and sum operations are correctly applied along the same axis with keepdims. Input generation and initialization inputs are consistent. The code is ready to be used as a drop-in replacement with minimal adaptation."
+  },
+  "kb_level_2_0052_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The convolution parameters, activation functions, and HardSwish implementation are equivalent. The input shapes and data types are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0053_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The 3D transposed convolution is correctly implemented with appropriate input/output dimension transpositions. The bias parameter shape and initialization are consistent. The sequence of operations (logsumexp, HardSwish approximation, subtraction, clamp) is preserved with correct axis and broadcasting. The input shapes and data types are maintained, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0054_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is correctly replaced by nn.Dense with the same output features, the Swish activation is implemented identically using x * sigmoid(x), and the scaling factor is applied similarly. Input shapes and data types are preserved, and the module initialization parameters correspond exactly. This makes the translation highly useful as a drop-in replacement and very likely functionally correct."
+  },
+  "kb_level_2_0055_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension transpositions between PyTorch (NCHW) and Flax (NHWC), uses ConvTranspose with appropriate parameters, and subtracts a broadcasted bias parameter before applying tanh. The output_padding is handled via padding, which is a reasonable approach given Flax's API differences. Input shapes and initialization functions are consistent. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0056_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor layout by transposing inputs and outputs between (N, C, D, H, W) and (N, D, H, W, C), uses ConvTranspose with appropriate parameters, applies Swish and HardSwish activations equivalently, and uses GroupNorm with matching parameters. The code includes proper imports, parameter passing, and input generation consistent with the original, making it a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0057_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The ConvTranspose3d correctly handles dimension permutations and uses nn.ConvTranspose with appropriate parameters. The custom GroupNorm3D replicates PyTorch's GroupNorm behavior for 3D inputs, including scaling and bias parameters. Shapes and data flow are preserved, and the example input generation matches the original. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0058_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer, group normalization, leaky ReLU, and element-wise sum are all correctly implemented. The addition of a dummy spatial dimension for GroupNorm is a necessary and correct adaptation due to API differences. Shapes and data flow are preserved, and the code is ready to run with minor or no modifications."
+  },
+  "kb_level_2_0059_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The model uses nn.Dense with the correct output features, applies relu, and divides by the divisor. Input shapes and types are consistent, and the initialization parameters are preserved. The code is ready to use as a drop-in replacement with minimal adaptation."
+  },
+  "kb_level_2_0060_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, operations, and tensor shapes. The linear layer, logsumexp, leaky_relu, and gelu activations are correctly mapped with matching parameters. The input shapes and initialization functions are consistent, making the translation a near drop-in replacement with strong semantic equivalence."
+  },
+  "kb_level_2_0061_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The translation captures the core operations (conv, avg pool, sigmoid, sum) and matches the original functionality well. The JAX/Flax code correctly transposes input data from NCHW to NHWC, which is required since Flax's nn.Conv expects NHWC format. The convolution uses 'SAME' padding, which differs from PyTorch's default 'valid' padding, potentially changing output shapes slightly. The average pooling uses strides equal to the window size, which matches PyTorch's default behavior. The sum over axes is consistent. Minor differences in padding and data format handling mean the code is mostly correct and useful but may require minor adjustments for exact equivalence."
+  },
+  "kb_level_2_0062_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The model uses nn.Dense for linear transformation, nn.Dropout with correct rate and deterministic flag, and applies softmax along the correct axis. Input shapes and parameter passing are consistent. The translation includes proper handling of RNG for dropout, which is required in Flax. Overall, it is a near drop-in replacement with correct semantics."
+  },
+  "kb_level_2_0063_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation correctly handles the channel dimension ordering by transposing the input from (N, C, H, W) to (N, H, W, C), uses nn.Conv with appropriate parameters, applies GELU activation, and performs global average pooling over spatial dimensions, matching the PyTorch behavior. The input generation and initialization inputs are consistent. Overall, it is a close drop-in replacement with correct semantics."
+  },
+  "kb_level_2_0064_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is replaced by nn.Dense with the same output features, and the constant is used similarly in the minimum and subtraction operations. The input shapes and data flow are preserved, and the random input generation is adapted correctly for JAX. The only minor difference is that the constant is a float attribute rather than a trainable parameter, but this matches the original usage since the constant is not updated in the forward pass. Overall, the translation is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0065_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and functionality. It correctly implements the convolution with the same parameters, applies HardSwish using an equivalent formula, and then ReLU. The input tensor shape difference (NCHW in PyTorch vs NHWC in Flax) is properly handled by transposing inputs, ensuring shape compatibility. The code includes necessary imports and initialization functions, making it a near drop-in replacement."
+  },
+  "kb_level_2_0066_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in channel ordering by transposing inputs and outputs, uses 3D convolution with the same kernel size and padding, applies softmax along the channel dimension, and performs two max pooling operations with the same kernel size and stride. The input shapes and data flow are preserved, making it a near drop-in replacement."
+  },
+  "kb_level_2_0067_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The Dense layer replaces nn.Linear correctly, the sigmoid activation and scaling are preserved, and the residual addition is implemented identically. The input generation and initialization functions are also analogous, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0068_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch model's structure and operations, including convolution, division by a constant, and LeakyReLU activation. The use of NCHW format is preserved by explicitly noting it in the input generation, though the Conv layer does not specify data_format='NCHW', which is necessary in Flax to match PyTorch's channel-first convention. This omission means the convolution might default to NHWC, causing a shape mismatch or incorrect behavior. Aside from this, the translation uses appropriate APIs and maintains tensor shapes and data flow, making it mostly useful and probably correct with minor adjustments needed."
+  },
+  "kb_level_2_0069_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required by Flax's ConvTranspose and BatchNorm layers, uses appropriate kernel sizes, strides, and padding, and applies two average pooling layers with matching parameters. The input shapes and data flow are preserved, and the code includes sensible imports and initialization functions, making it a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0070_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution and batch normalization layers are correctly configured with matching parameters and data formats (NCHW). The scaling factor is applied identically. The input shapes and initialization parameters are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0072_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch model's structure, including linear layer, group normalization, min operation, and bias addition. The handling of tensor shapes and broadcasting is mostly correct, with a reasonable approach to adapting PyTorch's (N, C, H, W) format to Flax's expected input. However, the original PyTorch code applies GroupNorm on (N, C) directly, while the Flax code adds a dummy spatial dimension and transposes, which is a subtle difference but likely functionally equivalent. The bias shape and reshaping are handled carefully, though the original bias shape (1, out_features, 1, 1) is reshaped to (1, 1, C) in Flax, which matches the broadcast shape. Minor differences in dimension ordering and the use of dummy dimensions prevent a perfect score, but the translation is mostly useful and probably correct."
+  },
+  "kb_level_2_0073_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer without bias, addition of a separately parameterized bias, and ReLU activation are all preserved. Shapes and data flow are consistent, and the initialization and input generation functions correspond well. The translation uses appropriate Flax idioms and should serve as a drop-in replacement with minimal adaptation."
+  },
+  "kb_level_2_0074_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly uses ConvTranspose with 3D kernel size, maintains the input/output channel dimensions, applies scaling, batch normalization with correct axis and parameters, and performs global average pooling over the spatial dimensions. The input shapes and data flow are preserved, and the code is ready to run with minor or no modifications."
+  },
+  "kb_level_2_0075_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch model structure, using ConvTranspose and max_pool operations with appropriate parameters. The dimension_numbers in ConvTranspose and the sum over the channel axis are correctly handled. However, the max_pool window_shape and strides include extra dimensions (1s) that do not match the 3D pooling in PyTorch, which expects 3D kernels and strides, not 5D. This discrepancy may cause shape or semantic differences. Also, the padding in max_pool is set to 'VALID' instead of PyTorch's default behavior, which might affect output sizes. Overall, the translation is mostly faithful and structurally sound but requires minor fixes in pooling parameters to be a drop-in replacement."
+  },
+  "kb_level_2_0076_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required for Flax's Conv3D, uses a parameter for the multiplier with the same shape and broadcasting, applies instance normalization over the spatial dimensions, clamps the output, multiplies again by the multiplier, and performs a max reduction over the channel dimension. The input shapes and data flow are preserved, and the code includes sensible initializations and comments. This makes it a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0077_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in tensor dimension ordering by transposing inputs and outputs, uses equivalent 3D convolution with the same kernel size and padding, applies the same sequence of activations, and adds a learnable bias parameter with proper reshaping for broadcasting. The input generation and initialization inputs are consistent. Overall, it is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0078_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer corresponds to nn.Linear, the max and mean operations use the correct axes and keepdims, and the GELU activation is applied similarly. Input shapes and parameter passing are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0079_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, operations, and tensor shapes. The use of nn.Dense with bias matches nn.Linear, and the sequence of swish, division, clamp, tanh, and clamp is preserved exactly. The input shapes and batch sizes are consistent, and the random input generation is appropriately translated. Overall, this is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0080_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the difference in data format by transposing inputs from NCHW to NHWC, which is required by Flax's Conv. The convolution parameters, activation, scaling, bias addition, and max-pooling are faithfully reproduced with appropriate shapes and broadcasting. The bias parameter is initialized similarly, and max-pooling uses the correct window and stride sizes. Overall, the translation is a highly useful drop-in replacement and very likely functionally equivalent."
+  },
+  "kb_level_2_0081_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The custom GroupNorm correctly replicates PyTorch's GroupNorm behavior for 3D inputs. The Conv3D uses the correct kernel size and padding, and the dropout is applied with a deterministic flag as expected in Flax. The min and clamp operations are correctly translated with jnp.minimum and jnp.clip, preserving the original logic. Input shapes and parameter passing are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0082_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer replaces nn.Linear correctly, BatchNorm momentum is adjusted properly (Flax uses momentum as decay rate), and the scale parameter is defined and applied similarly. The softmax axis matches, and input shapes and types are consistent. The translation includes training mode handling for BatchNorm, which is a necessary addition. Overall, it is a near drop-in replacement with correct semantics."
+  },
+  "kb_level_2_0083_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution, group normalization, learnable scale parameter, max pooling, and clamping are all correctly implemented with appropriate parameters and tensor shapes. The input and initialization functions are consistent. Minor differences like padding='SAME' in Flax vs default PyTorch padding are acceptable and likely intentional to preserve spatial dimensions. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0084_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The linear layer is replaced by nn.Dense with the same output size, the division by the scalar divisor is preserved, and the GELU activation is applied correctly. The input generation and initialization functions are analogous, using jax.numpy and jnp.random.rand appropriately. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0085_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The convolution layer uses the correct parameters with padding='SAME' to preserve spatial dimensions, and the Mish activation is correctly implemented. The subtraction operations and input shapes are consistent. The code includes proper type annotations and uses Flax idioms like @nn.compact. Overall, it is a near drop-in replacement."
+  },
+  "kb_level_2_0086_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The Dense layer replaces Linear correctly, GroupNorm is used with matching parameters, and the multiply_weight parameter is properly defined and applied. The Swish activation is implemented as x * sigmoid(x) in both. Shapes and data flow are preserved, and the initialization and input functions correspond well. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0087_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, tensor shapes, and operations. The custom ConvTranspose3d correctly handles dimension permutations and output padding, matching PyTorch's behavior. MaxPool3d uses lax.reduce_window with appropriate window shapes and strides. The parameter subtraction, softmax, swish activation, and max across channels are faithfully reproduced with correct axes. The input shapes and initialization functions align well, making the translation a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0088_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.0,
+    "ice": 3.25,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch model structure, including conv3d, division, max pooling, global average pooling, bias addition, and summation. It correctly handles the channel-last format required by Flax by transposing inputs and reshaping the bias for broadcasting. However, the sum_dim usage is ambiguous: in PyTorch sum_dim=1 corresponds to channels, but after transposition the channel dimension is last (axis=4), so summing over axis=1 (depth) differs from the original. This likely changes the semantics of the sum operation, reducing correctness. The code is otherwise well-structured and usable with minor fixes to sum_dim. The bias initialization and pooling parameters are consistent. Overall, the translation is mostly useful and probably correct except for the sum dimension mismatch."
+  },
+  "kb_level_2_0089_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The 3D convolution uses the correct kernel size and padding, the leaky_relu and gelu activations are correctly applied, and the sum_tensor parameter is initialized and added with the correct shape. The input shapes and data types are consistent, and the clamp operation is properly translated with jnp.clip. Overall, this is a highly useful and very likely correct drop-in replacement."
+  },
+  "kb_level_2_0090_jax.py": {
+    "usefulness": 3.5,
+    "correctness": 3.5,
+    "ice": 3.5,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and operations, including ConvTranspose, softmax, bias addition, scaling, and sigmoid. The bias parameter is correctly defined and added. The input shapes and data flow are preserved. Minor issues include the handling of padding in ConvTranspose: PyTorch's padding and output_padding semantics differ from Flax's padding argument, which is given as symmetric padding tuples rather than an integer, and output_padding is not used in Flax's ConvTranspose, potentially causing shape differences. Also, the bias shape and broadcasting behavior should be verified to match PyTorch's. Overall, the translation is mostly correct and useful with minor adaptation needed for exact shape matching."
+  },
+  "kb_level_2_0091_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The custom GroupNorm correctly replicates PyTorch's GroupNorm behavior, including reshaping and normalization axes. The convolution uses 'SAME' padding to preserve spatial dimensions, matching PyTorch's default behavior. The activations (Tanh and HardSwish) are implemented equivalently, and the residual addition and logsumexp over the channel dimension are faithfully reproduced. The input shapes and data types are consistent, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0092_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly handles the channel dimension permutation required by Flax's ConvTranspose, applies the same operations in order (conv transpose, add, min with 0, GELU, multiply), and returns the output in the original NCHW format. The initialization and input generation are analogous, using JAX random uniform with the same shapes. The use of padding='SAME' is a reasonable default matching PyTorch's behavior for stride 2 and kernel size 4. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0093_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The custom Hardtanh, Mish, and GroupNorm implementations correctly replicate the PyTorch behavior, including the GroupNorm reshaping and normalization over groups. The Dense layer is used without bias and bias is added explicitly, matching the original. Shapes and parameter initializations align well, making the translation a near drop-in replacement."
+  },
+  "kb_level_2_0094_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The linear layer is replaced by nn.Dense with correct output features, the parameter add_value is initialized similarly, and the sequence of activations (Swish, Tanh, GELU, Hardtanh) is faithfully reproduced using appropriate JAX/Flax functions. The input shapes and batch sizes are consistent, and the code is ready to run with minor or no modifications."
+  },
+  "kb_level_2_0095_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. It correctly uses ConvTranspose with 3D parameters, applies scaling, max pooling, global average pooling, and clamps the output. The tensor shapes and data flow are preserved, and the padding and strides are properly handled. The only minor difference is the explicit use of 'VALID' padding in max_pool, which matches PyTorch's default behavior. Overall, this is a highly useful and very likely correct translation."
+  },
+  "kb_level_2_0096_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is replaced by nn.Dense without bias, matching PyTorch's nn.Linear with bias handled separately. BatchNorm momentum is correctly converted (Flax uses momentum as decay rate, so 1 - PyTorch momentum). The bias parameter is initialized similarly and added correctly. The forward pass operations, including division and Swish activation, are faithfully reproduced. Input shapes and data types are consistent. The translation includes proper setup and call methods, making it a near drop-in replacement."
+  },
+  "kb_level_2_0097_jax.py": {
+    "usefulness": 3.0,
+    "correctness": 3.0,
+    "ice": 3.0,
+    "explanation": "The JAX/Flax translation closely follows the PyTorch model structure and operations, including linear layer, 1D average pooling, GELU activation, scaling, and max reduction. The main difference is that the pooling in JAX uses a 2D window with shape (1, pool_kernel_size) to simulate 1D pooling, which is appropriate given Flax's API. The output shape after pooling differs from PyTorch's because of stride and padding, resulting in a smaller feature dimension before max reduction, which may cause a slight semantic difference. The final max reduces over features, matching the original. Overall, the translation is mostly correct and useful but may require minor adaptation due to shape differences after pooling."
+  },
+  "kb_level_2_0098_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure and functionality. The linear layer is replaced by nn.Dense with the correct output features, and the GELU and softmax activations are applied along the same dimension. Input shapes and batch sizes are preserved, and the random input generation uses the appropriate JAX API. The code is ready to be used as a drop-in replacement with minimal adaptation."
+  },
+  "kb_level_2_0099_jax.py": {
+    "usefulness": 4.0,
+    "correctness": 4.0,
+    "ice": 4.0,
+    "explanation": "The JAX/Flax translation closely matches the PyTorch original in structure, functionality, and tensor shapes. The linear layer is correctly replaced by nn.Dense with the same output features. The arithmetic operations and ReLU activation are preserved with equivalent JAX functions. The input generation and initialization functions are also consistent. This makes the translation highly useful as a drop-in replacement and very likely functionally correct."
+  }
+}

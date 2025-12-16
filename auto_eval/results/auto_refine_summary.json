@@ -1,0 +1,7 @@
+[
+  {
+    "file": "fail_divzero.py",
+    "status": "ok",
+    "out": "auto_eval/results/fixes/fail_divzero.py"
+  }
+]

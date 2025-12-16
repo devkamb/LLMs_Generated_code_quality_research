@@ -1,0 +1,9 @@
+[
+  {
+    "file": "fail_divzero.py",
+    "status": "error",
+    "output": "",
+    "error": "jax.errors.SimplifiedTraceback: For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/results/fixes/fail_divzero.py\", line 6, in <module>\n    x = safe_division(1, 0)\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/results/fixes/fail_divzero.py\", line 4, in safe_division\n    return jnp.divide(numerator, denominator, where=denominator != 0)\nTypeError: true_divide() got an unexpected keyword argument 'where'",
+    "runtime": 0.714
+  }
+]

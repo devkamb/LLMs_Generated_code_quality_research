@@ -1,0 +1,352 @@
+[
+  {
+    "file": "kb_level_3_0000_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.561
+  },
+  {
+    "file": "kb_level_3_0001_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_3_0002_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_3_0003_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_3_0004_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_3_0005_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.552
+  },
+  {
+    "file": "kb_level_3_0006_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.56
+  },
+  {
+    "file": "kb_level_3_0007_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0007_jax.py\", line 67, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0007_jax.py\", line 52, in get_inputs\n    return [jnp.random.rand(batch_size, num_input_features, height, width).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_3_0008_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.554
+  },
+  {
+    "file": "kb_level_3_0009_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_3_0010_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_3_0011_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_3_0012_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0012_jax.py\", line 87, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0012_jax.py\", line 77, in get_inputs\n    return [jnp.random.rand(batch_size, in_channels, 224, 224).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.62
+  },
+  {
+    "file": "kb_level_3_0013_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_3_0014_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_3_0015_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.562
+  },
+  {
+    "file": "kb_level_3_0016_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.57
+  },
+  {
+    "file": "kb_level_3_0017_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_3_0018_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_3_0019_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.561
+  },
+  {
+    "file": "kb_level_3_0020_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.566
+  },
+  {
+    "file": "kb_level_3_0021_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_3_0022_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.559
+  },
+  {
+    "file": "kb_level_3_0023_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_3_0024_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_3_0025_jax.py",
+    "status": "success",
+    "output": "Output shape: (256, 8192)\nNew hidden shape: (256, 16384)",
+    "error": "",
+    "runtime": 5.498
+  },
+  {
+    "file": "kb_level_3_0026_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_3_0027_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_3_0028_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.556
+  },
+  {
+    "file": "kb_level_3_0029_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.547
+  },
+  {
+    "file": "kb_level_3_0030_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_3_0031_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.548
+  },
+  {
+    "file": "kb_level_3_0032_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.551
+  },
+  {
+    "file": "kb_level_3_0033_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_3_0034_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_3_0035_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.553
+  },
+  {
+    "file": "kb_level_3_0036_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.549
+  },
+  {
+    "file": "kb_level_3_0037_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.558
+  },
+  {
+    "file": "kb_level_3_0038_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.55
+  },
+  {
+    "file": "kb_level_3_0039_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0039_jax.py\", line 79, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0039_jax.py\", line 69, in get_inputs\n    return [jnp.random.rand(batch_size, num_features, feature_size).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.593
+  },
+  {
+    "file": "kb_level_3_0040_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0040_jax.py\", line 82, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0040_jax.py\", line 72, in get_inputs\n    return [jnp.random.rand(batch_size, num_features, feature_size).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.592
+  },
+  {
+    "file": "kb_level_3_0041_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.447
+  },
+  {
+    "file": "kb_level_3_0042_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.442
+  },
+  {
+    "file": "kb_level_3_0043_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.543
+  },
+  {
+    "file": "kb_level_3_0044_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.556
+  },
+  {
+    "file": "kb_level_3_0045_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.555
+  },
+  {
+    "file": "kb_level_3_0046_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0046_jax.py\", line 60, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0046_jax.py\", line 49, in get_inputs\n    return [jnp.random.rand(batch_size, in_channels, height, width).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.6
+  },
+  {
+    "file": "kb_level_3_0047_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.561
+  },
+  {
+    "file": "kb_level_3_0048_jax.py",
+    "status": "success",
+    "output": "",
+    "error": "",
+    "runtime": 0.556
+  },
+  {
+    "file": "kb_level_3_0049_jax.py",
+    "status": "error",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0049_jax.py\", line 118, in <module>\n    x = get_inputs()[0]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/data/jax_outputs/kb_level_3_0049_jax.py\", line 109, in get_inputs\n    return [jnp.random.rand(*input_shape).astype(jnp.float32)]\n  File \"/Users/prashanthkambalapally/Documents/prashanth_demo3/sd12_generated_code_quality_llm/auto_eval/.venv/lib/python3.9/site-packages/jax/_src/deprecations.py\", line 55, in getattr\n    raise AttributeError(f\"module {module!r} has no attribute {name!r}\")\nAttributeError: module 'jax.numpy' has no attribute 'random'",
+    "runtime": 0.59
+  }
+]
